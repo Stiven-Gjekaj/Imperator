@@ -7,6 +7,7 @@ Run them from the root of the repository:
 
 import hashlib
 import io
+import os
 import stat
 import tarfile
 import tempfile
@@ -70,7 +71,9 @@ class Extract(unittest.TestCase):
     def check(self, archive):
         fetch_models.extract_stockfish(archive, "stockfish-test", self.target)
         self.assertEqual(self.target.read_bytes(), b"program")
-        self.assertTrue(self.target.stat().st_mode & stat.S_IXUSR)
+        # Windows has no mode bit for a program. It uses the .exe suffix.
+        if os.name != "nt":
+            self.assertTrue(self.target.stat().st_mode & stat.S_IXUSR)
         self.assertEqual(
             (self.target.parent / "Copying.txt").read_bytes(), b"license"
         )
