@@ -504,6 +504,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "imperator-brain",
  "imperator-core",
  "imperator-maia",
  "imperator-stockfish",
