@@ -167,7 +167,10 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             Err(error) => anyhow::bail!("the program cannot see the screen: {error}"),
         };
         while let Some(now) = event {
-            self.place = Some(now.place);
+            if self.place.replace(now.place).is_none() {
+                // The first move of the program starts its time now.
+                self.since = Instant::now();
+            }
             self.unclear = now.what == What::Unclear;
             match now.what {
                 What::Found => (self.note)(Note::Found(now.place.bottom)),
