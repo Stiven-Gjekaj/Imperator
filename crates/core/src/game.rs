@@ -86,6 +86,13 @@ impl Game {
         Fen::from_position(self.position(), EnPassantMode::Legal).to_string()
     }
 
+    /// True if the side to move has no legal move or no side can win. A draw
+    /// by repetition or by the rule of 50 moves is not final, because a
+    /// player must claim it.
+    pub fn position_is_final(&self) -> bool {
+        self.position().is_game_over()
+    }
+
     /// The number of times that this position was on the board, with now.
     pub fn repetitions(&self) -> usize {
         let key = key(self.position());
@@ -147,6 +154,7 @@ mod tests {
     fn fifty_moves_with_no_progress_are_a_draw() {
         let game = Game::from_fen("8/8/4k3/8/8/4K3/7R/8 w - - 100 90").unwrap();
         assert_eq!(game.outcome(), Some(KnownOutcome::Draw));
+        assert!(!game.position_is_final());
     }
 
     #[test]
