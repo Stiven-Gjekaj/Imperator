@@ -71,7 +71,7 @@ impl Default for Config {
             stockfish: files::stockfish(),
             options: Options::default(),
             lines: 5,
-            nodes: 200_000,
+            nodes: 50_000,
             calibration: Calibration::default(),
         }
     }
