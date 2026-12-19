@@ -9,7 +9,8 @@ use imperator_brain::{Brain, Calibration, Choice, Config, Player};
 use imperator_core::{Game, files};
 use imperator_protocol::{Command, Go, Settings, Wait};
 use imperator_stockfish::{Options, Score};
-use shakmaty::{CastlingMode, Position};
+use imperator_timing::{Model, Situation, entropy, recaptures};
+use shakmaty::{CastlingMode, Color, Position};
 
 pub struct Engine {
     commands: Receiver<Command>,
@@ -20,6 +21,12 @@ pub struct Engine {
     brain: Option<Brain>,
     /// `None` if the last position had a fault.
     game: Option<Game>,
+    timing: Model,
+    /// The largest clock of this game. UCI does not tell the clock at the
+    /// start.
+    start: Duration,
+    /// The expected points at the last move.
+    points: Option<f32>,
 }
 
 impl Engine {
@@ -31,6 +38,9 @@ impl Engine {
             settings: Settings::new(config.options.threads, config.options.hash, config.nodes),
             brain: None,
             game: Some(Game::default()),
+            timing: Model::default(),
+            start: Duration::ZERO,
+            points: None,
         }
     }
 
@@ -51,6 +61,8 @@ impl Engine {
                     println!("readyok");
                 }
                 Command::NewGame => {
+                    self.start = Duration::ZERO;
+                    self.points = None;
                     if let Some(brain) = &mut self.brain {
                         brain.new_game()?;
                     }
@@ -149,15 +161,45 @@ impl Engine {
         let brain = self.brain()?;
         brain.configure(|config| config.nodes = nodes);
         let choice = brain.choose(&game, player, go.wait.limit(side))?;
-        self.game = Some(game);
         report(&choice, start.elapsed());
         let end = match go.wait {
             Wait::Stop => None,
-            _ => Some(start),
+            _ => Some(start + self.think_time(&go, &game, &choice, side)),
         };
+        self.game = Some(game);
         let stay = self.wait(end);
         println!("bestmove {}", choice.play.to_uci(CastlingMode::Standard));
         Ok(stay)
+    }
+
+    /// The time of a human for this move. It is zero if the user does not want
+    /// human times, or if the GUI sends no clock.
+    fn think_time(&mut self, go: &Go, game: &Game, choice: &Choice, side: Color) -> Duration {
+        let points = choice.prediction.value.expectation();
+        let last = self.points.replace(points).unwrap_or(points);
+        let Wait::Clock(clock) = go.wait else {
+            return Duration::ZERO;
+        };
+        let Some(left) = clock.left(side) else {
+            return Duration::ZERO;
+        };
+        self.start = self.start.max(left);
+        if !self.settings.human_timing {
+            return Duration::ZERO;
+        }
+        let moves = &choice.prediction.moves;
+        let situation = Situation {
+            elo: self.settings.level().get(),
+            ply: game.moves().len(),
+            legal_moves: moves.len(),
+            entropy: entropy(moves.iter().map(|(_, chance)| *chance)),
+            swing: points - last,
+            recapture: recaptures(game, choice.play),
+            start: self.start,
+            left,
+            increment: clock.increment(side),
+        };
+        self.timing.sample(&situation, &mut rand::rng())
     }
 
     /// Waits until a time, or until `stop` if there is no time. Returns false

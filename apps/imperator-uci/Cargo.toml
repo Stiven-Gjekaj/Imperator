@@ -15,5 +15,7 @@ imperator-brain.workspace = true
 imperator-core.workspace = true
 imperator-protocol.workspace = true
 imperator-stockfish.workspace = true
+imperator-timing.workspace = true
+rand.workspace = true
 shakmaty.workspace = true
 tracing.workspace = true

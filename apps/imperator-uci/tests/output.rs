@@ -70,3 +70,25 @@ fn plays_at_each_tier() {
         assert!(answers(&lines).iter().all(|m| *m != "0000"));
     }
 }
+
+#[test]
+#[ignore = "needs the models"]
+fn waits_like_a_human_only_if_the_user_wants_it() {
+    let time = |human: bool| {
+        let lines = talk(&format!(
+            "setoption name HumanTiming value {human}\nisready\nposition startpos moves e2e4\n\
+             go wtime 600000 btime 600000\nisready\nposition startpos moves d2d4\n\
+             go wtime 600000 btime 600000\nstop\nquit\n"
+        ));
+        assert_eq!(answers(&lines).len(), 2);
+        // The second `isready` gets its answer before the move if the engine
+        // waits.
+        lines.iter().rposition(|line| line == "readyok").unwrap()
+            < lines
+                .iter()
+                .position(|line| line.starts_with("bestmove"))
+                .unwrap()
+    };
+    assert!(time(true));
+    assert!(!time(false));
+}
