@@ -1,5 +1,6 @@
 //! Analysis, calibration, and tools for Imperator.
 
+mod analyse;
 mod calibrate;
 mod timing;
 
@@ -16,6 +17,8 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Compares the moves of a game with the moves of humans and Stockfish.
+    Analyse(analyse::Arguments),
     /// Finds the style of each level with matches against Stockfish.
     Calibrate(calibrate::Arguments),
     /// Compares the think times of the model with the times of humans.
@@ -25,6 +28,7 @@ enum Command {
 fn main() -> ExitCode {
     imperator_core::telemetry::init();
     let result = match Arguments::parse().command {
+        Command::Analyse(arguments) => analyse::run(&arguments),
         Command::Calibrate(arguments) => calibrate::run(&arguments),
         Command::Timing(arguments) => timing::run(&arguments),
     };

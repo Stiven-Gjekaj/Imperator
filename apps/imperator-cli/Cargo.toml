@@ -12,11 +12,13 @@ publish = false
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
+imperator-analysis.workspace = true
 imperator-brain.workspace = true
 imperator-core.workspace = true
 imperator-maia.workspace = true
 imperator-stockfish.workspace = true
 imperator-timing.workspace = true
 rand.workspace = true
+serde_json.workspace = true
 shakmaty.workspace = true
 tracing.workspace = true
