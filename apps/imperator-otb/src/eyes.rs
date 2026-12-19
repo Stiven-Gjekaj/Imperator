@@ -140,7 +140,7 @@ impl Reader {
                 continue;
             }
             let what = match area {
-                None => self.search(&image),
+                None => self.search(&image).or_else(|| self.tell()),
                 Some(_) => self.follow(image),
             };
             if let Some(what) = what
@@ -160,6 +160,11 @@ impl Reader {
 
     fn look_at(&self, area: Option<Area>) {
         *self.target.lock().expect("no thread panics with the lock") = area;
+    }
+
+    /// Tells the main thread one time that the board is not clear.
+    fn tell(&mut self) -> Option<What> {
+        (!std::mem::replace(&mut self.told, true)).then_some(What::Unclear)
     }
 
     /// Looks for the board on the full screen.
@@ -226,7 +231,7 @@ impl Reader {
                 // The window can be at a different place now.
                 self.unclear = None;
                 self.look_at(None);
-                (!std::mem::replace(&mut self.told, true)).then_some(What::Unclear)
+                None
             }
         }
     }
