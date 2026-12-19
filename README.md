@@ -15,7 +15,8 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
 
 <p align="center">
   <a href="#overview"><b>Overview</b></a> |
-  <a href="#what-it-will-do"><b>Features</b></a> |
+  <a href="#what-it-does"><b>Features</b></a> |
+  <a href="#use-it-in-a-chess-gui"><b>Use</b></a> |
   <a href="#fair-play"><b>Fair play</b></a> |
   <a href="#build-from-source"><b>Build</b></a> |
   <a href="PROGRESS.md"><b>Roadmap</b></a> |
@@ -27,9 +28,10 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
 ---
 
 > [!NOTE]
-> **Imperator does not play yet.** Maia-3 operates and agrees with the
-> original model. The next step is the UCI engine.
-> [PROGRESS.md](PROGRESS.md) shows what is done and what is next.
+> **Version 1.0.0 is not ready.** Each part of the plan operates on macOS.
+> Nobody tested the play on the screen on Windows, and the speed on an NVIDIA
+> card is not known. [PROGRESS.md](PROGRESS.md) shows the evidence and what is
+> next.
 
 ---
 
@@ -43,13 +45,13 @@ play here? The [Maia-3](https://github.com/CSSLab/maia3) network learned the
 answer from human games on Lichess. At high levels, Stockfish removes the
 weak moves.
 
-## What it will do
+## What it does
 
-- **Play as a UCI engine** in a chess GUI, at the Elo that you set.
-- **Analyse your games.** It shows what a human at your level plays next to
+- **Plays as a UCI engine** in a chess GUI, at the Elo that you set.
+- **Analyses your games.** It shows what a human at your level plays next to
   the best move of Stockfish, and it marks the positions where humans at that
   level usually make an error.
-- **Play on a board on your screen.** It reads a local board, where both sides
+- **Plays on a board on your screen.** It reads a local board, where both sides
   use the same device, and moves the pieces with the mouse.
 
 ## Fair play
@@ -74,6 +76,13 @@ The script downloads the 79M models (624 MB) and Stockfish 19 (approximately
 80 MB) into `models/`. To get a smaller model, use `--size 23m`
 or `--size 5m`.
 
+On a computer with no NVIDIA card, convert the model with
+[uv](https://docs.astral.sh/uv/). The program is then two times faster:
+
+```bash
+uv run scripts/make_fp32.py
+```
+
 To make a faster build for your own processor only:
 
 ```bash
@@ -94,8 +103,77 @@ models:
 cargo test --release -p imperator-maia -- --ignored
 ```
 
+Play 21 full games on the local board in a browser without a window. This
+needs Google Chrome:
+
+```bash
+cargo test --release -p imperator-otb --test chrome -- --ignored --test-threads=1
+```
+
 Each program writes its log to the standard error. Set `IMPERATOR_LOG` to
 change the level, for example `IMPERATOR_LOG=debug`.
+
+## Use it in a chess GUI
+
+Add the program `target/release/imperator-uci` as a UCI engine. These options
+are different from the options of other engines:
+
+| Option | Default | What it does |
+|---|---|---|
+| `UCI_Elo` | 1500 | The level, from 400 to 3000. It is a Lichess blitz rating. |
+| `OpponentElo` | 0 | The rating of the other player. 0 is the same level. |
+| `Temperature` | 100 | How much the moves vary, in percent of the usual value. |
+| `HumanTiming` | false | Waits as long as a human before each move. |
+| `Nodes` | 50000 | The nodes of Stockfish for each move at a high level. |
+| `Seed` | 0 | A number other than 0 gives the same moves each time. |
+
+## Analyse a game
+
+```bash
+target/release/imperator-cli analyse game.pgn
+```
+
+The table shows each move, the part of the humans at that level who play it,
+the evaluation, and the best move. `--json` writes JSON. `--fen` analyses one
+position.
+
+## Play on the screen
+
+This is for a board that two players use on one computer.
+
+1. On macOS, permit your terminal to use Screen Recording and Accessibility.
+   These are in System Settings, Privacy & Security.
+2. Open a local board. The file `tests/board/index.html` is one.
+3. Show the first position, and let the program learn the pieces. This is not
+   necessary for the board in this repository, because it has the theme
+   `local/burnett-brown`.
+
+   ```bash
+   target/release/imperator-otb calibrate --theme mysite/mytheme
+   ```
+
+4. Start the program for Black, for White, or for the two sides.
+
+   ```bash
+   target/release/imperator-otb play --theme local/burnett-brown --black 1500
+   ```
+
+**Escape** pauses the program and gives you the mouse. The next Escape starts
+it again. **Shift and Escape** stop it. If the board does not show a legal
+position, the program waits and tells you.
+
+`watch` writes the moves on the board and does not touch the mouse.
+
+## Measure the levels
+
+`crates/brain/calibration.json` has the style of each level. To measure the
+levels again, download fastchess and start the matches. This takes some hours.
+
+```bash
+python3 scripts/fetch_models.py --fastchess
+target/release/imperator-cli calibrate
+target/release/imperator-cli calibrate --verify --games 200
+```
 
 ## Project layout
 
@@ -113,8 +191,10 @@ change the level, for example `IMPERATOR_LOG=debug`.
 | `apps/imperator-uci` | The UCI engine. |
 | `apps/imperator-otb` | The play on the screen. |
 | `apps/imperator-cli` | The analysis, the calibration, and the tools. |
-| `scripts` | The scripts that download the models, make the golden data, and draw the banner. |
-| `assets` | The banner and the logo. |
+| `scripts` | The scripts that download the models and make the data. |
+| `tests/board` | The local board for the tests. |
+| `tests/fixtures` | The screenshots of the board, with the correct positions. |
+| `assets` | The banner, the logo, and the pictures of the pieces. |
 | `docs` | The documentation. |
 
 ## License
