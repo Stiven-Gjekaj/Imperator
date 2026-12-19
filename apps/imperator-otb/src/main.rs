@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use anyhow::Context;
-use clap::{Args, Parser, Subcommand};
+use clap::{ArgGroup, Args, Parser, Subcommand};
 use imperator_brain::{Brain, Config};
 use imperator_control::{Hand, Method, Speed, SystemMouse};
 use imperator_core::{Elo, Game, files};
@@ -64,11 +64,12 @@ struct Look {
 }
 
 #[derive(Args)]
+#[command(group(ArgGroup::new("side").required(true).multiple(true).args(["white", "black"])))]
 struct Play {
     #[command(flatten)]
     look: Look,
     /// The program plays White at this Lichess blitz rating.
-    #[arg(long, required_unless_present = "black")]
+    #[arg(long)]
     white: Option<Elo>,
     /// The program plays Black at this Lichess blitz rating.
     #[arg(long)]
@@ -253,6 +254,16 @@ mod tests {
     fn the_arguments_are_correct() {
         use clap::CommandFactory;
         Arguments::command().debug_assert();
+    }
+
+    #[test]
+    fn the_program_plays_one_side_or_two() {
+        let read = |text: &str| Arguments::try_parse_from(text.split_whitespace());
+        let usual = "imperator-otb play --theme a/b";
+        assert!(read(usual).is_err());
+        for sides in ["--white 900", "--black 900", "--white 900 --black 2000"] {
+            assert!(read(&format!("{usual} {sides}")).is_ok(), "{sides}");
+        }
     }
 
     #[test]
