@@ -12,6 +12,8 @@ pub struct Settings {
     pub opponent: Option<Elo>,
     /// Multiplies the temperature of the level, in percent.
     pub temperature: u32,
+    /// The engine waits as long as a human before it answers.
+    pub human_timing: bool,
     pub threads: usize,
     pub hash: usize,
     /// The number of nodes for each search of Stockfish.
@@ -51,6 +53,7 @@ impl Settings {
             elo: Elo::nearest(1500),
             opponent: None,
             temperature: 100,
+            human_timing: false,
             threads,
             hash,
             nodes,
@@ -87,6 +90,10 @@ impl Settings {
                 high,
             ),
             spin("Temperature", self.temperature.into(), 0, 1000),
+            format!(
+                "option name HumanTiming type check default {}",
+                self.human_timing
+            ),
             spin("Threads", self.threads as u64, 1, MAX_THREADS as u64),
             spin("Hash", self.hash as u64, 1, MAX_HASH as u64),
             spin("Nodes", self.nodes, 1, 1_000_000_000),
@@ -119,6 +126,7 @@ impl Settings {
                 }
             }
             "temperature" => self.temperature = number(0, 1000)? as u32,
+            "humantiming" => self.human_timing = check(value).ok_or_else(wrong)?,
             "threads" => self.threads = number(1, MAX_THREADS as u64)? as usize,
             "hash" => self.hash = number(1, MAX_HASH as u64)? as usize,
             "nodes" => self.nodes = number(1, 1_000_000_000)?,
