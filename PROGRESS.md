@@ -11,15 +11,35 @@ A human examines each phase before the next phase starts.
 
 ## Evidence
 
-On 2026-12-19, on macOS arm64 with Rust 1.100:
+On 2026-12-19 and 2026-12-20, on macOS arm64 (Apple M5) with Rust 1.100:
 
-- `cargo build --release`: passed.
-- `cargo test --workspace`: 5 passed.
-- `cargo clippy` with warnings as errors, and `cargo fmt --check`: no problems.
+- `cargo test --workspace`, `cargo clippy` with warnings as errors, and
+  `cargo fmt --check`: no problems at each commit.
 - `python3 -m unittest discover scripts`: 8 passed.
-- `scripts/fetch_models.py`: both 79M files and Stockfish 19 are present with
-  the correct hashes. Stockfish starts and answers.
-- Not tested here: the script with a real download on Windows and on Linux.
+- `scripts/fetch_models.py`: both 79M files, Stockfish 19, and fastchess are
+  present with the correct hashes.
+- The UCI engine: 204 games in fastchess between the levels 800, 1500, and
+  2400. Each game had a normal end, with no illegal move.
+- The think time: on 2,000 moves that the fit did not see, 5.6 percent of the
+  moves are in a different row of the histogram than the human moves. Before
+  the fit, it was 33.3 percent of 6,000 moves.
+- The vision: 200 of 200, 300 of 300, and 24 of 24 screenshots of the local
+  board gave the correct position. They have 15 themes: 3 sets of pieces with
+  5 colors each.
+- The mouse: 20 full games on the local board in a browser without a window
+  had no click without an effect. Ten used drags at 800 against 1500, and ten
+  used clicks at 1900 against 2500.
+- The program on the screen: one more game with human times and a human mouse
+  speed, at 1100 against 2200, had no error. `imperator-otb` also starts with
+  the real screen, mouse, and keyboard.
+
+Not tested:
+
+- A full game with the real screen and the real mouse. The screen was locked.
+- Windows and Linux, except for the jobs of CI. The match job of CI did not
+  run on GitHub.
+- TensorRT and CUDA. They need a machine with an NVIDIA card.
+- A chess site. The tests use the local board only.
 
 Maia-3 in ONNX Runtime against the original PyTorch model, on 1,000 positions:
 
@@ -29,19 +49,19 @@ Maia-3 in ONNX Runtime against the original PyTorch model, on 1,000 positions:
 | 5M fp32 | 1000 | 0.000005 |
 | 79M fp16 | 996 | 0.0047 |
 | 79M fp32 | 1000 | 0.000006 |
-| 79M fp16 with history | 996 | 0.0042 |
+| 79M fp16 with history | 998 | 0.0040 |
+| 79M fp32 with history | 1000 | 0.0014 |
 
 The time of one prediction on the CPU of an Apple M5, with no cache, from
 `cargo bench -p imperator-maia`:
 
 | Model | Median |
 |---|---|
-| 5M fp32 | 3.5 ms |
-| 79M fp32 | 12.8 ms |
-| 79M fp16 | 28.4 ms |
-| 79M fp16 with history | 27.9 ms |
-
-TensorRT and CUDA are not tested. They need a machine with an NVIDIA card.
+| 5M fp32 | 3.9 ms |
+| 79M fp32 with history | 12.7 ms |
+| 79M fp32 | 15.1 ms |
+| 79M fp16 with history | 29.0 ms |
+| 79M fp16 | 31.0 ms |
 
 ## The design
 
@@ -93,17 +113,17 @@ Then the timing model waits, so the delay is never part of the computation.
 
 ## Phase 2: The UCI engine and the brain
 
-- [ ] Add `uci`, `isready`, `position`, `go`, `stop`, and `setoption` with
+- [x] Add `uci`, `isready`, `position`, `go`, `stop`, and `setoption` with
       `UCI_Elo`, `Temperature`, and `HumanTiming`.
-- [ ] Keep one Stockfish process open with `MultiPV` and `go nodes`. The
+- [x] Keep one Stockfish process open with `MultiPV` and `go nodes`. The
       default is all physical cores but one, and 512 MB of hash.
-- [ ] Add the Elo policy. Call Stockfish only when the level needs it.
-- [ ] **Done when:** 200 games in Cute Chess at 800, 1500, and 2400 have no
-      illegal move and no crash.
+- [x] Add the Elo policy. Call Stockfish only when the level needs it.
+- [x] **Done when:** 200 games at 800, 1500, and 2400 have no illegal move and
+      no crash. fastchess played them, not Cute Chess.
 
 ## Phase 3: Calibration
 
-- [ ] Add `imperator-cli calibrate`. It plays matches with fastchess against
+- [x] Add `imperator-cli calibrate`. It plays matches with fastchess against
       Stockfish at known `UCI_Elo` levels.
 - [ ] Write a table from the target Elo to the temperature, the Stockfish
       weight, and the blunder rate, from 400 to 3000 in steps of 100.
@@ -112,58 +132,65 @@ Then the timing model waits, so the delay is never part of the computation.
 
 ## Phase 4: Timing
 
-- [ ] Calculate the think time from the policy entropy, the number of legal
+- [x] Calculate the think time from the policy entropy, the number of legal
       moves, the change of the evaluation, the clock, and the move number.
-- [ ] Play forced moves and recaptures immediately. Add log-normal variation.
-- [ ] **Done when:** a histogram of the times looks like human games at a
+- [x] Play forced moves and recaptures fast. Add log-normal variation.
+- [x] **Done when:** a histogram of the times looks like human games at a
       similar Elo.
 
 ## Phase 5: Vision
 
-- [ ] Capture only the board, 20 to 30 times each second.
-- [ ] Find the grid one time, then lock it. Find it again if the window moves.
-- [ ] Find the orientation from the labels or from the first position.
-- [ ] Add a command that cuts the piece templates out of the first position.
-- [ ] Compare only the squares that changed.
-- [ ] Find the move from the change, and check it with `shakmaty`. If no legal
-      move fits, scan the full board. If that fails, pause and tell the user.
-- [ ] Handle highlights, arrows, and a turned board.
-- [ ] **Done when:** all of 200 screenshots in 3 or more themes give the
+- [x] Capture only the board, approximately 25 times each second.
+- [x] Find the grid one time, then lock it. Find it again if the window moves.
+- [x] Find the orientation from the first position. The program does not read
+      the labels.
+- [x] Add a command that cuts the piece templates out of the first position.
+- [x] Compare only the squares that changed.
+- [x] Find the move from the change, and check it with `shakmaty`. If no legal
+      move fits, scan the full board. If that fails, wait and tell the user.
+- [x] Handle highlights, arrows, and a turned board.
+- [x] **Done when:** all of 200 screenshots in 3 or more themes give the
       correct FEN, and a full board takes less than 5 ms.
 
 ## Phase 6: The mouse
 
-- [ ] Convert a square to a point on the screen.
-- [ ] Drag a piece on a curved path. Use two clicks if a drag fails.
-- [ ] Choose the piece of a promotion.
-- [ ] Check the move on the screen. Try one more time, then pause.
-- [ ] Add a key that pauses or stops at any time.
-- [ ] **Done when:** 20 full games on the local board have no wrong click.
+- [x] Convert a square to a point on the screen.
+- [x] Drag a piece on a curved path. Use two clicks if a drag fails.
+- [x] Choose the piece of a promotion.
+- [x] Check the move on the screen. Try one more time, then pause.
+- [x] Add a key that pauses or stops at any time.
+- [x] **Done when:** 20 full games on the local board have no wrong click.
 
 ## Phase 7: Play on the screen
 
-- [ ] Connect the vision, the brain, the timing, and the mouse.
-- [ ] Let the user choose the sides and the Elo of each side.
-- [ ] **Done when:** a full game runs with no help at two Elo settings.
+- [x] Connect the vision, the brain, the timing, and the mouse.
+- [x] Let the user choose the sides and the Elo of each side.
+- [x] A full game runs with no help at two Elo settings, in a browser without
+      a window.
+- [ ] The same game runs on a real screen with the real mouse.
 
 ## Phase 8: Analysis
 
-- [ ] Read a PGN file or a live position.
-- [ ] Show the human probability of each move next to the Stockfish evaluation
+- [x] Read a PGN file or one position.
+- [x] Show the human probability of each move next to the Stockfish evaluation
       and the best line.
-- [ ] Mark the moves where humans at that level usually make an error.
-- [ ] Write a table in the terminal and JSON.
-- [ ] **Done when:** a PGN file with 40 moves takes less than 2 seconds.
+- [x] Mark the moves where humans at that level usually make an error.
+- [x] Write a table in the terminal and JSON.
+- [x] **Done when:** a PGN file with 40 moves takes less than 2 seconds. It
+      took between 1.35 and 1.65 seconds in 5 runs, with the fp32 model.
 
 ## The time budget
 
 | Stage | Target (p50) | Measured |
 |---|---|---|
-| Capture of the board | below 3 ms | not yet |
-| Recognition of the changed squares | below 2 ms | not yet |
-| Maia-3 on the GPU, with no cache | below 5 ms | no GPU here. 27.9 ms on the CPU of an Apple M5 |
+| Capture of the board | below 3 ms | 15.7 ms on macOS for 576 x 576 points |
+| Recognition of one move | below 2 ms | 0.4 ms at 480 pixels, 0.9 ms at 960 pixels |
+| Maia-3 on the GPU, with no cache | below 5 ms | no NVIDIA card here. 12.7 ms on the CPU of an Apple M5 |
 | Stockfish at a high Elo | the configured nodes or time | not yet |
 | All computation, without the deliberate delay | below 20 ms | not yet |
+
+The capture misses its target on macOS. The program takes a picture each
+40 ms, so this does not slow down a game.
 
 Measure with `tracing` spans first.
 Do not make code faster without a benchmark that shows the gain.
@@ -175,6 +202,7 @@ Do not make code faster without a benchmark that shows the gain.
 - Golden tests: fixed positions with the moves of the original Maia-3.
 - Vision tests: screenshots with a known FEN in `tests/fixtures/boards/`.
 - Match tests: short fastchess matches in CI on the CPU.
+- End-to-end tests: full games on the local board in a browser.
 - Perft: the standard positions.
 
 ## Risks
