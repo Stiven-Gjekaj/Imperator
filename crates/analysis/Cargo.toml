@@ -8,3 +8,15 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish = false
+
+[dependencies]
+imperator-core.workspace = true
+imperator-maia.workspace = true
+imperator-stockfish.workspace = true
+serde.workspace = true
+shakmaty.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

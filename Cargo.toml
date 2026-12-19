@@ -12,6 +12,7 @@ rust-version = "1.97"
 
 [workspace.dependencies]
 imperator-core = { path = "crates/core" }
+imperator-analysis = { path = "crates/analysis" }
 imperator-brain = { path = "crates/brain" }
 imperator-maia = { path = "crates/maia" }
 imperator-protocol = { path = "crates/uci" }
