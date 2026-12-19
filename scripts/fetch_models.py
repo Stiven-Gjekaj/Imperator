@@ -44,6 +44,9 @@ MAIA = {
     },
     "79m": {
         "maia3-79m.fp16.onnx": "f0a383dbca0223dd9101bcc45a4094aaecfa45d535fc89b0064cdbbe30f06243",
+        # This file also sees the last positions of the game. The others see
+        # only the position now.
+        "maia3-79m.fp16.history.onnx": "7cbad622698119e446a86ba9be8b50c0164c1755c8ac8a3a8fea478859f1df51",
         "maia3-79m.fp32.onnx": "fbdf7d32b41184c1fb6f352ed901c4cf1b60e93a71b6708c5e9e4c7ca0805c04",
     },
 }
