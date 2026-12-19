@@ -1,6 +1,6 @@
 <div align="center">
 
-# Imperator
+![Imperator](assets/banner.svg)
 
 ### A chess bot that plays like a human at your level
 
@@ -113,7 +113,8 @@ change the level, for example `IMPERATOR_LOG=debug`.
 | `apps/imperator-uci` | The UCI engine. |
 | `apps/imperator-otb` | The play on the screen. |
 | `apps/imperator-cli` | The analysis, the calibration, and the tools. |
-| `scripts` | The script that downloads the models and Stockfish. |
+| `scripts` | The scripts that download the models, make the golden data, and draw the banner. |
+| `assets` | The banner and the logo. |
 | `docs` | The documentation. |
 
 ## License
