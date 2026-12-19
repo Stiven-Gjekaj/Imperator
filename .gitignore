@@ -1,0 +1,5 @@
+/target
+# scripts/fetch_models.py writes this folder.
+/models/
+__pycache__/
+.DS_Store

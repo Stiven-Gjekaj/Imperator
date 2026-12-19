@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+authors = ["Stiven Gjekaj"]
+repository = "https://github.com/Stiven-Gjekaj/Imperator"
+rust-version = "1.97"
+
+[workspace.dependencies]
+imperator-core = { path = "crates/core" }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"

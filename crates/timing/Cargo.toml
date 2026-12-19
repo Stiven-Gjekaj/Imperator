@@ -1,0 +1,10 @@
+[package]
+name = "imperator-timing"
+description = "Gives the time that a human takes for a move."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false

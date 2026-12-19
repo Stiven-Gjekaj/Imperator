@@ -1,0 +1,10 @@
+[package]
+name = "imperator-otb"
+description = "Plays on a board on the screen with the mouse."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
