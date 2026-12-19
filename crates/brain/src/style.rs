@@ -65,6 +65,13 @@ impl Calibration {
         Calibration::new(serde_json::from_str(text)?)
     }
 
+    /// The table as JSON with one level on each line.
+    pub fn to_json(&self) -> String {
+        let line = |level| serde_json::to_string(level).expect("a level has only numbers");
+        let lines: Vec<String> = self.0.iter().map(line).collect();
+        format!("[\n  {}\n]\n", lines.join(",\n  "))
+    }
+
     pub fn levels(&self) -> &[Level] {
         &self.0
     }
@@ -116,6 +123,12 @@ mod tests {
         assert_eq!(temperature(1100), 2.0);
         assert_eq!(temperature(400), 1.0);
         assert_eq!(temperature(3000), 2.0);
+    }
+
+    #[test]
+    fn json_keeps_the_table() {
+        let table = Calibration::new(vec![level(1000, 1.0), level(1100, 0.3)]).unwrap();
+        assert_eq!(Calibration::from_json(&table.to_json()).unwrap(), table);
     }
 
     #[test]
