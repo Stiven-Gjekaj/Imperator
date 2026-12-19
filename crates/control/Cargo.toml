@@ -10,9 +10,14 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+imperator-vision.workspace = true
 rand.workspace = true
 rand_distr.workspace = true
+shakmaty.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
 enigo.workspace = true
+
+[dev-dependencies]
+imperator-core.workspace = true

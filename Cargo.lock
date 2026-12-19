@@ -1091,8 +1091,11 @@ name = "imperator-control"
 version = "0.1.0"
 dependencies = [
  "enigo",
+ "imperator-core",
+ "imperator-vision",
  "rand",
  "rand_distr",
+ "shakmaty",
  "thiserror",
 ]
 
