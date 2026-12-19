@@ -8,3 +8,7 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish = false
+
+[dependencies]
+imperator-core.workspace = true
+shakmaty.workspace = true
