@@ -10,5 +10,7 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+crossbeam-channel.workspace = true
+imperator-control.workspace = true
 imperator-core.workspace = true
 tracing.workspace = true
