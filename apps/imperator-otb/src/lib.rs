@@ -5,8 +5,10 @@
 
 mod eyes;
 mod flags;
+mod players;
 mod table;
 
 pub use eyes::{Event, Eyes, Place, What, open};
 pub use flags::Flags;
+pub use players::{Clock, Players};
 pub use table::{Mind, Note, Table};
