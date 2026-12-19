@@ -9,6 +9,15 @@ repository.workspace = true
 rust-version.workspace = true
 publish = false
 
+[features]
+# Each feature adds a way to run the network. The CPU is always there.
+tensorrt = ["ort/tensorrt"]
+cuda = ["ort/cuda"]
+coreml = ["ort/coreml"]
+
 [dependencies]
 imperator-core.workspace = true
+ort.workspace = true
 shakmaty.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

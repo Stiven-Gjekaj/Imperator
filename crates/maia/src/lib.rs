@@ -1,3 +1,16 @@
 //! Runs the Maia-3 network and gives a probability for each legal move.
 
 pub mod encode;
+pub mod network;
+
+pub use network::{Network, Provider};
+
+#[derive(Debug, thiserror::Error)]
+pub enum MaiaError {
+    #[error("there is no Maia-3 model in {0}. Run scripts/fetch_models.py")]
+    NoModel(std::path::PathBuf),
+    #[error("ONNX Runtime failed: {0}")]
+    Runtime(#[from] ort::Error),
+    #[error("the model does not have the expected inputs or outputs")]
+    Shape,
+}

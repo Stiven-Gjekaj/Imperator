@@ -1,0 +1,3 @@
+[env]
+# ONNX Runtime is built for this version of macOS.
+MACOSX_DEPLOYMENT_TARGET = "13.4"

@@ -12,6 +12,7 @@ rust-version = "1.97"
 
 [workspace.dependencies]
 imperator-core = { path = "crates/core" }
+ort = "=2.0.0-rc.15"
 shakmaty = "0.30.3"
 thiserror = "2.0.21"
 tracing = "0.1.45"
