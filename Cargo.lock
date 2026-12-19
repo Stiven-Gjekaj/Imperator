@@ -28,6 +28,10 @@ version = "0.1.0"
 [[package]]
 name = "imperator-cli"
 version = "0.1.0"
+dependencies = [
+ "imperator-core",
+ "tracing",
+]
 
 [[package]]
 name = "imperator-control"
@@ -48,6 +52,10 @@ version = "0.1.0"
 [[package]]
 name = "imperator-otb"
 version = "0.1.0"
+dependencies = [
+ "imperator-core",
+ "tracing",
+]
 
 [[package]]
 name = "imperator-protocol"
@@ -64,6 +72,10 @@ version = "0.1.0"
 [[package]]
 name = "imperator-uci"
 version = "0.1.0"
+dependencies = [
+ "imperator-core",
+ "tracing",
+]
 
 [[package]]
 name = "imperator-vision"
