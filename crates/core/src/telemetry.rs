@@ -9,8 +9,8 @@ use tracing_subscriber::fmt::{MakeWriter, format::FmtSpan};
 /// The environment variable that changes the level of the log. It takes the
 /// directives of `EnvFilter`, for example `debug` or `imperator_maia=trace`.
 pub const VARIABLE: &str = "IMPERATOR_LOG";
-/// ONNX Runtime writes many lines at the level `info`.
-const DEFAULT: &str = "info,ort=warn";
+/// ONNX Runtime writes lines that the user cannot use.
+const DEFAULT: &str = "info,ort=error";
 
 /// Sends the log of this program to the standard error.
 ///
