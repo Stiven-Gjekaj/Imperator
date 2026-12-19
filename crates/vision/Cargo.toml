@@ -16,6 +16,9 @@ shakmaty.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+xcap.workspace = true
+
 [dev-dependencies]
 criterion.workspace = true
 serde.workspace = true

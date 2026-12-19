@@ -1,11 +1,13 @@
 //! Reads a chess board from the screen.
 
+mod capture;
 mod gray;
 mod grid;
 mod patch;
 mod templates;
 mod tracker;
 
+pub use capture::{Area, CaptureError, Display, Screen};
 pub use grid::Grid;
 pub use templates::{TemplateError, Templates};
 pub use tracker::{Seen, Tracker};
