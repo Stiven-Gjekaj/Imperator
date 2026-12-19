@@ -23,6 +23,7 @@ imperator-vision = { path = "crates/vision" }
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 criterion = "0.8.2"
+device_query = "4.0.1"
 enigo = "0.6.1"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 lru = "0.19"
