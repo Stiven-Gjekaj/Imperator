@@ -88,3 +88,83 @@ The plan is in [PROGRESS.md](../PROGRESS.md).
 - `ort` adds CoreML on macOS without a request. The code sets the policy
   `PreferCPU` to prevent this.
 - A build with the `coreml` feature can still ask for CoreML.
+
+## 2026-12-19: The choice of a move
+
+- The weight of a move is its human probability, changed by the temperature,
+  multiplied by `exp(-sf_weight * loss)`. The loss is the part of a point that
+  the move costs, from the evaluation of Stockfish.
+- The calibration decides which levels use Stockfish. A level with the weight 0
+  does not start it.
+- A level that uses Stockfish plays only moves from its five best lines.
+- Below 600, the model plays at 600. A higher temperature and careless moves
+  make it weaker.
+- Stockfish uses 50,000 nodes for a move. A larger number makes the
+  calibration too slow. 200,000 nodes gave 63 games in 15 minutes.
+
+## 2026-12-19: Matches with fastchess
+
+- fastchess plays the matches, and not Cute Chess. It has no window, and it
+  has builds for each system.
+- The opponent is Stockfish with `UCI_Elo`. Its range is from 1320 to 3190.
+- A level below 1100 plays against the level that is 200 above it, because
+  Stockfish has no level there. The errors of these levels add up.
+- Stockfish chooses its weak move at a small depth and then searches to the
+  end of its time. The matches stop it at that depth. The moves are the same,
+  and the match takes less time.
+- The scale of `UCI_Elo` comes from games between engines. It is not the
+  Lichess blitz scale. Thus the table is correct against Stockfish, and the
+  difference to humans is not known.
+
+- The calibration changes one number for each level, the power. The power gives
+  the temperature, the weight of Stockfish, and the blunder rate. Three free
+  numbers need too many games.
+
+## 2026-12-19: The think time
+
+- The logarithm of the time is a linear function of nine facts, plus a random
+  part with a normal distribution.
+- The weights come from the Lichess games of April 2017, which are in the
+  public domain (CC0).
+- The program does not read a clock on the screen. It counts the time of its
+  own players.
+
+## 2026-12-19: The board on the screen
+
+- The program finds the board from the 49 points where four squares meet. It
+  needs no image of the site.
+- The templates have colors, not gray values. A dark king on a red square has
+  almost the same gray value as the square.
+- The templates also have a transparent part. Thus one template operates on a
+  light square, on a dark square, and on a highlight.
+- `imageproc` is not necessary.
+- The program does not read the labels of the board. It finds the orientation
+  from the position, which must be the first position or the one from `--fen`.
+- The program reads a position only when two pictures are equal and the button
+  of the mouse is up. A piece that a player holds is not a move.
+- The program can capture the screen and move the mouse on macOS and Windows
+  only. On Linux, the libraries need system packages, and Wayland does not
+  permit the mouse.
+
+## 2026-12-19: The local board
+
+- `tests/board` is a small board for two players with no network access. The
+  tests do not use a chess site.
+- The repository has 24 positions and one picture for each of 15 themes.
+  `scripts/make_boards.py --count 200` makes more.
+- The pieces come from Colin M. L. Burnett (GPL), from the font DejaVu Sans,
+  and from simple shapes in `scripts/make_pieces.py`.
+- The end-to-end test uses a browser without a window. It needs no permission
+  of the system, so it does not test `xcap` and `enigo`.
+
+## 2026-12-20: An fp32 model with the history
+
+- `scripts/make_fp32.py` converts the 79M fp16 model with the history to fp32.
+  The authors of the ONNX files do not publish this one.
+- It agrees with the original model on the first move of 1,000 from 1,000
+  positions. The fp16 model agrees on 998.
+- The analysis of a game with 40 moves needs half of the time of the fp16
+  model on an Apple M5.
+- A CPU uses this file first, if it is in `models/`. The script is optional,
+  because it needs the `onnx` package. A graphics card uses fp16.
+- The stronger optimizations of ONNX Runtime do not make it faster.
