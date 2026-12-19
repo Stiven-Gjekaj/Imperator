@@ -25,6 +25,14 @@ struct Expected {
     value: [f32; 3],
 }
 
+fn replay(case: &Case) -> Game {
+    let mut game = Game::from_fen(&case.fen).unwrap();
+    for m in case.moves.split_whitespace() {
+        game.play_uci(m).unwrap();
+    }
+    game
+}
+
 fn compare(size: &str, kind: &str) {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
     let golden = folder.join(format!("tests/golden/maia3-{size}.jsonl"));
@@ -37,19 +45,24 @@ fn compare(size: &str, kind: &str) {
 
     let text = std::fs::read_to_string(golden).unwrap();
     let (mut count, mut same, mut worst) = (0, 0, 0f32);
-    for line in text.lines() {
-        let case: Case = serde_json::from_str(line).unwrap();
-        let mut game = Game::from_fen(&case.fen).unwrap();
-        for m in case.moves.split_whitespace() {
-            game.play_uci(m).unwrap();
-        }
+    let cases: Vec<Case> = text
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let games: Vec<Game> = cases.iter().map(replay).collect();
+    let requests: Vec<_> = cases
+        .iter()
+        .zip(&games)
+        .map(|(case, game)| (game.positions(), case.elo[0], case.elo[1]))
+        .collect();
+    let predictions = maia.predict_all(&requests).unwrap();
+    assert_eq!(predictions.len(), cases.len());
+    for (case, actual) in cases.iter().zip(predictions) {
         let expected = if kind.ends_with("history") {
             &case.history
         } else {
             &case.plain
         };
-        let [own, other] = case.elo;
-        let actual = maia.predict(game.positions(), own, other).unwrap();
         let probability = |text: &str| {
             let found = actual
                 .moves

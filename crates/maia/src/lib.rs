@@ -4,7 +4,7 @@ mod encode;
 mod network;
 mod predictor;
 
-pub use network::{Network, Provider};
+pub use network::{Network, Provider, Request};
 pub use predictor::{Maia, Prediction, Value, with_temperature};
 
 #[derive(Debug, thiserror::Error)]

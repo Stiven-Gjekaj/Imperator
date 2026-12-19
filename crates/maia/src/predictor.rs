@@ -9,7 +9,7 @@ use shakmaty::{Chess, Move, Position};
 
 use crate::MaiaError;
 use crate::encode::{move_index, recent};
-use crate::network::{self, Network, Provider};
+use crate::network::{self, Network, Output, Provider, Request};
 
 /// The chances of the side to move in a game between humans.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,6 +17,13 @@ pub struct Value {
     pub loss: f32,
     pub draw: f32,
     pub win: f32,
+}
+
+impl Value {
+    /// The expected points, from 0 to 1.
+    pub fn expectation(&self) -> f32 {
+        self.win + self.draw / 2.0
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -28,12 +35,17 @@ pub struct Prediction {
 
 /// The network can read each rating, but it learned from this range.
 const RATINGS: std::ops::RangeInclusive<u16> = 600..=2600;
+/// The number of games in one run of the network.
+const BATCH: usize = 16;
 const CACHE: NonZeroUsize = NonZeroUsize::new(4096).unwrap();
+
+/// The positions that the network sees, and the two ratings.
+type Key = (Vec<u64>, u16, u16);
 
 /// Maia-3 with a cache.
 pub struct Maia {
     network: Network,
-    cache: LruCache<(Vec<u64>, u16, u16), Prediction>,
+    cache: LruCache<Key, Prediction>,
 }
 
 impl Maia {
@@ -53,42 +65,78 @@ impl Maia {
     /// the rating `elo_oppo`. The last position is the position now.
     ///
     /// A rating outside of the training range becomes the nearest one in it.
-    #[tracing::instrument(level = "debug", skip_all)]
     pub fn predict(
         &mut self,
         positions: &[Chess],
         elo_self: u16,
         elo_oppo: u16,
     ) -> Result<Prediction, MaiaError> {
+        let mut all = self.predict_all(&[(positions, elo_self, elo_oppo)])?;
+        all.pop().ok_or(MaiaError::Shape)
+    }
+
+    /// The same as [`Maia::predict`] for many games. This is faster than one
+    /// call for each game.
+    #[tracing::instrument(level = "debug", skip_all, fields(games = games.len()))]
+    pub fn predict_all(
+        &mut self,
+        games: &[(&[Chess], u16, u16)],
+    ) -> Result<Vec<Prediction>, MaiaError> {
         let clamp = |elo: u16| elo.clamp(*RATINGS.start(), *RATINGS.end());
-        let (elo_self, elo_oppo) = (clamp(elo_self), clamp(elo_oppo));
-        let seen = if self.network.sees_history() {
-            recent(positions)
-        } else {
-            &positions[positions.len().saturating_sub(1)..]
-        };
-        let keys = (seen.iter().map(key).collect(), elo_self, elo_oppo);
-        if let Some(prediction) = self.cache.get(&keys) {
-            return Ok(prediction.clone());
+        let mut found: Vec<Option<Prediction>> = Vec::new();
+        let mut missing = Vec::new();
+        for (index, &(positions, elo_self, elo_oppo)) in games.iter().enumerate() {
+            let seen = if self.network.sees_history() {
+                recent(positions)
+            } else {
+                &positions[positions.len().saturating_sub(1)..]
+            };
+            let (elo_self, elo_oppo) = (clamp(elo_self), clamp(elo_oppo));
+            let keys: Key = (seen.iter().map(key).collect(), elo_self, elo_oppo);
+            let cached = self.cache.get(&keys).cloned();
+            if cached.is_none() {
+                missing.push((index, seen, keys));
+            }
+            found.push(cached);
         }
-        let output = self.network.run(seen, elo_self.into(), elo_oppo.into())?;
-        let position = seen.last().ok_or(MaiaError::Shape)?;
-        let legal = position.legal_moves();
-        let logits: Vec<f32> = legal
-            .iter()
-            .map(|&m| output.moves[move_index(m, position.turn())])
-            .collect();
-        let mut moves: Vec<_> = legal.into_iter().zip(softmax(&logits)).collect();
-        moves.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let [loss, draw, win] = softmax(&output.value)[..] else {
-            return Err(MaiaError::Shape);
-        };
-        let prediction = Prediction {
-            moves,
-            value: Value { loss, draw, win },
-        };
-        self.cache.put(keys, prediction.clone());
-        Ok(prediction)
+        for part in missing.chunks(BATCH) {
+            let requests: Vec<Request> = part
+                .iter()
+                .map(|(_, positions, (_, elo_self, elo_oppo))| Request {
+                    positions,
+                    elo_self: f32::from(*elo_self),
+                    elo_oppo: f32::from(*elo_oppo),
+                })
+                .collect();
+            let outputs = self.network.run(&requests)?;
+            for ((index, positions, keys), output) in part.iter().zip(outputs) {
+                let position = positions.last().ok_or(MaiaError::Shape)?;
+                let prediction = read(position, &output);
+                self.cache.put(keys.clone(), prediction.clone());
+                found[*index] = Some(prediction);
+            }
+        }
+        Ok(found.into_iter().flatten().collect())
+    }
+}
+
+/// Gives each legal move its probability.
+fn read(position: &Chess, output: &Output) -> Prediction {
+    let legal = position.legal_moves();
+    let logits: Vec<f32> = legal
+        .iter()
+        .map(|&m| output.moves[move_index(m, position.turn())])
+        .collect();
+    let mut moves: Vec<_> = legal.into_iter().zip(softmax(&logits)).collect();
+    moves.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let value = softmax(&output.value);
+    Prediction {
+        moves,
+        value: Value {
+            loss: value[0],
+            draw: value[1],
+            win: value[2],
+        },
     }
 }
 

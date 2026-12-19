@@ -1,15 +1,15 @@
-//! The time of one prediction, with no cache. It needs the models.
+//! The time of one run for 1 position and for 16, with no cache. It needs the models.
 
 use std::hint::black_box;
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use imperator_core::files;
-use imperator_maia::{Network, Provider};
+use imperator_maia::{Network, Provider, Request};
 use shakmaty::Chess;
 
 fn predict(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("maia");
-    group.sample_size(50);
+    group.sample_size(20);
     for name in [
         "maia3-79m.fp16.history",
         "maia3-79m.fp16",
@@ -22,14 +22,18 @@ fn predict(criterion: &mut Criterion) {
         }
         let mut network = Network::load(&path, Provider::Auto).unwrap();
         let positions = [Chess::default()];
-        group.bench_function(name, |bencher| {
-            bencher.iter(|| {
-                network
-                    .run(black_box(&positions), 1500.0, 1500.0)
-                    .unwrap()
-                    .value
-            })
-        });
+        for count in [1, 16] {
+            let games: Vec<Request> = (0..count)
+                .map(|_| Request {
+                    positions: &positions,
+                    elo_self: 1500.0,
+                    elo_oppo: 1500.0,
+                })
+                .collect();
+            group.bench_function(format!("{name}/{count}"), |bencher| {
+                bencher.iter(|| network.run(black_box(&games)).unwrap().len())
+            });
+        }
     }
     group.finish();
 }

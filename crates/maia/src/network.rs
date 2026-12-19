@@ -26,6 +26,13 @@ pub enum Provider {
     CoreMl,
 }
 
+/// A game up to now, and the ratings of the side to move and its opponent.
+pub struct Request<'a> {
+    pub positions: &'a [Chess],
+    pub elo_self: f32,
+    pub elo_oppo: f32,
+}
+
 /// The raw output of the network for one position.
 pub struct Output {
     pub moves: Vec<f32>,
@@ -90,7 +97,11 @@ impl Network {
             session,
         };
         // The first run is slow, so it is not part of a move.
-        network.run(&[Chess::default()], 1500.0, 1500.0)?;
+        network.run(&[Request {
+            positions: &[Chess::default()],
+            elo_self: 1500.0,
+            elo_oppo: 1500.0,
+        }])?;
         tracing::info!(
             model = %path.display(),
             history = network.sees_history,
@@ -104,43 +115,46 @@ impl Network {
         self.sees_history
     }
 
-    /// Runs the network on the last of some positions.
-    pub fn run(
-        &mut self,
-        positions: &[Chess],
-        elo_self: f32,
-        elo_oppo: f32,
-    ) -> Result<Output, MaiaError> {
-        let position = positions.last().ok_or(MaiaError::Shape)?;
-        let tokens = Tensor::from_array(([1, SQUARES, CHANNELS], encode::tokens(position)))?;
+    /// Runs the network on some games at the same time. It looks at the last
+    /// position of each one.
+    pub fn run(&mut self, games: &[Request<'_>]) -> Result<Vec<Output>, MaiaError> {
+        let count = games.len();
+        let mut tokens = Vec::with_capacity(count * SQUARES * CHANNELS);
+        let mut history = Vec::new();
+        for game in games {
+            let position = game.positions.last().ok_or(MaiaError::Shape)?;
+            tokens.extend(encode::tokens(position));
+            if self.sees_history {
+                history.extend(encode::history(game.positions));
+            }
+        }
+        let own: Vec<f32> = games.iter().map(|game| game.elo_self).collect();
+        let other: Vec<f32> = games.iter().map(|game| game.elo_oppo).collect();
+        let tokens = Tensor::from_array(([count, SQUARES, CHANNELS], tokens))?;
         let mut inputs: Vec<(&str, SessionInputValue)> = vec![
             ("tokens", tokens.into()),
-            (
-                "elo_self",
-                Tensor::from_array(([1], vec![elo_self]))?.into(),
-            ),
-            (
-                "elo_oppo",
-                Tensor::from_array(([1], vec![elo_oppo]))?.into(),
-            ),
+            ("elo_self", Tensor::from_array(([count], own))?.into()),
+            ("elo_oppo", Tensor::from_array(([count], other))?.into()),
         ];
         if self.sees_history {
-            let shape = [1, SQUARES, HISTORY * CHANNELS];
-            let history = Tensor::from_array((shape, encode::history(positions)))?;
-            inputs.push(("history", history.into()));
+            let shape = [count, SQUARES, HISTORY * CHANNELS];
+            inputs.push(("history", Tensor::from_array((shape, history))?.into()));
         }
         let outputs = self.session.run(inputs)?;
         let moves = outputs.get("logits_move").ok_or(MaiaError::Shape)?;
         let value = outputs.get("logits_value").ok_or(MaiaError::Shape)?;
         let (_, moves) = moves.try_extract_tensor::<f32>()?;
         let (_, value) = value.try_extract_tensor::<f32>()?;
-        if moves.len() != MOVES {
+        if moves.len() != count * MOVES || value.len() != count * 3 {
             return Err(MaiaError::Shape);
         }
-        Ok(Output {
-            moves: moves.to_vec(),
-            value: value.try_into().map_err(|_| MaiaError::Shape)?,
-        })
+        let outputs = moves.chunks(MOVES).zip(value.chunks(3));
+        Ok(outputs
+            .map(|(moves, value)| Output {
+                moves: moves.to_vec(),
+                value: [value[0], value[1], value[2]],
+            })
+            .collect())
     }
 }
 
