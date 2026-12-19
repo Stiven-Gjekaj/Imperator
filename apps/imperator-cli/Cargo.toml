@@ -10,5 +10,12 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+anyhow.workspace = true
+clap.workspace = true
 imperator-core.workspace = true
+imperator-maia.workspace = true
+imperator-stockfish.workspace = true
+imperator-timing.workspace = true
+rand.workspace = true
+shakmaty.workspace = true
 tracing.workspace = true
