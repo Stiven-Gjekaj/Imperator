@@ -102,6 +102,16 @@ impl Stockfish {
         })
     }
 
+    /// The line that starts with one move.
+    pub fn analyse_move(
+        &mut self,
+        game: &Game,
+        m: Move,
+        limit: Limit,
+    ) -> Result<Option<Line>, StockfishError> {
+        Ok(self.search(game, 1, limit, Some(m))?.pop())
+    }
+
     /// Tells Stockfish that the next position is from a different game.
     pub fn new_game(&mut self) -> Result<(), StockfishError> {
         self.process.send("ucinewgame")?;
@@ -112,21 +122,31 @@ impl Stockfish {
     ///
     /// A game that is at its end has no lines. If the process stops, this
     /// function starts it again one time.
-    #[tracing::instrument(level = "debug", skip_all)]
     pub fn analyse(
         &mut self,
         game: &Game,
         lines: usize,
         limit: Limit,
     ) -> Result<Vec<Line>, StockfishError> {
+        self.search(game, lines, limit, None)
+    }
+
+    #[tracing::instrument(level = "debug", skip_all)]
+    fn search(
+        &mut self,
+        game: &Game,
+        lines: usize,
+        limit: Limit,
+        only: Option<Move>,
+    ) -> Result<Vec<Line>, StockfishError> {
         if game.position().is_game_over() {
             return Ok(Vec::new());
         }
-        match self.process.analyse(game, lines, limit) {
+        match self.process.analyse(game, lines, limit, only) {
             Err(error) => {
                 tracing::warn!(%error, "start Stockfish again");
                 self.process = Process::start(&self.path, self.options)?;
-                self.process.analyse(game, lines, limit)
+                self.process.analyse(game, lines, limit, only)
             }
             result => result,
         }
@@ -208,6 +228,7 @@ impl Process {
         game: &Game,
         lines: usize,
         limit: Limit,
+        only: Option<Move>,
     ) -> Result<Vec<Line>, StockfishError> {
         let lines = lines.max(1);
         if lines != self.lines {
@@ -218,6 +239,10 @@ impl Process {
         let mut go = format!("go nodes {}", limit.nodes.max(1));
         if let Some(time) = limit.time {
             go += &format!(" movetime {}", time.as_millis().max(1));
+        }
+        // This is the last part, because UCI reads all words after it as moves.
+        if let Some(m) = only {
+            go += &format!(" searchmoves {}", m.to_uci(CastlingMode::Standard));
         }
         self.send(&go)?;
         // One thread searches far more than 10,000 nodes in a second.

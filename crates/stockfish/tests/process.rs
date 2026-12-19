@@ -2,7 +2,7 @@
 
 use imperator_core::{Game, files};
 use imperator_stockfish::{Limit, Options, Score, Stockfish};
-use shakmaty::CastlingMode;
+use shakmaty::{CastlingMode, Position};
 
 fn start() -> Stockfish {
     let options = Options {
@@ -41,4 +41,18 @@ fn a_finished_game_has_no_lines() {
     let game = Game::from_fen("3R2k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1").unwrap();
     let lines = start().analyse(&game, 2, Limit::nodes(1000)).unwrap();
     assert!(lines.is_empty());
+}
+
+#[test]
+#[ignore = "needs Stockfish"]
+fn searches_one_move_only() {
+    let game = Game::from_fen("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1").unwrap();
+    let legal = game.position().legal_moves();
+    let other = legal.iter().find(|m| m.role() == shakmaty::Role::King);
+    let line = start()
+        .analyse_move(&game, *other.unwrap(), Limit::nodes(5000))
+        .unwrap()
+        .unwrap();
+    assert_eq!(line.moves[0], *other.unwrap());
+    assert_ne!(line.score, Score::Mate(1));
 }
