@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" width="1000" height="240" role="img" aria-label="Imperator. Plays like a human at your level.">
+  <title>Imperator. Plays like a human at your level.</title>
+  <!-- scripts/make-banner.py writes this file. Change the script. -->
+  <defs>
+    <linearGradient id="m-tile" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#8e2a63"/>
+      <stop offset="1" stop-color="#4a1238"/>
+    </linearGradient>
+    <radialGradient id="m-halo" gradientUnits="userSpaceOnUse" cx="128" cy="120" r="96">
+      <stop offset="0" stop-color="#e0569b" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#e0569b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="m-laurel" gradientUnits="userSpaceOnUse" x1="128" y1="30" x2="128" y2="226">
+      <stop offset="0" stop-color="#f6e2a8"/>
+      <stop offset="0.55" stop-color="#e3bf6e"/>
+      <stop offset="1" stop-color="#b98a3e"/>
+    </linearGradient>
+    <linearGradient id="m-king" gradientUnits="userSpaceOnUse" x1="128" y1="56" x2="128" y2="204">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e6d8c4"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e1721"/>
+      <stop offset="1" stop-color="#120e15"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="601" y2="80">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.5" stop-color="#f5eee1"/>
+      <stop offset="1" stop-color="#e2d2b8"/>
+    </linearGradient>
+    <linearGradient id="rise" gradientUnits="userSpaceOnUse" x1="790.83" y1="0" x2="952.83" y2="0">
+      <stop offset="0" stop-color="#8e2a63"/>
+      <stop offset="0.55" stop-color="#e0569b"/>
+      <stop offset="1" stop-color="#e3bf6e"/>
+    </linearGradient>
+    <radialGradient id="warm" gradientUnits="userSpaceOnUse" cx="112" cy="120" r="440" gradientTransform="translate(0 60) scale(1 0.5)">
+      <stop offset="0" stop-color="#e0569b" stop-opacity="0.17"/>
+      <stop offset="1" stop-color="#e0569b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <pattern id="board" width="48" height="48" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#f5eee1" fill-opacity="0.03"/>
+      <rect x="24" y="24" width="24" height="24" fill="#f5eee1" fill-opacity="0.03"/>
+    </pattern>
+    <mask id="board-mask">
+      <rect width="1000" height="240" fill="url(#fade)"/>
+    </mask>
+    <clipPath id="frame">
+      <rect x="1" y="1" width="998" height="238" rx="22"/>
+    </clipPath>
+    <filter id="glow" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feComponentTransfer in="blur" result="soft">
+        <feFuncA type="linear" slope="0.28"/>
+      </feComponentTransfer>
+      <feMerge><feMergeNode in="soft"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="998" height="238" rx="22" fill="url(#panel)" stroke="#3b2e40" stroke-width="2"/>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="240" fill="url(#board)" mask="url(#board-mask)"/>
+    <rect width="1000" height="240" fill="url(#warm)"/>
+  </g>
+  <g transform="translate(48 56) scale(0.5)">
+    <rect x="1.5" y="1.5" width="253" height="253" rx="56" fill="url(#m-tile)" stroke="#b34a85" stroke-width="3"/>
+    <circle cx="128" cy="120" r="96" fill="url(#m-halo)"/>
+    <g fill="url(#m-laurel)" stroke="url(#m-laurel)" stroke-width="0">
+      <g>
+        <path d="M122 217.79 A86 86 0 0 1 98.59 51.19" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(104.3 214.67) rotate(160) scale(1)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(104.3 214.67) rotate(226) scale(0.8)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(75.05 199.77) rotate(182) scale(0.95)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(75.05 199.77) rotate(248) scale(0.76)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(53.52 175) rotate(204) scale(0.9)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(53.52 175) rotate(270) scale(0.72)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(42.84 143.97) rotate(226) scale(0.85)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(42.84 143.97) rotate(292) scale(0.68)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(44.55 111.19) rotate(248) scale(0.8)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(44.55 111.19) rotate(314) scale(0.64)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(58.42 81.45) rotate(270) scale(0.75)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(58.42 81.45) rotate(336) scale(0.6)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(79.91 60.7) rotate(290) scale(0.7)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(79.91 60.7) rotate(356) scale(0.56)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(98.59 51.19) rotate(336) scale(0.72)"/>
+      </g>
+      <g transform="translate(256 0) scale(-1 1)">
+        <path d="M122 217.79 A86 86 0 0 1 98.59 51.19" fill="none" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(104.3 214.67) rotate(160) scale(1)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(104.3 214.67) rotate(226) scale(0.8)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(75.05 199.77) rotate(182) scale(0.95)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(75.05 199.77) rotate(248) scale(0.76)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(53.52 175) rotate(204) scale(0.9)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(53.52 175) rotate(270) scale(0.72)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(42.84 143.97) rotate(226) scale(0.85)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(42.84 143.97) rotate(292) scale(0.68)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(44.55 111.19) rotate(248) scale(0.8)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(44.55 111.19) rotate(314) scale(0.64)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(58.42 81.45) rotate(270) scale(0.75)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(58.42 81.45) rotate(336) scale(0.6)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(79.91 60.7) rotate(290) scale(0.7)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(79.91 60.7) rotate(356) scale(0.56)"/>
+        <path d="M0 0 Q12 -12.5 28 0 Q12 12.5 0 0 Z" transform="translate(98.59 51.19) rotate(336) scale(0.72)"/>
+      </g>
+    </g>
+    <g transform="translate(128 134) scale(0.88) translate(-128 -132)" fill="url(#m-king)" stroke="url(#m-king)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M128 60 L128 88 M115 71 L141 71" fill="none" stroke-width="10"/>
+      <path d="M104 99 Q128 88 152 99 L143 137 L113 137 Z" stroke-width="7"/>
+      <rect x="102" y="145" width="52" height="11" rx="5.5" stroke="none"/>
+      <path d="M116 164 L140 164 L148 184 L108 184 Z" stroke-width="6"/>
+      <rect x="92" y="192" width="72" height="14" rx="7" stroke="none"/>
+    </g>
+  </g>
+  <g transform="translate(218 62) scale(0.83)" filter="url(#glow)">
+    <g fill="none" stroke="url(#ink)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 0 L0 80"/>
+      <path d="M27 80 L27 0 L61 58 L95 0 L95 80"/>
+      <path d="M122 80 L122 0 L142 0 A21 21 0 0 1 142 42 L122 42"/>
+      <path d="M222 0 L182 0 L182 80 L222 80"/>
+      <path d="M182 40 L214 40"/>
+      <path d="M245 80 L245 0 L265 0 A21 21 0 0 1 265 42 L245 42"/>
+      <path d="M263 42 L288 80"/>
+      <path d="M308 80 L341 0 L374 80"/>
+      <path d="M388 0 L444 0"/>
+      <path d="M416 0 L416 80"/>
+      <path d="M534 40 A40 40 0 1 0 454 40 A40 40 0 1 0 534 40 Z"/>
+      <path d="M558 80 L558 0 L578 0 A21 21 0 0 1 578 42 L558 42"/>
+      <path d="M576 42 L601 80"/>
+    </g>
+    <path d="M317.9 56 L364.1 56" fill="none" stroke="#e3bf6e" stroke-width="12" stroke-linecap="round"/>
+  </g>
+  <text x="215" y="178" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" letter-spacing="2.2" fill="#a898a6">Plays like a human at your level.</text>
+  <rect x="752.83" y="64" width="2" height="112" rx="1" fill="#3b2e40"/>
+  <g>
+    <rect x="790.83" y="146" width="8" height="12" rx="4" fill="url(#rise)"/>
+    <rect x="804.83" y="141.5" width="8" height="16.5" rx="4" fill="url(#rise)"/>
+    <rect x="818.83" y="135.66" width="8" height="22.34" rx="4" fill="url(#rise)"/>
+    <rect x="832.83" y="129.17" width="8" height="28.83" rx="4" fill="url(#rise)"/>
+    <rect x="846.83" y="122.24" width="8" height="35.76" rx="4" fill="url(#rise)"/>
+    <rect x="860.83" y="114.94" width="8" height="43.06" rx="4" fill="url(#rise)"/>
+    <rect x="874.83" y="107.35" width="8" height="50.65" rx="4" fill="url(#rise)"/>
+    <rect x="888.83" y="99.49" width="8" height="58.51" rx="4" fill="#f5eee1"/>
+    <circle cx="892.83" cy="86.49" r="4.5" fill="#e3bf6e"/>
+    <rect x="902.83" y="91.41" width="8" height="66.59" rx="4" fill="url(#rise)"/>
+    <rect x="916.83" y="83.12" width="8" height="74.88" rx="4" fill="url(#rise)"/>
+    <rect x="930.83" y="74.65" width="8" height="83.35" rx="4" fill="url(#rise)"/>
+    <rect x="944.83" y="66" width="8" height="92" rx="4" fill="url(#rise)"/>
+    <text x="790.83" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" letter-spacing="1" fill="#a898a6">400</text>
+    <text x="952.83" y="182" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" letter-spacing="1" fill="#a898a6">3000</text>
+  </g>
+</svg>
