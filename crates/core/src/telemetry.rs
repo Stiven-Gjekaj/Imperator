@@ -9,6 +9,8 @@ use tracing_subscriber::fmt::{MakeWriter, format::FmtSpan};
 /// The environment variable that changes the level of the log. It takes the
 /// directives of `EnvFilter`, for example `debug` or `imperator_maia=trace`.
 pub const VARIABLE: &str = "IMPERATOR_LOG";
+/// ONNX Runtime writes many lines at the level `info`.
+const DEFAULT: &str = "info,ort=warn";
 
 /// Sends the log of this program to the standard error.
 ///
@@ -30,7 +32,7 @@ pub fn init() {
 /// Reads the directives. Directives that are not valid give the default
 /// level and a message for the log.
 fn filter(directives: Option<&str>) -> (EnvFilter, Option<String>) {
-    let default = || EnvFilter::new("info");
+    let default = || EnvFilter::new(DEFAULT);
     let Some(directives) = directives else {
         return (default(), None);
     };
