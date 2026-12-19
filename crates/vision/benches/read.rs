@@ -4,10 +4,10 @@ use std::hint::black_box;
 use std::time::Duration;
 
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
-use image::RgbaImage;
+use image::{GenericImageView, RgbaImage, imageops};
 use imperator_core::Game;
-use imperator_vision::{Grid, Templates, Tracker, read};
-use shakmaty::Color;
+use imperator_vision::{Area, Display, Grid, Screen, Templates, Tracker, read};
+use shakmaty::{Color, Square};
 
 fn picture(name: &str, side: u32) -> RgbaImage {
     let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/boards/");
@@ -44,9 +44,64 @@ fn boards(c: &mut Criterion) {
                 BatchSize::LargeInput,
             );
         });
+        // The picture shows the board after the move e2e4.
+        let moved = {
+            let mut moved = image.clone();
+            let corner = |square| {
+                let (x, y) = grid.center(square, bottom);
+                let side = grid.width.round();
+                let start = |v: f32| (v - side / 2.0).round() as u32;
+                (start(x), start(y), side as u32)
+            };
+            for (from, to) in [(Square::E2, Square::E4), (Square::E4, Square::E2)] {
+                let (x, y, side) = corner(from);
+                let part = image.view(x, y, side, side).to_image();
+                let (x, y, _) = corner(to);
+                imageops::replace(&mut moved, &part, x.into(), y.into());
+            }
+            moved
+        };
+        let after_move = || {
+            let (mut tracker, _) = start();
+            tracker.see(moved.clone());
+            (tracker, moved.clone())
+        };
+        let (mut tracker, last) = after_move();
+        assert!(matches!(
+            tracker.see(last),
+            imperator_vision::Seen::Played(_)
+        ));
+        group.bench_function("one move", |b| {
+            b.iter_batched_ref(
+                after_move,
+                |(tracker, image)| tracker.see(std::mem::take(image)),
+                BatchSize::LargeInput,
+            );
+        });
         group.finish();
     }
 }
 
-criterion_group!(benches, boards);
+/// This needs a screen, and on macOS the permission to record it.
+fn capture(c: &mut Criterion) {
+    let Ok(mut screen) = Display::open(0) else {
+        return;
+    };
+    let full = screen.area();
+    let board = Area {
+        width: 576,
+        height: 576,
+        ..full
+    };
+    if screen.capture(Some(board)).is_err() {
+        return;
+    }
+    let mut group = c.benchmark_group("capture");
+    group.sample_size(50);
+    group.bench_function("the board", |b| b.iter(|| screen.capture(Some(board))));
+    group.bench_function("the full screen", |b| b.iter(|| screen.capture(None)));
+    group.finish();
+}
+
+criterion_group!(benches, boards, capture);
 criterion_main!(benches);
