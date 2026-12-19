@@ -22,3 +22,7 @@ imperator-vision.workspace = true
 rand.workspace = true
 shakmaty.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+base64.workspace = true
+serde_json.workspace = true
