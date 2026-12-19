@@ -71,3 +71,20 @@ The plan is in [PROGRESS.md](../PROGRESS.md).
   `panic = "abort"`.
 - `target-cpu=native` is not in the repository, because a program from such a
   build can stop on a different processor. The README gives the command.
+
+## 2026-12-19: The model that sees the history
+
+- The default is the 79M fp16 model that sees the last eight positions.
+- Maia-3 learned with the history. With and without it, the first move is the
+  same on only 84.6 percent of 970 positions.
+- The fp32 model is two times faster on a CPU, but it does not see the
+  history.
+
+## 2026-12-19: The CPU on a Mac
+
+- This replaces the choice of CoreML on a Mac.
+- CoreML needs approximately 51 ms for the 79M fp32 model on an Apple M5. The
+  CPU needs 12.8 ms. CoreML does not load the fp16 models.
+- `ort` adds CoreML on macOS without a request. The code sets the policy
+  `PreferCPU` to prevent this.
+- A build with the `coreml` feature can still ask for CoreML.

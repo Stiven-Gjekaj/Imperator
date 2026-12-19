@@ -19,8 +19,29 @@ On 2026-12-19, on macOS arm64 with Rust 1.100:
 - `python3 -m unittest discover scripts`: 8 passed.
 - `scripts/fetch_models.py`: both 79M files and Stockfish 19 are present with
   the correct hashes. Stockfish starts and answers.
-- Not tested here: the models in ONNX Runtime, and the script with a real
-  download on Windows and on Linux.
+- Not tested here: the script with a real download on Windows and on Linux.
+
+Maia-3 in ONNX Runtime against the original PyTorch model, on 1,000 positions:
+
+| Model | Same first move | Largest error of a probability |
+|---|---|---|
+| 5M fp16 | 998 | 0.0040 |
+| 5M fp32 | 1000 | 0.000005 |
+| 79M fp16 | 996 | 0.0047 |
+| 79M fp32 | 1000 | 0.000006 |
+| 79M fp16 with history | 996 | 0.0042 |
+
+The time of one prediction on the CPU of an Apple M5, with no cache, from
+`cargo bench -p imperator-maia`:
+
+| Model | Median |
+|---|---|
+| 5M fp32 | 3.5 ms |
+| 79M fp32 | 12.8 ms |
+| 79M fp16 | 28.4 ms |
+| 79M fp16 with history | 27.9 ms |
+
+TensorRT and CUDA are not tested. They need a machine with an NVIDIA card.
 
 ## The design
 
@@ -59,14 +80,16 @@ Then the timing model waits, so the delay is never part of the computation.
 
 ## Phase 1: Maia-3
 
-- [ ] Encode a position and the two Elo values into the input tensors.
-- [ ] Decode the move logits, keep the legal moves, and apply a softmax with a
+- [x] Encode a position and the two Elo values into the input tensors.
+- [x] Decode the move logits, keep the legal moves, and apply a softmax with a
       temperature.
-- [ ] Use TensorRT, then CUDA, then CoreML, then the CPU. Warm up at the start.
-- [ ] Add an LRU cache with the key `(zobrist, elo_self, elo_oppo)`.
-- [ ] **Done when:** the first move agrees with the original Python model on
-      99 percent of 1,000 test positions, and the p50 time is below 5 ms on an
-      RTX 5060.
+- [x] Use TensorRT, then CUDA, then the CPU. Warm up at the start. CoreML is
+      available, but it is not automatic, because it is slower here.
+- [x] Add an LRU cache. The key holds the positions that the model sees and
+      the two Elo values.
+- [x] The first move agrees with the original Python model on 99 percent of
+      1,000 test positions.
+- [ ] The p50 time is below 5 ms on an RTX 5060. This needs that machine.
 
 ## Phase 2: The UCI engine and the brain
 
@@ -138,7 +161,7 @@ Then the timing model waits, so the delay is never part of the computation.
 |---|---|---|
 | Capture of the board | below 3 ms | not yet |
 | Recognition of the changed squares | below 2 ms | not yet |
-| Maia-3 on the GPU, with no cache | below 5 ms | not yet |
+| Maia-3 on the GPU, with no cache | below 5 ms | no GPU here. 27.9 ms on the CPU of an Apple M5 |
 | Stockfish at a high Elo | the configured nodes or time | not yet |
 | All computation, without the deliberate delay | below 20 ms | not yet |
 

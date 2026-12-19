@@ -27,8 +27,8 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
 ---
 
 > [!NOTE]
-> **Imperator does not play yet.** Phase 0 is complete: the workspace, the
-> log, the download script, and CI. The next step is Maia-3.
+> **Imperator does not play yet.** Maia-3 operates and agrees with the
+> original model. The next step is the UCI engine.
 > [PROGRESS.md](PROGRESS.md) shows what is done and what is next.
 
 ---
@@ -70,8 +70,8 @@ python3 scripts/fetch_models.py
 cargo build --release
 ```
 
-The script downloads the 79M model in fp16 and fp32 (468 MB) and Stockfish 19
-(approximately 80 MB) into `models/`. To get a smaller model, use `--size 23m`
+The script downloads the 79M models (624 MB) and Stockfish 19 (approximately
+80 MB) into `models/`. To get a smaller model, use `--size 23m`
 or `--size 5m`.
 
 To make a faster build for your own processor only:
@@ -85,6 +85,13 @@ Run the tests:
 ```bash
 cargo test --workspace
 python3 -m unittest discover scripts
+```
+
+Compare the models with the original Maia-3. This needs the 5M and the 79M
+models:
+
+```bash
+cargo test --release -p imperator-maia -- --ignored
 ```
 
 Each program writes its log to the standard error. Set `IMPERATOR_LOG` to
