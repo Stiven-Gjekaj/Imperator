@@ -4,9 +4,11 @@ mod gray;
 mod grid;
 mod patch;
 mod templates;
+mod tracker;
 
 pub use grid::Grid;
 pub use templates::{TemplateError, Templates};
+pub use tracker::{Seen, Tracker};
 
 use image::RgbaImage;
 use shakmaty::{Board, Color, Square};

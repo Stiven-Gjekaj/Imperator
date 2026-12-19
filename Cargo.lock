@@ -676,11 +676,14 @@ dependencies = [
 name = "imperator-vision"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "image",
+ "imperator-core",
  "serde",
  "serde_json",
  "shakmaty",
  "thiserror",
+ "tracing",
 ]
 
 [[package]]
