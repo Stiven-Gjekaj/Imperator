@@ -10,10 +10,12 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+anyhow.workspace = true
 crossbeam-channel.workspace = true
 image.workspace = true
 imperator-control.workspace = true
 imperator-core.workspace = true
 imperator-vision.workspace = true
+rand.workspace = true
 shakmaty.workspace = true
 tracing.workspace = true

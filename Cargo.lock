@@ -1163,11 +1163,13 @@ dependencies = [
 name = "imperator-otb"
 version = "0.1.0"
 dependencies = [
+ "anyhow",
  "crossbeam-channel",
  "image",
  "imperator-control",
  "imperator-core",
  "imperator-vision",
+ "rand",
  "shakmaty",
  "tracing",
 ]
