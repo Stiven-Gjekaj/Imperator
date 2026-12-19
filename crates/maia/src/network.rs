@@ -59,13 +59,14 @@ fn environment() -> Result<&'static Environment, MaiaError> {
 ///
 /// A model that sees the history is the first choice, because it agrees with
 /// the training of Maia-3. A larger model is better than a smaller one. A CPU
-/// runs fp32 faster than fp16.
+/// runs fp32 faster than fp16. `scripts/make_fp32.py` makes the fp32 model
+/// that sees the history.
 pub fn find(folder: &Path) -> Result<PathBuf, MaiaError> {
     let gpu = cfg!(any(feature = "cuda", feature = "tensorrt"));
     let kinds = if gpu {
-        ["fp16.history", "fp16", "fp32"]
+        ["fp16.history", "fp32.history", "fp16", "fp32"]
     } else {
-        ["fp16.history", "fp32", "fp16"]
+        ["fp32.history", "fp16.history", "fp32", "fp16"]
     };
     ["79m", "23m", "5m"]
         .iter()

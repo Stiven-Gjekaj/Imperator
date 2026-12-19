@@ -11,6 +11,7 @@ fn predict(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("maia");
     group.sample_size(20);
     for name in [
+        "maia3-79m.fp32.history",
         "maia3-79m.fp16.history",
         "maia3-79m.fp16",
         "maia3-79m.fp32",

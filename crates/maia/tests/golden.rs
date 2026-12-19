@@ -116,3 +116,10 @@ fn the_79m_fp16_model_agrees() {
 fn the_79m_model_with_history_agrees() {
     compare("79m", "fp16.history");
 }
+
+/// `scripts/make_fp32.py` makes this model.
+#[test]
+#[ignore = "needs the models"]
+fn the_79m_fp32_model_with_history_agrees() {
+    compare("79m", "fp32.history");
+}
