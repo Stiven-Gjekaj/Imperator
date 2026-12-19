@@ -12,6 +12,7 @@ rust-version = "1.97"
 
 [workspace.dependencies]
 imperator-core = { path = "crates/core" }
+criterion = "0.8.2"
 lru = "0.19"
 ort = "=2.0.0-rc.15"
 serde = { version = "1", features = ["derive"] }
