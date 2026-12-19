@@ -1,1 +1,23 @@
 //! Reads a chess board from the screen.
+
+mod gray;
+mod grid;
+mod patch;
+mod templates;
+
+pub use grid::Grid;
+pub use templates::{TemplateError, Templates};
+
+use image::RgbaImage;
+use shakmaty::{Board, Color, Square};
+
+/// Reads a board one time. The error is a square that shows something that
+/// is not a piece of the theme.
+pub fn read(
+    image: &RgbaImage,
+    grid: &Grid,
+    bottom: Color,
+    templates: &Templates,
+) -> Result<Board, Square> {
+    templates.read(&patch::patches(image, grid, bottom))
+}

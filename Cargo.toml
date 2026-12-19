@@ -21,6 +21,7 @@ imperator-timing = { path = "crates/timing" }
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 criterion = "0.8.2"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
 lru = "0.19"
 num_cpus = "1.17"
 ort = "=2.0.0-rc.15"
