@@ -11,6 +11,9 @@ publish = false
 
 [dependencies]
 crossbeam-channel.workspace = true
+image.workspace = true
 imperator-control.workspace = true
 imperator-core.workspace = true
+imperator-vision.workspace = true
+shakmaty.workspace = true
 tracing.workspace = true

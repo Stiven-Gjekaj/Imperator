@@ -1164,8 +1164,11 @@ name = "imperator-otb"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "image",
  "imperator-control",
  "imperator-core",
+ "imperator-vision",
+ "shakmaty",
  "tracing",
 ]
 
