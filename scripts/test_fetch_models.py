@@ -69,7 +69,12 @@ class Extract(unittest.TestCase):
         self.target = self.root / "out" / "stockfish"
 
     def check(self, archive):
-        fetch_models.extract_stockfish(archive, "stockfish-test", self.target)
+        fetch_models.extract(
+            archive,
+            "stockfish/stockfish-test",
+            "stockfish/Copying.txt",
+            self.target,
+        )
         self.assertEqual(self.target.read_bytes(), b"program")
         # Windows has no mode bit for a program. It uses the .exe suffix.
         if os.name != "nt":
@@ -106,11 +111,32 @@ class Platform(unittest.TestCase):
             ("Windows", "ARM64"): "stockfish-windows-arm64-universal",
         }
         for (system, machine), name in cases.items():
-            self.assertEqual(fetch_models.stockfish_build(system, machine).name, name)
+            build = fetch_models.find_build(fetch_models.STOCKFISH, system, machine)
+            self.assertEqual(build.name, name)
 
     def test_refuses_a_platform_with_no_archive(self):
         with self.assertRaises(fetch_models.FetchError):
-            fetch_models.stockfish_build("Plan9", "mips")
+            fetch_models.find_build(fetch_models.STOCKFISH, "Plan9", "mips")
+
+    def test_knows_the_program_in_each_archive(self):
+        def program(tool, system, suffix):
+            build = fetch_models.find_build(tool, system, "x86_64")
+            return fetch_models.members(tool, build, suffix)
+
+        self.assertEqual(
+            program(fetch_models.FASTCHESS, "Windows", ".exe"),
+            (
+                "fastchess-windows-x86-64/fastchess.exe",
+                "fastchess-windows-x86-64/LICENSE",
+            ),
+        )
+        self.assertEqual(
+            program(fetch_models.STOCKFISH, "Linux", ""),
+            (
+                "stockfish/stockfish-linux-x86-64-universal",
+                "stockfish/Copying.txt",
+            ),
+        )
 
 
 if __name__ == "__main__":

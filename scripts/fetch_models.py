@@ -5,6 +5,7 @@ Run it from any folder:
 
     python3 scripts/fetch_models.py                 the 79M model and Stockfish
     python3 scripts/fetch_models.py --size 5m       a smaller model
+    python3 scripts/fetch_models.py --fastchess     also the match program
     python3 scripts/fetch_models.py --check         no download, only a check
 
 Each download has a fixed version and a fixed SHA-256 hash. The script refuses
@@ -13,6 +14,8 @@ a file with a different hash. It does not download a correct file again.
 The authors of Maia-3 publish PyTorch files only. The ONNX files come from
 https://huggingface.co/bqrio/maia3-onnx, which converts them. Maia-3 has the
 AGPL-3.0 license. Stockfish has the GPL-3.0 license.
+
+Only the calibration needs fastchess. It has the MIT license.
 """
 
 import argparse
@@ -53,56 +56,99 @@ MAIA = {
 
 
 class Build(NamedTuple):
-    """One Stockfish archive. The program in it has the name of the build."""
+    """One archive with a program. `name` is the file without its suffix."""
 
     name: str
     suffix: str
     sha256: str
 
 
-STOCKFISH_URL = "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/"
-STOCKFISH = {
-    ("darwin", "arm64"): Build(
-        "stockfish-macos-universal",
-        ".tar.gz",
-        "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77",
-    ),
-    ("linux", "x86-64"): Build(
-        "stockfish-linux-x86-64-universal",
-        ".tar.gz",
-        "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f",
-    ),
-    ("linux", "arm64"): Build(
-        "stockfish-linux-arm64-universal",
-        ".tar.gz",
-        "fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01",
-    ),
-    ("windows", "x86-64"): Build(
-        "stockfish-windows-x86-64-universal",
-        ".zip",
-        "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7",
-    ),
-    ("windows", "arm64"): Build(
-        "stockfish-windows-arm64-universal",
-        ".zip",
-        "8372ad3f0d7276deb2c70f801f541ec7db463219fc6d9c7592864e542aa4f401",
-    ),
-}
-STOCKFISH[("darwin", "x86-64")] = STOCKFISH[("darwin", "arm64")]
+class Tool(NamedTuple):
+    """A program that the script can download."""
+
+    name: str
+    url: str
+    license: str
+    builds: dict
+
+
+STOCKFISH = Tool(
+    "stockfish",
+    "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/",
+    "stockfish/Copying.txt",
+    {
+        ("darwin", "arm64"): Build(
+            "stockfish-macos-universal",
+            ".tar.gz",
+            "a1f0e3bcc5a6927a11fe6fc8e54a779754645f3c2bae2cf13420fd1957adaa77",
+        ),
+        ("linux", "x86-64"): Build(
+            "stockfish-linux-x86-64-universal",
+            ".tar.gz",
+            "9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f",
+        ),
+        ("linux", "arm64"): Build(
+            "stockfish-linux-arm64-universal",
+            ".tar.gz",
+            "fe26cfd1d9db4c8af3d21e24d9ff34cacb31c1f940085a7583da11796f2bac01",
+        ),
+        ("windows", "x86-64"): Build(
+            "stockfish-windows-x86-64-universal",
+            ".zip",
+            "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7",
+        ),
+        ("windows", "arm64"): Build(
+            "stockfish-windows-arm64-universal",
+            ".zip",
+            "8372ad3f0d7276deb2c70f801f541ec7db463219fc6d9c7592864e542aa4f401",
+        ),
+    },
+)
+STOCKFISH.builds[("darwin", "x86-64")] = STOCKFISH.builds[("darwin", "arm64")]
+
+FASTCHESS = Tool(
+    "fastchess",
+    "https://github.com/Disservin/fastchess/releases/download/v1.8.3-alpha/",
+    "{build}/LICENSE",
+    {
+        ("darwin", "arm64"): Build(
+            "fastchess-mac-arm64",
+            ".tar",
+            "f7a812354d5c5944c0c8070c6fc492077589f98560412a977bb077cee4f441d8",
+        ),
+        ("linux", "x86-64"): Build(
+            "fastchess-linux-x86-64",
+            ".tar",
+            "7ab4879eda78de88f210d87c04c65f9ea274d20e18d4f1745c6a3ddd8ef35d7e",
+        ),
+        ("windows", "x86-64"): Build(
+            "fastchess-windows-x86-64",
+            ".zip",
+            "e4c66cceec4122d0638022da55e6841487a1dd9a4819685893749dbd7c645033",
+        ),
+    },
+)
 
 
 class FetchError(Exception):
     """A problem that the user can read."""
 
 
-def stockfish_build(system, machine):
-    """The Stockfish archive for a platform."""
+def find_build(tool, system, machine):
+    """The archive of a tool for a platform."""
     cpu = {"amd64": "x86-64", "x86_64": "x86-64", "aarch64": "arm64"}
     machine = machine.lower()
     key = (system.lower(), cpu.get(machine, machine))
-    if key not in STOCKFISH:
-        raise FetchError(f"There is no Stockfish archive for {system} on {machine}.")
-    return STOCKFISH[key]
+    if key not in tool.builds:
+        raise FetchError(f"There is no {tool.name} archive for {system} on {machine}.")
+    return tool.builds[key]
+
+
+def members(tool, build, suffix):
+    """The program and the license in the archive of a tool."""
+    if tool is STOCKFISH:
+        return f"stockfish/{build.name}{suffix}", tool.license
+    return f"{build.name}/{tool.name}{suffix}", tool.license.format(build=build.name)
 
 
 def matches(path, sha256):
@@ -132,13 +178,10 @@ def download(url, target, sha256):
     return True
 
 
-def extract_stockfish(archive, name, target):
-    """Takes the program and its license out of an archive."""
+def extract(archive, program, license, target):
+    """Takes a program and its license out of an archive."""
     target.parent.mkdir(parents=True, exist_ok=True)
-    wanted = {
-        f"stockfish/{name}": target,
-        "stockfish/Copying.txt": target.parent / "Copying.txt",
-    }
+    wanted = {program: target, license: target.parent / Path(license).name}
     for member, path in wanted.items():
         if archive.suffix == ".zip":
             with zipfile.ZipFile(archive) as file, file.open(member) as source:
@@ -154,10 +197,10 @@ def save(source, path):
         shutil.copyfileobj(source, file)
 
 
-def fetch_stockfish(folder, check):
-    build = stockfish_build(platform.system(), platform.machine())
+def fetch_tool(tool, folder, check):
+    build = find_build(tool, platform.system(), platform.machine())
     suffix = ".exe" if platform.system() == "Windows" else ""
-    target = folder / f"stockfish{suffix}"
+    target = folder / f"{tool.name}{suffix}"
     # The hash is for the archive, so this file records which archive is here.
     stamp = folder / "archive.sha256"
     if target.is_file() and stamp.is_file() and stamp.read_text() == build.sha256:
@@ -168,8 +211,8 @@ def fetch_stockfish(folder, check):
         return False
     with tempfile.TemporaryDirectory() as temporary:
         archive = Path(temporary) / (build.name + build.suffix)
-        download(STOCKFISH_URL + archive.name, archive, build.sha256)
-        extract_stockfish(archive, build.name + suffix, target)
+        download(tool.url + archive.name, archive, build.sha256)
+        extract(archive, *members(tool, build, suffix), target)
     stamp.write_text(build.sha256)
     print(f"fetched  {target.name}")
     return True
@@ -193,14 +236,20 @@ def main():
         description="Download the Maia-3 models and Stockfish into the models folder."
     )
     parser.add_argument("--size", choices=MAIA, default="79m", help="the Maia-3 size")
+    parser.add_argument(
+        "--fastchess", action="store_true", help="also get the match program"
+    )
     parser.add_argument("--check", action="store_true", help="only check the files")
     arguments = parser.parse_args()
     try:
-        maia = fetch_maia(MODELS, arguments.size, arguments.check)
-        stockfish = fetch_stockfish(MODELS / "stockfish", arguments.check)
+        complete = fetch_maia(MODELS, arguments.size, arguments.check)
+        for tool in (STOCKFISH, FASTCHESS):
+            if tool is STOCKFISH or arguments.fastchess:
+                there = fetch_tool(tool, MODELS / tool.name, arguments.check)
+                complete = complete and there
     except FetchError as error:
         sys.exit(str(error))
-    sys.exit(0 if maia and stockfish else 1)
+    sys.exit(0 if complete else 1)
 
 
 if __name__ == "__main__":
