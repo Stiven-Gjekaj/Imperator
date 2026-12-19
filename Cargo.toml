@@ -14,6 +14,7 @@ rust-version = "1.97"
 imperator-core = { path = "crates/core" }
 imperator-analysis = { path = "crates/analysis" }
 imperator-brain = { path = "crates/brain" }
+imperator-control = { path = "crates/control" }
 imperator-maia = { path = "crates/maia" }
 imperator-protocol = { path = "crates/uci" }
 imperator-stockfish = { path = "crates/stockfish" }
@@ -21,6 +22,7 @@ imperator-timing = { path = "crates/timing" }
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 criterion = "0.8.2"
+enigo = "0.6.1"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 lru = "0.19"
 num_cpus = "1.17"

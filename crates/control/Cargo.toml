@@ -8,3 +8,11 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 publish = false
+
+[dependencies]
+rand.workspace = true
+rand_distr.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+enigo.workspace = true
