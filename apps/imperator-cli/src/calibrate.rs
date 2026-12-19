@@ -204,8 +204,15 @@ fn openings(path: &Path, count: usize) -> anyhow::Result<()> {
     while positions.len() < count {
         let mut game = Game::default();
         for _ in 0..8 {
+            // A checkmate is possible after four moves.
+            if game.position_is_final() {
+                break;
+            }
             let choice = brain.choose(&game, player, None)?;
             game.play(choice.play)?;
+        }
+        if game.position_is_final() {
+            continue;
         }
         let points = brain.predict(&game, player)?.value.expectation();
         if (0.4..=0.6).contains(&points) {
