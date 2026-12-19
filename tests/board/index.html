@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Imperator test board</title>
+<!--
+  A local board for two players on one device. It has no network access.
+  The text after # sets the board. Read board.js for the names.
+-->
+<style>
+  body { margin: 0; font: 14px sans-serif; background: var(--page); overflow: hidden; }
+  #board { position: absolute; width: calc(8 * var(--size)); height: calc(8 * var(--size)); user-select: none; }
+  #board > div { position: absolute; width: var(--size); height: var(--size); }
+  .light { background: var(--light); }
+  .dark { background: var(--dark); }
+  .last::before, .chosen::before { content: ""; position: absolute; inset: 0; background: var(--mark); }
+  .check::before { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, #f00 0%, #e70000 25%, #a9000000 89%, #9e000000 100%); }
+  .dot::after { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle, #14551e80 19%, #0000 20%); }
+  .take::after { content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle, #0000 79%, #14551e4d 80%); }
+  .label { position: absolute; font-weight: bold; font-size: calc(var(--size) / 6); line-height: 1; }
+  .piece { z-index: 2; pointer-events: none; }
+  .piece.slide { transition: left 0.15s, top 0.15s; }
+  .piece svg { width: 100%; height: 100%; display: block; }
+  .piece.held { z-index: 4; }
+  #arrows { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .choice { z-index: 6; background: #bbb; border-radius: 50%; }
+  .choice svg { width: 100%; height: 100%; }
+  .shade { z-index: 5; background: #0008; }
+  #text { position: absolute; padding: 12px; max-width: 220px; color: var(--ink); }
+</style>
+<div id="board"></div>
+<p id="text"></p>
+<script src="pieces.js"></script>
+<script src="board.js"></script>
+</html>
