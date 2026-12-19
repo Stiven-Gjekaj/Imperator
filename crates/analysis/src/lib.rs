@@ -131,13 +131,24 @@ pub fn game(
             (game.positions(), own, other)
         })
         .collect();
-    let predictions = maia.predict_all(&requests)?;
     let limit = Limit::nodes(options.nodes);
+    // Maia-3 and Stockfish do not need each other for these two steps.
+    let (predictions, lines) = std::thread::scope(|scope| {
+        let lines = scope.spawn(|| {
+            let first = |position| Ok(stockfish.analyse(position, 1, limit)?.into_iter().next());
+            positions
+                .iter()
+                .map(first)
+                .collect::<Result<Vec<_>, StockfishError>>()
+        });
+        let predictions = maia.predict_all(&requests);
+        (
+            predictions,
+            lines.join().expect("the thread does not panic"),
+        )
+    });
+    let (predictions, lines) = (predictions?, lines?);
     let mut reports = Vec::new();
-    let mut lines = Vec::new();
-    for position in &positions {
-        lines.push(stockfish.analyse(position, 1, limit)?.into_iter().next());
-    }
     for (index, position) in positions.iter().enumerate() {
         let Some(best) = &lines[index] else { continue };
         let played = game.moves().get(index).copied();
