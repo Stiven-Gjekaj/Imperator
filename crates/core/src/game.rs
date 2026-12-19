@@ -58,6 +58,15 @@ impl Game {
         &self.moves
     }
 
+    /// The game as it was after some number of moves.
+    pub fn at(&self, moves: usize) -> Game {
+        let moves = moves.min(self.moves.len());
+        Game {
+            positions: self.positions[..=moves].to_vec(),
+            moves: self.moves[..moves].to_vec(),
+        }
+    }
+
     /// Plays a move if it is legal.
     pub fn play(&mut self, m: Move) -> Result<(), GameError> {
         let next = self
@@ -139,6 +148,16 @@ mod tests {
     fn refuses_a_position_with_no_king() {
         assert!(Game::from_fen("8/8/8/8/8/8/8/K7 w - - 0 1").is_err());
         assert!(Game::from_fen("not a fen").is_err());
+    }
+
+    #[test]
+    fn goes_back_to_a_previous_move() {
+        let mut game = Game::default();
+        play(&mut game, "e2e4 e7e5 g1f3");
+        let before = game.fen();
+        play(&mut game, "b8c6");
+        assert_eq!(game.at(3).fen(), before);
+        assert_eq!(game.at(99).moves().len(), 4);
     }
 
     #[test]
