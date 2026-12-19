@@ -2,9 +2,9 @@ name: ci
 
 # The jobs are named for what they prove.
 #
-# No job downloads the Maia-3 models or Stockfish. The tests of the download
-# script use small local files. The msrv job proves that the oldest supported
-# Rust still builds the code.
+# Only the match job downloads the Maia-3 models and Stockfish. The tests of
+# the download script use small local files. The msrv job proves that the
+# oldest supported Rust still builds the code.
 
 on:
   push:
@@ -66,6 +66,42 @@ jobs:
 
       - name: Test the download script
         run: python -m unittest discover scripts
+
+  match:
+    name: golden moves and a short match
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Keep the models between two runs
+        uses: actions/cache@v6
+        with:
+          path: models
+          key: models-5m-${{ hashFiles('scripts/fetch_models.py') }}
+
+      - name: Download the smallest models, Stockfish, and fastchess
+        run: python3 scripts/fetch_models.py --size 5m --fastchess
+
+      - name: Compare the models with the original Maia-3
+        run: cargo test --release --locked -p imperator-maia -- --ignored the_5m
+
+      - name: Test the Stockfish process
+        run: cargo test --release --locked -p imperator-stockfish -- --ignored
+
+      - name: Build the engine and the match program
+        run: cargo build --release --locked -p imperator-uci -p imperator-cli
+
+      # The command fails if an engine plays an illegal move or stops. The
+      # strength of the 5M model is not the strength of the table.
+      - name: Play a short match at a human level and at a high level
+        run: >
+          target/release/imperator-cli calibrate --verify --levels 1500,2400
+          --games 10 --concurrency 2 --nodes 20000
 
   msrv:
     name: build with the oldest supported Rust
