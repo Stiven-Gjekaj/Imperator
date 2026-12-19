@@ -1,9 +1,11 @@
 //! Runs the Maia-3 network and gives a probability for each legal move.
 
-pub mod encode;
-pub mod network;
+mod encode;
+mod network;
+mod predictor;
 
 pub use network::{Network, Provider};
+pub use predictor::{Maia, Prediction, Value, with_temperature};
 
 #[derive(Debug, thiserror::Error)]
 pub enum MaiaError {
