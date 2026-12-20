@@ -300,9 +300,14 @@ macro_rules! sound_set {
     };
 }
 
-static SOUNDS: [(&str, &str, [&[u8]; 5]); 2] = [
+static SOUNDS: [(&str, &str, [&[u8]; 5]); 6] = [
     ("wood", "Wood", sound_set!("wood")),
     ("glass", "Glass", sound_set!("glass")),
+    // These sets come from Lichess.
+    ("futuristic", "Futuristic", sound_set!("futuristic")),
+    ("nes", "NES", sound_set!("nes")),
+    ("piano", "Piano", sound_set!("piano")),
+    ("sfx", "SFX", sound_set!("sfx")),
 ];
 
 impl SoundSet {
