@@ -82,13 +82,19 @@ fn find(variable: &str, name: &str) -> PathBuf {
         return folder;
     }
     let program = std::env::current_exe().unwrap_or_default();
-    above(&program, name).unwrap_or_else(|| name.into())
+    above(&program, name)
+        // An application of macOS keeps its files in this folder.
+        .or_else(|| above(&program, &format!("Resources/{name}")))
+        .unwrap_or_else(|| name.into())
 }
 
+/// The root of a disk does not count. On Windows, each user of the computer can
+/// write there, and the folder of the models has a program in it.
 fn above(program: &Path, name: &str) -> Option<PathBuf> {
     program
         .ancestors()
         .skip(1)
+        .filter(|folder| folder.parent().is_some())
         .map(|folder| folder.join(name))
         .find(|folder| folder.is_dir())
 }
@@ -112,6 +118,9 @@ mod tests {
         let program = root.join("target/release/program");
         assert_eq!(above(&program, "some/where"), Some(root.join("some/where")));
         assert_eq!(above(&program, "no-such-folder-here"), None);
+        let root_folder = root.ancestors().last().unwrap();
+        let first = root.strip_prefix(root_folder).unwrap().iter().next().unwrap();
+        assert_eq!(above(&program, first.to_str().unwrap()), None);
         std::fs::remove_dir_all(&root).unwrap();
     }
 
