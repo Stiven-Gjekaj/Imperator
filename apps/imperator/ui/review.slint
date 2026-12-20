@@ -69,7 +69,30 @@ component Graph inherits Rectangle {
     }
 }
 
-component Tone inherits Text {
+// How many people play each move. The move with a dot is the own one.
+export component PeopleList inherits VerticalLayout {
+    in property <[People]> people;
+    spacing: 8px;
+    for one in root.people: HorizontalLayout {
+        spacing: 8px;
+        accessible-role: text;
+        accessible-label: one.move + ", " + one.shown;
+        Text { width: 70px * Theme.zoom; text: one.move + (one.played ? " •" : ""); color: Theme.text; font-size: Theme.body; font-weight: one.played ? 700 : 400; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Rectangle {
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.line;
+                Rectangle { x: 0; width: parent.width * clamp(one.share, 0, 1); border-radius: 4px; background: one.played ? Theme.accent : Theme.quiet; }
+            }
+        }
+        Text { width: 44px * Theme.zoom; text: one.shown; color: Theme.quiet; font-size: Theme.small; horizontal-alignment: right; vertical-alignment: center; }
+    }
+}
+
+export component Tone inherits Text {
     in property <int> tone;
     color: tone == 1 ? Theme.good : tone == 2 ? Theme.warn : tone == 3 ? Theme.bad : Theme.text;
 }
@@ -133,21 +156,7 @@ export component ReviewPanel inherits Rectangle {
                     if ReviewData.cost != "": Caption { text: ReviewData.cost; }
                     for text in ReviewData.words: Words { text: text; }
                     if ReviewData.people.length > 0: Caption { text: ReviewData.people-title; }
-                    for one in ReviewData.people: HorizontalLayout {
-                        spacing: 8px;
-                        Text { width: 70px * Theme.zoom; text: one.move + (one.played ? " •" : ""); color: Theme.text; font-size: Theme.body; font-weight: one.played ? 700 : 400; }
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            alignment: center;
-                            Rectangle {
-                                height: 8px;
-                                border-radius: 4px;
-                                background: Theme.line;
-                                Rectangle { x: 0; width: parent.width * clamp(one.share, 0, 1); border-radius: 4px; background: one.played ? Theme.accent : Theme.quiet; }
-                            }
-                        }
-                        Text { width: 44px * Theme.zoom; text: one.shown; color: Theme.quiet; font-size: Theme.small; horizontal-alignment: right; vertical-alignment: center; }
-                    }
+                    PeopleList { people: ReviewData.people; }
                     if ReviewData.can-try: HorizontalLayout {
                         spacing: 8px;
                         Btn { horizontal-stretch: 1; text: @tr("Show the best line"); clicked => { ReviewData.show-best(); } }
