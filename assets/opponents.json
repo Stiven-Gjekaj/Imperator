@@ -1,0 +1,66 @@
+[
+  {
+    "id": "pip",
+    "name": "Pip",
+    "level": 500,
+    "text": "A young messenger. Pip is always in a hurry and leaves pieces behind on the way.",
+    "style": { "attack": 20, "exchange": 0, "speed": 60 },
+    "openings": []
+  },
+  {
+    "id": "tulla",
+    "name": "Tulla",
+    "level": 800,
+    "text": "A baker. Tulla likes a friendly game and takes each piece that looks tasty.",
+    "style": { "attack": 0, "exchange": 50, "speed": 10 },
+    "openings": ["Italian Game"]
+  },
+  {
+    "id": "bruno",
+    "name": "Bruno",
+    "level": 1100,
+    "text": "A fighter of the arena. Bruno goes for the king and thinks about the price later.",
+    "style": { "attack": 80, "exchange": -10, "speed": 40 },
+    "openings": ["King's Gambit", "Scandinavian Defense"]
+  },
+  {
+    "id": "vesna",
+    "name": "Vesna",
+    "level": 1400,
+    "text": "A hunter from the north. Vesna keeps the pieces on the board and waits for one mistake.",
+    "style": { "attack": 30, "exchange": -50, "speed": -20 },
+    "openings": ["Vienna Game", "Sicilian Defense"]
+  },
+  {
+    "id": "marek",
+    "name": "Marek",
+    "level": 1700,
+    "text": "A guard of the old wall. Marek closes each door before the next step forward.",
+    "style": { "attack": -70, "exchange": 10, "speed": -30 },
+    "openings": ["London System", "Caro-Kann Defense"]
+  },
+  {
+    "id": "sabira",
+    "name": "Sabira",
+    "level": 2000,
+    "text": "A merchant. Sabira makes many small exchanges, and each one costs you a little.",
+    "style": { "attack": -10, "exchange": 80, "speed": 10 },
+    "openings": ["Queen's Gambit", "French Defense"]
+  },
+  {
+    "id": "corvin",
+    "name": "Corvin",
+    "level": 2400,
+    "text": "A general with one eye. Corvin prepares the attack for a long time and shows it late.",
+    "style": { "attack": 50, "exchange": -30, "speed": -10 },
+    "openings": ["English Opening", "King's Indian Defense"]
+  },
+  {
+    "id": "noctara",
+    "name": "Noctara",
+    "level": 2800,
+    "text": "The empress. Noctara needs only one weak square.",
+    "style": { "attack": 10, "exchange": 0, "speed": 0 },
+    "openings": ["Ruy Lopez", "Nimzo-Indian Defense"]
+  }
+]
