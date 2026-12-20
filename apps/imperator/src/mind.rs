@@ -13,6 +13,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use imperator_brain::{Brain, Config, Player, Taste};
 use imperator_coach::Cancel;
 use imperator_core::{Elo, Game};
+use imperator_maia::Prediction;
 use imperator_timing::{Model, Situation, entropy, recaptures};
 use shakmaty::{Move, Position};
 
@@ -58,8 +59,8 @@ pub enum Answer {
     /// The models are there.
     Ready,
     Thought(Thought),
-    /// The moves of a human, with the most probable one first.
-    Humans(Vec<(Move, f32)>),
+    /// The moves of a human.
+    Humans(Prediction),
 }
 
 type Reply = Box<dyn FnOnce(Result<Answer, String>) + Send>;
@@ -68,7 +69,7 @@ enum Ask {
     Load(PathBuf, Reply),
     Prepare(Elo),
     Move(u64, Box<Question>, Reply),
-    Humans(u64, Box<Question>, Reply),
+    Humans(Box<Question>, Reply),
     /// A longer work that uses the models, for example a part of a review.
     /// It runs when no bot has to move.
     Work(Work),
@@ -139,14 +140,14 @@ impl Mind {
         self.send(Ask::Move(ticket, Box::new(question), Box::new(reply)));
     }
 
-    /// Asks which moves humans play.
+    /// Asks which moves humans play. The question stays valid when a bot gets
+    /// one, so the caller looks if the answer is still interesting.
     pub fn humans(
         &self,
         question: Question,
         reply: impl FnOnce(Result<Answer, String>) + Send + 'static,
     ) {
-        let ticket = self.ticket.load(Ordering::Relaxed);
-        self.send(Ask::Humans(ticket, Box::new(question), Box::new(reply)));
+        self.send(Ask::Humans(Box::new(question), Box::new(reply)));
     }
 
     /// Runs a longer work between the moves.
@@ -221,16 +222,15 @@ fn run(questions: &Receiver<Ask>, ticket: &AtomicU64, cancel: &Mutex<Cancel>) {
                     reply(answer.map(Answer::Thought));
                 }
             }
-            Ask::Humans(number, question, reply) if current(number) => {
+            Ask::Humans(question, reply) => {
                 let answer = with(&mut brain, |brain| {
                     brain
                         .predict(&question.game, player(&question))
-                        .map(|prediction| prediction.moves)
                         .map_err(|error| error.to_string())
                 });
                 reply(answer.map(Answer::Humans));
             }
-            Ask::Move(..) | Ask::Humans(..) => {}
+            Ask::Move(..) => {}
             Ask::Work(work) => works.push(work),
         }
     }
