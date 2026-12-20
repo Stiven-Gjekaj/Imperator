@@ -231,9 +231,11 @@ pub(crate) enum Message {
         act: Act,
     },
     /// Shows that the program is there. `count` is the number of entries or
-    /// of requests until now.
+    /// of requests until now. `have` is the number of entries or of requests
+    /// that the program received.
     Ping {
         count: u32,
+        have: u32,
         watchers: u8,
     },
     /// Asks for the entries or the requests from this number again.
