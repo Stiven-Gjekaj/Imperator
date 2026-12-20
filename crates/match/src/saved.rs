@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use imperator_core::Game;
 use serde::{Deserialize, Serialize};
-use shakmaty::{ByColor, CastlingMode, Color};
+use shakmaty::{ByColor, Color};
 
 use crate::{Ending, Match, MatchError, Reason, TimeControl};
 
@@ -35,7 +35,7 @@ impl Match {
                 .game()
                 .moves()
                 .iter()
-                .map(|m| m.to_uci(CastlingMode::Standard).to_string())
+                .map(|m| m.to_uci(self.game().mode()).to_string())
                 .collect(),
             controls: [controls.white, controls.black],
             clocks: self.clocks(),
