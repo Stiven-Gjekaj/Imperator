@@ -15,7 +15,7 @@ On 2026-12-19 and 2026-12-20, on macOS arm64 (Apple M5) with Rust 1.100:
 
 - `cargo test --workspace`, `cargo clippy` with warnings as errors, and
   `cargo fmt --check`: no problems at each commit.
-- `python3 -m unittest discover scripts`: 8 passed.
+- `python3 -m unittest discover scripts`: 9 passed.
 - `scripts/fetch_models.py`: both 79M files, Stockfish 19, and fastchess are
   present with the correct hashes.
 - The UCI engine: 204 games in fastchess between the levels 800, 1500, and
@@ -116,7 +116,7 @@ Then the timing model waits, so the delay is never part of the computation.
 - [x] Add `uci`, `isready`, `position`, `go`, `stop`, and `setoption` with
       `UCI_Elo`, `Temperature`, and `HumanTiming`.
 - [x] Keep one Stockfish process open with `MultiPV` and `go nodes`. The
-      default is all physical cores but one, and 512 MB of hash.
+      default is one thread, as in the matches, and 512 MB of hash.
 - [x] Add the Elo policy. Call Stockfish only when the level needs it.
 - [x] **Done when:** 200 games at 800, 1500, and 2400 have no illegal move and
       no crash. fastchess played them, not Cute Chess.
@@ -125,10 +125,59 @@ Then the timing model waits, so the delay is never part of the computation.
 
 - [x] Add `imperator-cli calibrate`. It plays matches with fastchess against
       Stockfish at known `UCI_Elo` levels.
-- [ ] Write a table from the target Elo to the temperature, the Stockfish
+- [x] Write a table from the target Elo to the temperature, the Stockfish
       weight, and the blunder rate, from 400 to 3000 in steps of 100.
-- [ ] **Done when:** the measured strength is within 75 Elo of the target, or
-      within 150 Elo below 600 and above 2600.
+- [x] **Done when:** the measured strength is within 75 Elo of the target, or
+      within 150 Elo below 600 and above 2600. The last measurement of each
+      level is inside this limit.
+
+| Level | Games | Measured | Error | Standard error |
+|---|---|---|---|---|
+| 3000 | 100 | 2986 | -14 | 25 |
+| 2900 | 100 | 2859 | -41 | 27 |
+| 2800 | 100 | 2793 | -7 | 27 |
+| 2700 | 100 | 2748 | +48 | 29 |
+| 2600 | 200 | 2586 | -14 | 21 |
+| 2500 | 200 | 2502 | +2 | 21 |
+| 2400 | 200 | 2381 | -19 | 21 |
+| 2300 | 200 | 2286 | -14 | 22 |
+| 2200 | 200 | 2203 | +3 | 23 |
+| 2100 | 100 | 2059 | -41 | 32 |
+| 2000 | 100 | 1976 | -24 | 33 |
+| 1900 | 100 | 1883 | -17 | 33 |
+| 1800 | 100 | 1779 | -21 | 33 |
+| 1700 | 100 | 1683 | -17 | 33 |
+| 1600 | 100 | 1534 | -66 | 34 |
+| 1500 | 100 | 1490 | -10 | 33 |
+| 1400 | 200 | 1412 | +12 | 23 |
+| 1300 | 100 | 1303 | +3 | 32 |
+| 1200 | 100 | 1127 | -73 | 37 |
+| 1100 | 100 | 1117 | +17 | 38 |
+| 1000 | 100 | 1002 | +2 | 37 |
+| 900 | 100 | 868 | -32 | 39 |
+| 800 | 100 | 768 | -32 | 38 |
+| 700 | 100 | 634 | -66 | 36 |
+| 600 | 100 | 552 | -48 | 35 |
+| 500 | 100 | 502 | +2 | 29 |
+| 400 | 100 | 450 | +50 | 28 |
+
+How to read this table:
+
+- The games are new. The calibration did not see them.
+- A level from 1100 plays against Stockfish with `UCI_Elo`. A level below 1100
+  plays against the Imperator level that is 200 above it, so the errors add up.
+- The first check of 27 levels had six levels outside the limit: 1400 and 2200
+  to 2600. Two faults in the choice of a move caused the errors from 2200 to
+  2600. These levels have a new calibration after the fix.
+- The first measurement of 1400 was 1506 in 100 games. The style of the level
+  did not change. The table shows the second measurement, with 200 games. The
+  two together give approximately 1440.
+- Between the levels of the table, 2150 measured 2181 in 100 games. In 200
+  games each, 2640 measured 2597, 2679 measured 2644, and 2680 measured 2727.
+- The levels 1600, 1200, and 700 are near the limit. With 100 games, the
+  standard error is too large to prove that they are inside it.
+- The scale is the scale of Stockfish. Nobody measured the levels against
+  humans.
 
 ## Phase 4: Timing
 
@@ -186,11 +235,15 @@ Then the timing model waits, so the delay is never part of the computation.
 | Capture of the board | below 3 ms | 15.7 ms on macOS for 576 x 576 points |
 | Recognition of one move | below 2 ms | 0.4 ms at 480 pixels, 0.9 ms at 960 pixels |
 | Maia-3 on the GPU, with no cache | below 5 ms | no NVIDIA card here. 12.7 ms on the CPU of an Apple M5 |
-| Stockfish at a high Elo | the configured nodes or time | not yet |
-| All computation, without the deliberate delay | below 20 ms | not yet |
+| Stockfish at a high Elo | the configured nodes or time | 25 ms for 50,000 nodes on one thread |
+| All computation, without the deliberate delay | 12.4 ms with Maia-3 only, 37 ms with Stockfish |
 
 The capture misses its target on macOS. The program takes a picture each
 40 ms, so this does not slow down a game.
+
+The computation misses its target from level 2200, because these levels use
+Stockfish. More threads are faster, but they reach a lower depth with the same
+nodes, and the level is then not correct.
 
 Measure with `tracing` spans first.
 Do not make code faster without a benchmark that shows the gain.
