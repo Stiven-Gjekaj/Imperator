@@ -18,6 +18,7 @@ mod mp4;
 mod opponent;
 mod page;
 mod picture;
+mod texture;
 mod theme;
 mod video;
 mod wave;
@@ -28,6 +29,7 @@ pub use film::Film;
 pub use opponent::{Opponent, Portrait, Style};
 pub use page::ReviewPage;
 pub use picture::Picture;
+pub use texture::BoardPicture;
 pub use theme::{Board, Color, Colors, PieceSet, Sound, SoundSet, Theme};
 
 /// Text from a file for one line: no control signs, no signs that turn the

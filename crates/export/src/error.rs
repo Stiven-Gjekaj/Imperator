@@ -18,6 +18,8 @@ pub enum ExportError {
     Svg(String),
     #[error("the picture is not a usable PNG file: {0}")]
     Png(String),
+    #[error("the picture is not a usable JPEG file: {0}")]
+    Jpeg(String),
     #[error("the sound is not a usable WAV file: {0}")]
     Sound(&'static str),
     #[error("{0}")]

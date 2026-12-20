@@ -94,5 +94,441 @@
       "arrow": "#f0a53acc",
       "circle": "#4cc38acc"
     }
+  },
+  {
+    "id": "blue-marble",
+    "name": "Blue marble",
+    "pieces": "classic",
+    "colors": {
+      "light": "#e5e1d7",
+      "dark": "#959daa",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "blue-marble.jpg"
+  },
+  {
+    "id": "blue",
+    "name": "Blue",
+    "pieces": "classic",
+    "colors": {
+      "light": "#dee3e6",
+      "dark": "#8ca2ad",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "blue2",
+    "name": "Blue2",
+    "pieces": "classic",
+    "colors": {
+      "light": "#88a1b6",
+      "dark": "#657e91",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "blue2.jpg"
+  },
+  {
+    "id": "blue3",
+    "name": "Blue3",
+    "pieces": "classic",
+    "colors": {
+      "light": "#cbd4dd",
+      "dark": "#578ab6",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "blue3.jpg"
+  },
+  {
+    "id": "brown",
+    "name": "Brown",
+    "pieces": "classic",
+    "colors": {
+      "light": "#f0d9b5",
+      "dark": "#b58863",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "canvas2",
+    "name": "Canvas2",
+    "pieces": "classic",
+    "colors": {
+      "light": "#cdd0e1",
+      "dark": "#73829d",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "canvas2.jpg"
+  },
+  {
+    "id": "green-plastic",
+    "name": "Green plastic",
+    "pieces": "classic",
+    "colors": {
+      "light": "#f1f6b2",
+      "dark": "#59935d",
+      "last_move": "#009bc769",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "green-plastic.png"
+  },
+  {
+    "id": "green",
+    "name": "Green",
+    "pieces": "classic",
+    "colors": {
+      "light": "#ffffdd",
+      "dark": "#86a666",
+      "last_move": "#009bc769",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "grey",
+    "name": "Grey",
+    "pieces": "classic",
+    "colors": {
+      "light": "#a9a9a9",
+      "dark": "#878787",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "grey.jpg"
+  },
+  {
+    "id": "horsey",
+    "name": "Horsey",
+    "pieces": "classic",
+    "colors": {
+      "light": "#f7e9d4",
+      "dark": "#8f6648",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "horsey.jpg"
+  },
+  {
+    "id": "ic",
+    "name": "IC",
+    "pieces": "classic",
+    "colors": {
+      "light": "#ececec",
+      "dark": "#c1c18e",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "leather",
+    "name": "Leather",
+    "pieces": "classic",
+    "colors": {
+      "light": "#cecec6",
+      "dark": "#c08b12",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "leather.jpg"
+  },
+  {
+    "id": "maple",
+    "name": "Maple",
+    "pieces": "classic",
+    "colors": {
+      "light": "#dfbe92",
+      "dark": "#b97642",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "maple.jpg"
+  },
+  {
+    "id": "maple2",
+    "name": "Maple2",
+    "pieces": "classic",
+    "colors": {
+      "light": "#e0c69e",
+      "dark": "#ac775c",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "maple2.jpg"
+  },
+  {
+    "id": "marble",
+    "name": "Marble",
+    "pieces": "classic",
+    "colors": {
+      "light": "#839984",
+      "dark": "#647b64",
+      "last_move": "#009bc769",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "marble.jpg"
+  },
+  {
+    "id": "metal",
+    "name": "Metal",
+    "pieces": "classic",
+    "colors": {
+      "light": "#c8c8c8",
+      "dark": "#919191",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "metal.jpg"
+  },
+  {
+    "id": "ncf-board",
+    "name": "NCF",
+    "pieces": "classic",
+    "colors": {
+      "light": "#bbcfff",
+      "dark": "#5477ca",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "newspaper",
+    "name": "Newspaper",
+    "pieces": "classic",
+    "colors": {
+      "light": "#dcdcdc",
+      "dark": "#bbbbbb",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "newspaper.png"
+  },
+  {
+    "id": "olive",
+    "name": "Olive",
+    "pieces": "classic",
+    "colors": {
+      "light": "#ada694",
+      "dark": "#837b69",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "olive.jpg"
+  },
+  {
+    "id": "pink-pyramid",
+    "name": "Pink pyramid",
+    "pieces": "classic",
+    "colors": {
+      "light": "#edeebf",
+      "dark": "#f27575",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "pink-pyramid.png"
+  },
+  {
+    "id": "purple-diag",
+    "name": "Purple diag",
+    "pieces": "classic",
+    "colors": {
+      "light": "#e3d8ed",
+      "dark": "#977bb2",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "purple-diag.png"
+  },
+  {
+    "id": "purple",
+    "name": "Purple",
+    "pieces": "classic",
+    "colors": {
+      "light": "#9f90b0",
+      "dark": "#7d4a8d",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "wood",
+    "name": "Wood",
+    "pieces": "classic",
+    "colors": {
+      "light": "#d8a257",
+      "dark": "#975221",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "wood.jpg"
+  },
+  {
+    "id": "wood2",
+    "name": "Wood2",
+    "pieces": "classic",
+    "colors": {
+      "light": "#9e8455",
+      "dark": "#7e6435",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "wood2.jpg"
+  },
+  {
+    "id": "wood3",
+    "name": "Wood3",
+    "pieces": "classic",
+    "colors": {
+      "light": "#beb5ac",
+      "dark": "#8e6e47",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "wood3.jpg"
+  },
+  {
+    "id": "wood4",
+    "name": "Wood4",
+    "pieces": "classic",
+    "colors": {
+      "light": "#c4a470",
+      "dark": "#7f5533",
+      "last_move": "#9bc70069",
+      "selected": "#14551e80",
+      "check": "#e0342f",
+      "legal": "#14551e80",
+      "premove": "#141e5580",
+      "arrow": "#15781bcc",
+      "circle": "#15781bcc"
+    },
+    "picture": "wood4.jpg"
   }
 ]

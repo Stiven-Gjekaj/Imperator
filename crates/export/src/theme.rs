@@ -10,13 +10,15 @@ use base64::prelude::BASE64_STANDARD;
 use serde::{Deserialize, Serialize};
 use shakmaty::{Color as Side, Piece, Role};
 
-use crate::{ExportError, clean_line, drawing, wave};
+use crate::{BoardPicture, ExportError, clean_line, drawing, wave};
 
 const KIND: &str = "imperator-theme";
 const VERSION: u32 = 1;
 /// The largest file with a theme.
 const LIMIT: usize = 24 << 20;
 const NAME: usize = 60;
+/// The name of the picture of the board in the file.
+const BOARD: &str = "board";
 
 /// A color with its opacity. The text is `#rrggbb` or `#rrggbbaa`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,7 +103,11 @@ pub struct Board {
     pub name: String,
     /// The piece set that agrees best with the board.
     pub pieces: String,
+    /// With a picture, these are the mean colors of its squares.
     pub colors: Colors,
+    /// The id of a [`BoardPicture`] to show in place of the plain squares.
+    #[serde(default)]
+    pub picture: Option<String>,
 }
 
 impl Board {
@@ -362,6 +368,8 @@ impl SoundSet {
 pub struct Theme {
     pub name: String,
     pub colors: Colors,
+    /// A picture in place of the plain squares.
+    pub picture: Option<BoardPicture>,
     pub pieces: PieceSet,
     pub sounds: SoundSet,
 }
@@ -380,6 +388,8 @@ struct File {
     version: u32,
     name: String,
     colors: Colors,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    picture: Option<Set>,
     pieces: Set,
     sounds: Set,
 }
@@ -416,6 +426,7 @@ impl Theme {
         Theme {
             name: board.name.clone(),
             colors: board.colors,
+            picture: board.picture.as_deref().and_then(BoardPicture::find),
             pieces: pieces.unwrap_or_else(|| PieceSet::all().remove(0)),
             sounds: SoundSet::all().remove(0),
         }
@@ -431,11 +442,17 @@ impl Theme {
             let wav = BASE64_STANDARD.encode(self.sounds.wav(sound));
             (sound_name(sound), wav)
         });
+        let picture = self.picture.as_ref().map(|picture| {
+            let file = BASE64_STANDARD.encode(picture.file());
+            let files = std::iter::once((BOARD.to_string(), file));
+            Set::new(picture.name(), picture.id(), files)
+        });
         let file = File {
             kind: KIND.to_string(),
             version: VERSION,
             name: own_name(&self.name)?,
             colors: self.colors,
+            picture,
             pieces: Set::new(&self.pieces.name, self.pieces.id, pieces),
             sounds: Set::new(&self.sounds.name, self.sounds.id, sounds.into_iter()),
         };
@@ -461,6 +478,14 @@ impl Theme {
                 Ok(svg.as_bytes().to_vec())
             })?,
         };
+        let picture = file.picture.as_ref().map(|picture| match picture {
+            Set::BuiltIn { id } => BoardPicture::find(id).ok_or_else(|| unknown(id)),
+            Set::Own { name, files } => {
+                let file = files.get(BOARD).ok_or_else(|| missing(BOARD))?;
+                let damaged = |_| ExportError::Png("its text is damaged".to_string());
+                BoardPicture::own(name, &BASE64_STANDARD.decode(file).map_err(damaged)?)
+            }
+        });
         let sounds = match &file.sounds {
             Set::BuiltIn { id } => SoundSet::find(id).ok_or_else(|| unknown(id))?,
             Set::Own { name, files } => SoundSet::own(name, |sound| {
@@ -473,6 +498,7 @@ impl Theme {
         Ok(Theme {
             name: own_name(&file.name)?,
             colors: file.colors,
+            picture: picture.transpose()?,
             pieces,
             sounds,
         })
@@ -596,7 +622,16 @@ mod tests {
 
     #[test]
     fn a_theme_is_the_same_after_a_round_trip() {
-        for theme in [Theme::default(), own_theme()] {
+        let wood = Board::all()
+            .into_iter()
+            .find(|board| board.picture.is_some());
+        let wood = Theme::from_board(&wood.unwrap());
+        let picture = wood.picture.clone().unwrap();
+        let file = String::from_utf8(wood.to_file().unwrap()).unwrap();
+        assert!(file.len() < 2_000 && file.contains(picture.id().unwrap()));
+        let mut own = own_theme();
+        own.picture = Some(BoardPicture::own("Mine", picture.file()).unwrap());
+        for theme in [Theme::default(), own_theme(), wood, own] {
             let file = theme.to_file().unwrap();
             assert_eq!(Theme::from_file(&file).unwrap(), theme);
         }
@@ -627,12 +662,18 @@ mod tests {
     fn refuses_a_theme_that_is_not_correct() {
         let own = own_theme();
         type Change = fn(&mut Value);
-        let refused: [(&str, Change); 9] = [
+        let refused: [(&str, Change); 11] = [
             ("another kind", |file| file["kind"] = json!("x")),
             ("a newer version", |file| file["version"] = json!(2)),
             ("no name", |file| file["name"] = json!(" \n")),
             ("a path for a set", |file| {
                 file["pieces"] = json!({"id": "../../secret"})
+            }),
+            ("a path for a board", |file| {
+                file["picture"] = json!({"id": "../boards/wood.jpg"})
+            }),
+            ("a bad board", |file| {
+                file["picture"] = json!({"name": "a", "files": {"board": "AAAA"}})
             }),
             ("a bad color", |file| file["colors"]["light"] = json!("red")),
             ("no king", |file| {

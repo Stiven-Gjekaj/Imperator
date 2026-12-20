@@ -166,6 +166,19 @@ pub fn draw(source: &Pixmap, target: &mut Pixmap, x: f32, y: f32, scale: f32) {
     target.draw_pixmap(0, 0, source.as_ref(), &paint, place, None);
 }
 
+/// A picture with another number of pixels on each side.
+pub fn resize(source: &Pixmap, size: u32) -> Result<Pixmap, ExportError> {
+    let mut target = pixmap(size, size)?;
+    draw(
+        source,
+        &mut target,
+        0.0,
+        0.0,
+        size as f32 / source.width() as f32,
+    );
+    Ok(target)
+}
+
 /// Paints an SVG text as a PNG file with a square box, for example a piece, a
 /// portrait, or the icon.
 pub fn svg_to_png(svg: &str, size: u32) -> Result<Vec<u8>, ExportError> {

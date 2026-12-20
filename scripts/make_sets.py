@@ -277,6 +277,10 @@ def boards() -> str:
         {"id": key, "name": name, "pieces": pieces, "colors": dict(zip(COLORS, colors, strict=True))}
         for key, name, pieces, *colors in THEMES
     ]
+    # The other boards come from `make_lichess.py`.
+    names = {theme["id"] for theme in themes}
+    others = json.loads(BOARDS.read_text(encoding="utf-8")) if BOARDS.exists() else []
+    themes += [theme for theme in others if theme["id"] not in names]
     return json.dumps(themes, indent=2) + "\n"
 
 
