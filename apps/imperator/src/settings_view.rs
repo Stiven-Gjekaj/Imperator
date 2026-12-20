@@ -10,8 +10,9 @@ use slint::{ComponentHandle, ModelRc};
 
 use crate::app::{App, copy, later, with};
 use crate::commands::{COMMANDS, plain};
+use crate::library_view::model;
 use crate::looks::{OWN, color_list, to_color};
-use crate::words::{t, tf};
+use crate::words::{self, t, tf};
 use crate::{log, pick, system, ui, update};
 
 const THEME: pick::Kind = ("Imperator theme", &["imperator-theme", "json"]);
@@ -43,6 +44,7 @@ impl App {
         data.set_keys(ModelRc::from(self.lists.keys.clone()));
         data.set_boards(ModelRc::from(self.lists.boards.clone()));
         data.set_pieces(ModelRc::from(self.lists.pieces.clone()));
+        data.on_language_changed(|| with(|app| app.change_language()));
         data.set_version(env!("CARGO_PKG_VERSION").into());
         data.set_licenses(LICENSES.into());
         data.set_data_folder(log::scrub(&files::data().display().to_string()).into());
@@ -153,11 +155,35 @@ impl App {
         self.show_keys();
     }
 
+    /// The first language is the one of the system.
+    fn change_language(&self) {
+        let place = self.window.global::<ui::SettingsData>().get_language();
+        let languages = words::languages();
+        let place = usize::try_from(place - 1).ok();
+        let code = place.map_or("", |place| languages.get(place).map_or("", |one| one.0));
+        self.choose(|prefs| prefs.language = code.to_string());
+        words::select(code);
+        // These texts change only when the program writes them again.
+        self.connect_setup();
+        self.show_opponents();
+        self.show_keys();
+        self.show_settings();
+        self.show();
+    }
+
     /// Writes all choices into the page.
     pub fn show_settings(&self) {
         let prefs = self.prefs.borrow().clone();
         let data = self.window.global::<ui::SettingsData>();
         data.set_scheme(prefs.scheme);
+        let languages = words::languages();
+        let place = languages.iter().position(|one| one.0 == prefs.language);
+        data.set_language(place.map_or(0, |place| place as i32 + 1));
+        if languages.len() > 1 {
+            let names = languages.into_iter().map(|(_, name)| name);
+            let names = [t("As the system")].into_iter().chain(names);
+            data.set_languages(model(names.map(Into::into).collect()));
+        }
         data.set_zoom(prefs.zoom * 100.0);
         data.set_reduce_motion(prefs.reduce_motion);
         data.set_panel(prefs.panel);

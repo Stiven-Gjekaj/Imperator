@@ -18,6 +18,10 @@ export global SettingsData {
 
     // The look of the window.
     in-out property <int> scheme;
+    // The names of the languages, if there is a choice.
+    in property <[string]> languages;
+    in-out property <int> language;
+    callback language-changed();
     in-out property <float> zoom: 100;
     in-out property <bool> reduce-motion;
     in-out property <int> panel;
@@ -208,6 +212,7 @@ component LookSection inherits VerticalLayout {
     Card {
         title: @tr("Window");
         Segments { label: @tr("Window"); options: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current <=> SettingsData.scheme; selected => { SettingsData.changed(); } }
+        if SettingsData.languages.length > 0: Segments { label: @tr("Language"); options: SettingsData.languages; current <=> SettingsData.language; selected => { SettingsData.language-changed(); } }
         Slide {
             text: @tr("Size of the text");
             value: round(SettingsData.zoom) + "%";

@@ -29,7 +29,7 @@ use crate::store::Store;
 use crate::table::Table;
 use crate::train_view::TrainView;
 use crate::ui;
-use crate::words::{t, tf};
+use crate::words::{self, t, tf};
 
 thread_local! {
     static APP: RefCell<Option<Rc<App>>> = const { RefCell::new(None) };
@@ -172,6 +172,7 @@ impl App {
             window,
         });
         APP.set(Some(app.clone()));
+        words::select(&app.prefs.borrow().language);
         let data = app.window.global::<ui::GameData>();
         data.set_rows(ModelRc::from(app.lists.rows.clone()));
         app.connect_game();

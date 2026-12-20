@@ -13,7 +13,7 @@ use imperator_library::{Document, Library, LibraryError};
 use crate::app::App;
 use crate::prefs::{self, Prefs};
 use crate::roster::Roster;
-use crate::words::t;
+use crate::words::{self, t};
 
 /// The kind of the documents that hold a file.
 const KIND: &str = "file";
@@ -177,6 +177,7 @@ impl App {
             prefs.li_account = account;
             prefs.welcomed = true;
         });
+        words::select(&self.prefs.borrow().language);
         self.roster.replace(Roster::read(self.file("opponents")));
         self.forget_look();
         self.load_look();
