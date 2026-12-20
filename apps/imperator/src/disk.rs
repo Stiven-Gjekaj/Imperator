@@ -8,8 +8,12 @@ use std::thread;
 
 use crossbeam_channel::{Sender, unbounded};
 
+type Reply = Box<dyn FnOnce(Result<(), String>) + Send>;
+
 enum Order {
-    Write(PathBuf, String),
+    Write(PathBuf, Vec<u8>),
+    /// A file that the person asked for. The answer tells about a problem.
+    Save(PathBuf, Vec<u8>, Reply),
     Remove(PathBuf),
     /// Answers when each order before it is complete.
     Tell(Sender<()>),
@@ -27,9 +31,13 @@ impl Disk {
             .name("disk".to_string())
             .spawn(move || {
                 for order in list {
-                    let done = match &order {
-                        Order::Write(path, text) => write(path, text),
-                        Order::Remove(path) => remove(path),
+                    let done = match order {
+                        Order::Write(path, data) => write(&path, &data),
+                        Order::Save(path, data, reply) => {
+                            reply(write(&path, &data).map_err(|error| error.to_string()));
+                            Ok(())
+                        }
+                        Order::Remove(path) => remove(&path),
                         Order::Tell(reply) => {
                             let _ = reply.send(());
                             Ok(())
@@ -44,8 +52,17 @@ impl Disk {
         Disk { orders }
     }
 
-    pub fn write(&self, path: PathBuf, text: String) {
-        let _ = self.orders.send(Order::Write(path, text));
+    pub fn write(&self, path: PathBuf, data: impl Into<Vec<u8>>) {
+        let _ = self.orders.send(Order::Write(path, data.into()));
+    }
+
+    pub fn save(
+        &self,
+        path: PathBuf,
+        data: Vec<u8>,
+        done: impl FnOnce(Result<(), String>) + Send + 'static,
+    ) {
+        let _ = self.orders.send(Order::Save(path, data, Box::new(done)));
     }
 
     pub fn remove(&self, path: PathBuf) {
@@ -62,13 +79,13 @@ impl Disk {
 }
 
 /// Writes the full file or nothing. A crash cannot leave half of a file.
-fn write(path: &Path, text: &str) -> io::Result<()> {
+fn write(path: &Path, data: &[u8]) -> io::Result<()> {
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
     let new = path.with_extension("new");
     let mut file = File::create(&new)?;
-    file.write_all(text.as_bytes())?;
+    file.write_all(data)?;
     file.sync_all()?;
     fs::rename(&new, path)
 }
