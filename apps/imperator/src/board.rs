@@ -6,7 +6,9 @@
 use shakmaty::attacks;
 use shakmaty::san::SanPlus;
 use shakmaty::uci::UciMove;
-use shakmaty::{Bitboard, ByColor, Chess, File, Move, Piece, Position, Rank, Role, Square};
+use shakmaty::{Bitboard, ByColor, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
+
+use crate::words::{t, tf};
 
 /// One piece that the board shows. Its place in the list stays the same for
 /// its whole life, so that the window can move it smoothly.
@@ -63,6 +65,8 @@ struct Wish {
 pub struct Board {
     position: Chess,
     last: Option<(Square, Square)>,
+    /// The last move in words, for a screen reader.
+    heard: String,
     men: Vec<Man>,
     pub flipped: bool,
     /// The sides that the person at this board moves.
@@ -89,6 +93,7 @@ impl Default for Board {
         let mut board = Board {
             position: Chess::default(),
             last: None,
+            heard: String::new(),
             men: Vec::new(),
             flipped: false,
             hands: ByColor::new_with(|_| true),
@@ -122,6 +127,11 @@ impl Board {
         &self.marks
     }
 
+    /// The last move in words.
+    pub fn heard(&self) -> &str {
+        &self.heard
+    }
+
     pub fn selected(&self) -> Option<Square> {
         self.selected
     }
@@ -141,6 +151,7 @@ impl Board {
         let new = position != self.position;
         self.position = position;
         self.last = last.map(ends);
+        self.heard = last.map_or_else(String::new, |play| spoken(play, &self.position));
         if new {
             let held = std::mem::take(&mut self.held);
             self.place(!held);
@@ -554,6 +565,38 @@ impl Board {
     }
 }
 
+/// A move in words. `after` is the position after it.
+fn spoken(play: Move, after: &Chess) -> String {
+    let side = t(match after.turn() {
+        Color::Black => "White",
+        Color::White => "Black",
+    });
+    let (from, to) = ends(play);
+    let mut text = match play {
+        Move::Castle { king, rook } if rook > king => tf("{} castles short", &[&side]),
+        Move::Castle { .. } => tf("{} castles long", &[&side]),
+        _ => {
+            let role = t(role_name(play.role()));
+            match play.capture() {
+                Some(taken) => tf(
+                    "{}: {} {} takes the {} on {}",
+                    &[&side, &role, &from, &t(role_name(taken)), &to],
+                ),
+                None => tf("{}: {} {} to {}", &[&side, &role, &from, &to]),
+            }
+        }
+    };
+    if let Some(role) = play.promotion() {
+        text += &tf(", and becomes a {}", &[&t(role_name(role))]);
+    }
+    if after.is_checkmate() {
+        text += &t(", checkmate");
+    } else if after.is_check() {
+        text += &t(", check");
+    }
+    text
+}
+
 pub fn role_name(role: Role) -> &'static str {
     match role {
         Role::Pawn => "pawn",
@@ -852,6 +895,33 @@ mod tests {
             assert_eq!(draw(), Some((Square::E2, Square::E4, tint)));
         }
         assert_eq!(draw(), None);
+    }
+
+    #[test]
+    fn a_move_has_words() {
+        let words = |fen: &str, from, to| {
+            let mut board = board(fen);
+            let play = board.moves(from, to)[0];
+            after(&mut board, play);
+            board.heard().to_string()
+        };
+        assert_eq!(
+            words("4k3/8/8/8/8/5b2/8/4K1N1 w - - 0 1", Square::G1, Square::F3),
+            "White: knight g1 takes the bishop on f3"
+        );
+        assert_eq!(
+            words("r3k3/8/8/8/8/8/8/4K3 b q - 0 1", Square::E8, Square::C8),
+            "Black castles long"
+        );
+        let mate = words("k7/4P3/1K6/8/8/8/8/8 w - - 0 1", Square::E7, Square::E8);
+        assert!(
+            mate.starts_with("White: pawn e7 to e8, and becomes a "),
+            "{mate}"
+        );
+        assert_eq!(
+            words("k7/8/1K6/8/8/8/8/7R w - - 0 1", Square::H1, Square::H8),
+            "White: rook h1 to h8, checkmate"
+        );
     }
 
     #[test]

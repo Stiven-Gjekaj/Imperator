@@ -62,6 +62,10 @@ export global BoardData {
     in property <int> promotion: -1;
     in property <bool> promotion-white;
     in property <string> summary;
+    // The last move in words, and the square of the cursor. A screen reader
+    // says them when they change.
+    in property <string> heard;
+    in property <string> here;
 
     // The place in `men` of the piece that the hand has, or -1.
     callback press(square: int) -> int;
@@ -122,6 +126,25 @@ export component Board inherits Rectangle {
             if (event.text == Key.Escape) { BoardData.cancel(); return accept; }
             reject
         }
+    }
+
+    Text {
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        text: BoardData.heard;
+        accessible-role: text;
+        accessible-label: self.text;
+        accessible-live-region: polite;
+    }
+    Text {
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        text: BoardData.here;
+        accessible-role: text;
+        accessible-label: self.text;
+        accessible-live-region: assertive;
     }
 
     area := Rectangle {

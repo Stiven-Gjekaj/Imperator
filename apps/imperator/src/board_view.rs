@@ -184,6 +184,9 @@ impl BoardView {
         data.set_promotion(file);
         data.set_promotion_white(shakmaty::Position::turn(board.position()) == Color::White);
         data.set_summary(summary(&board).into());
+        data.set_heard(board.heard().into());
+        let here = board.cursor().map(|square| board.name(square));
+        data.set_here(here.unwrap_or_default().into());
     }
 }
 
