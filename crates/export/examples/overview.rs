@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use imperator_core::pgn::{Arrow, Brush, Circle, Note, Record, Records};
-use imperator_export::{Board, Picture, Theme};
+use imperator_export::{Board, Film, Picture, Theme};
 use shakmaty::Square;
 
 /// The "Immortal Game", Anderssen against Kieseritzky, London 1851.
@@ -25,6 +25,24 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&folder)?;
     let record = Records::new(GAME.as_bytes()).next().ok_or("no game")??;
     boards(&folder, &record)?;
+    films(&folder, &record)?;
+    Ok(())
+}
+
+/// The full game as a film.
+fn films(folder: &std::path::Path, record: &Record) -> Result<(), Box<dyn Error>> {
+    let theme = Theme::default();
+    let mut record = record.clone();
+    record.set_tag("TimeControl", "300+0");
+    for (index, clock) in record.clocks.iter_mut().enumerate() {
+        *clock = Some(std::time::Duration::from_millis(
+            300_000 - index as u64 * 6_510,
+        ));
+    }
+    let film = Film::new(&record, &theme);
+    let start = std::time::Instant::now();
+    film.write_gif(fs::File::create(folder.join("game.gif"))?, |_, _| true)?;
+    println!("the GIF file needed {:?}", start.elapsed());
     Ok(())
 }
 

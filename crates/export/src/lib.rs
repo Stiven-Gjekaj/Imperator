@@ -3,17 +3,21 @@
 //! - [`Theme`] has the colors, the pieces, and the sounds. It is one file that
 //!   a person can share.
 //! - [`Picture`] writes a position as SVG or PNG.
+//! - [`Film`] writes a game as GIF.
 //!
 //! Data from a file is never a path, and each part has a size limit.
 
+mod animation;
 mod drawing;
 mod error;
+mod film;
 mod picture;
 mod theme;
 mod wave;
 
 pub use drawing::svg_to_png;
 pub use error::ExportError;
+pub use film::Film;
 pub use picture::Picture;
 pub use theme::{Board, Color, Colors, PieceSet, Sound, SoundSet, Theme};
 
