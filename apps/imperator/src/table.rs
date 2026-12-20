@@ -137,6 +137,8 @@ pub struct Table {
     pub date: i64,
     pub study: Option<Study>,
     pub place: Place,
+    /// The address of a game that runs on a site.
+    pub site: Option<String>,
     /// The styles of the two bots. The disk does not keep them.
     pub tastes: ByColor<Arc<Taste>>,
     moods: ByColor<Mood>,
@@ -155,6 +157,7 @@ impl Table {
             date: now_unix(),
             study: None,
             place: Place::Here,
+            site: None,
             tastes: ByColor::default(),
             moods: ByColor::default(),
         }
@@ -230,7 +233,7 @@ impl Table {
         let mut record = Record::default();
         let (day, time) = imperator_library::moment(self.date);
         record.set_tag("Event", "Imperator");
-        record.set_tag("Site", "?");
+        record.set_tag("Site", self.site.as_deref().unwrap_or("?"));
         record.set_tag("Date", day.clone());
         record.set_tag("Round", "?");
         record.set_tag("White", self.seats.white.name());
@@ -269,6 +272,7 @@ impl Table {
             date: kept.date,
             study: None,
             place: Place::Here,
+            site: None,
             tastes: ByColor::default(),
             moods: ByColor::default(),
         })
@@ -426,11 +430,16 @@ impl Table {
 
     /// The question for a bot that must move now.
     pub fn question(&self, now: Duration) -> Option<Question> {
-        let side = self.play.turn();
-        let bot = self.seats.get(side).bot()?;
         if self.over() {
             return None;
         }
+        self.question_of_turn(now)
+    }
+
+    /// The same question, also if the rules of this program ended the game.
+    pub fn question_of_turn(&self, now: Duration) -> Option<Question> {
+        let side = self.play.turn();
+        let bot = self.seats.get(side).bot()?;
         let control = *self.play.controls().get(side);
         let time = match (control, self.play.left(side, now)) {
             (Some(control), Some(left)) => Time {

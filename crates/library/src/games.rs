@@ -101,6 +101,8 @@ pub struct NewGame {
     /// JSON that the application needs to continue the game, for example the
     /// opponent and its seed. The library does not read it.
     pub setup: Option<String>,
+    /// The address of the game, if a site has it.
+    pub site: Option<String>,
 }
 
 /// One line of the list of games.
@@ -293,9 +295,9 @@ impl Library {
         }
         let db = self.begin()?;
         db.execute(
-            "INSERT INTO games (source, white, black, side, level, date, setup,
+            "INSERT INTO games (source, white, black, side, level, date, setup, site,
                                 result, length, running, fen, moves)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, '*', 0, 1, '', '')",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, '*', 0, 1, '', '')",
             params![
                 new.source.name(),
                 new.white,
@@ -304,6 +306,7 @@ impl Library {
                 new.level,
                 new.date,
                 new.setup,
+                new.site,
             ],
         )?;
         let id = db.last_insert_rowid();

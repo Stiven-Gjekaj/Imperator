@@ -24,6 +24,8 @@ CREATE TABLE games (
     deleted INTEGER,
     -- The text for a search, in lower case.
     words TEXT NOT NULL DEFAULT '',
+    -- The address of a game that a site has.
+    site TEXT,
     fen TEXT NOT NULL,
     -- UCI moves with a space between them.
     moves TEXT NOT NULL,

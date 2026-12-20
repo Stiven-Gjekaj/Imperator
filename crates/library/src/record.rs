@@ -15,15 +15,16 @@ impl Library {
     /// imported game also has all that its file said.
     pub fn record(&self, id: i64) -> Result<Record, LibraryError> {
         let sql = format!(
-            "SELECT {COLUMNS}, g.fen, g.moves, g.saved, g.pgn FROM games g WHERE g.id = ?1"
+            "SELECT {COLUMNS}, g.fen, g.moves, g.saved, g.pgn, g.site FROM games g WHERE g.id = ?1"
         );
         let row = self.db.query_row(&sql, [id], |row| {
             let texts: (String, String) = (row.get("fen")?, row.get("moves")?);
             let saved: Option<String> = row.get("saved")?;
             let pgn: Option<String> = row.get("pgn")?;
-            Ok((summary(row)?, texts, saved, pgn))
+            Ok((summary(row)?, texts, saved, (pgn, row.get("site")?)))
         });
-        let (game, (fen, moves), saved, pgn) = row.optional()?.ok_or(LibraryError::NoGame(id))?;
+        let row: Option<(_, _, _, (_, Option<String>))> = row.optional()?;
+        let (game, (fen, moves), saved, (pgn, site)) = row.ok_or(LibraryError::NoGame(id))?;
         let mut record = match pgn {
             Some(pgn) => {
                 let bad = |problem: String| LibraryError::BadGame { id, problem };
@@ -39,6 +40,9 @@ impl Library {
                     ..Record::default()
                 };
                 describe(&mut record, &game, saved.as_ref());
+                if let Some(site) = site {
+                    record.set_tag("Site", site);
+                }
                 record
             }
         };
@@ -151,6 +155,7 @@ mod tests {
             level: Some(1500),
             date: date::read("2026.12.20", Some("10:20:30")).unwrap(),
             setup: None,
+            site: Some("https://lichess.org/casualAA".into()),
         };
         let id = library.start(&new, &state).unwrap();
         library.set_note(id, 0, "before").unwrap();
@@ -158,6 +163,7 @@ mod tests {
 
         let record = library.record(id).unwrap();
         for (name, value) in [
+            ("Site", "https://lichess.org/casualAA"),
             ("Date", "2026.12.20"),
             ("White", "Ana"),
             ("Black", "Imperator"),

@@ -39,6 +39,7 @@ pub fn new(side: Color, level: Option<u16>) -> NewGame {
         level,
         date: 1000,
         setup: None,
+        site: None,
     }
 }
 

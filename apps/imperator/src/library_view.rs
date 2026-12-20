@@ -250,6 +250,7 @@ impl App {
                 .map(|bot| bot.elo),
             date: table.date,
             setup: serde_json::to_string(&kept).ok(),
+            site: table.site.clone(),
         };
         self.store.tell(move |library| {
             let id = match slot.get() {
