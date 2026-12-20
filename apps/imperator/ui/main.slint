@@ -1,21 +1,171 @@
 import { Theme, Scheme } from "theme.slint";
 import { Board, BoardData, Look } from "board.slint";
+import { Btn, Kind, Icon, Card, Caption, Words, Field } from "widgets.slint";
+import { GamePage, GameData, SideData, MoveList } from "game.slint";
+import { SetupPage, SetupData } from "setup.slint";
 
-export { Theme, Scheme, BoardData, Look }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData }
+
+export enum Page { play, library, train, friend, lichess, screen, settings }
+
+export global Shell {
+    in-out property <Page> page: Page.play;
+    // The board has a game or a study.
+    in property <bool> board;
+    in-out property <string> toast;
+    in property <bool> can-undo;
+    // A question that needs an answer before the work continues.
+    in property <string> question;
+    in property <string> question-text;
+    in property <string> yes;
+
+    callback undo();
+    callback toast-done();
+    callback answer(yes: bool);
+    // A key that no control used. The text has the modifiers, for example
+    // "ctrl+c".
+    callback key(name: string) -> bool;
+    callback page-changed();
+}
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <Page> page;
+    in property <bool> wide;
+    property <bool> here: Shell.page == root.page;
+    height: 46px * Theme.zoom;
+    border-radius: Theme.radius;
+    background: root.here ? Theme.accent-soft : touch.has-hover ? Theme.hover : transparent;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.here;
+    accessible-action-default => { touch.clicked(); }
+    HorizontalLayout {
+        padding-left: root.wide ? 12px : 0px;
+        spacing: 12px;
+        alignment: root.wide ? start : center;
+        VerticalLayout {
+            alignment: center;
+            Icon { source: root.icon; tint: root.here ? Theme.accent : Theme.quiet; }
+        }
+        if root.wide: Text {
+            text: root.text;
+            color: root.here ? Theme.accent : Theme.text;
+            font-size: Theme.body;
+            font-weight: root.here ? 600 : 400;
+            vertical-alignment: center;
+        }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space { touch.clicked(); return accept; }
+            reject
+        }
+    }
+    if root.here: Rectangle { x: 0; width: 3px; height: 22px; border-radius: 1.5px; background: Theme.accent; }
+    Rectangle { border-radius: Theme.radius; border-width: keys.has-focus ? 2px : 0px; border-color: Theme.gold; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Shell.page = root.page; Shell.page-changed(); }
+    }
+}
 
 export component MainWindow inherits Window {
     title: "Imperator";
-    preferred-width: 1080px;
-    preferred-height: 720px;
+    icon: @image-url("../../../assets/logo.svg");
+    preferred-width: 1120px;
+    preferred-height: 740px;
     min-width: 480px;
     min-height: 480px;
     background: Theme.back;
     default-font-size: Theme.body;
+    forward-focus: scope;
+    property <bool> wide: root.width > 1040px * Theme.zoom;
+    property <length> rail: GameData.focus-view && Shell.board && Shell.page == Page.play ? 0px : root.wide ? 168px * Theme.zoom : 56px * Theme.zoom;
 
-    Board {
-        x: 16px;
-        y: 16px;
-        width: parent.width - 32px;
-        height: parent.height - 32px;
+    public function focus-board() { scope.focus(); }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            Shell.key((event.modifiers.control ? "ctrl+" : "") + (event.modifiers.meta ? "meta+" : "")
+                + (event.modifiers.alt ? "alt+" : "") + (event.modifiers.shift ? "shift+" : "")
+                + (event.text == Key.LeftArrow ? "left" : event.text == Key.RightArrow ? "right"
+                : event.text == Key.UpArrow ? "up" : event.text == Key.DownArrow ? "down"
+                : event.text == Key.Home ? "home" : event.text == Key.End ? "end"
+                : event.text == Key.Escape ? "escape" : event.text == Key.Return ? "enter"
+                : event.text == Key.Backspace ? "backspace" : event.text == Key.Delete ? "delete"
+                : event.text == Key.Space ? "space" : event.text)) ? accept : reject
+        }
+
+        if root.rail > 0px: Rectangle {
+            x: 0;
+            width: root.rail;
+            background: Theme.panel;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 4px;
+                alignment: start;
+                Rectangle {
+                    height: 52px * Theme.zoom;
+                    Image { x: root.wide ? 10px : (parent.width - self.width) / 2; source: @image-url("../../../assets/logo.svg"); width: 32px * Theme.zoom; height: self.width; }
+                    if root.wide: Text { x: 52px * Theme.zoom; text: "Imperator"; color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                }
+                NavItem { wide: root.wide; page: Page.play; text: @tr("Play"); icon: @image-url("icons/play.svg"); }
+                NavItem { wide: root.wide; page: Page.library; text: @tr("Library"); icon: @image-url("icons/library.svg"); }
+                NavItem { wide: root.wide; page: Page.train; text: @tr("Training"); icon: @image-url("icons/train.svg"); }
+                NavItem { wide: root.wide; page: Page.friend; text: @tr("Play a friend"); icon: @image-url("icons/friend.svg"); }
+                NavItem { wide: root.wide; page: Page.lichess; text: @tr("Lichess bot"); icon: @image-url("icons/lichess.svg"); }
+                NavItem { wide: root.wide; page: Page.screen; text: @tr("Screen player"); icon: @image-url("icons/screen.svg"); }
+                NavItem { wide: root.wide; page: Page.settings; text: @tr("Settings"); icon: @image-url("icons/settings.svg"); }
+            }
+            Rectangle { x: parent.width - 1px; width: 1px; background: Theme.line; }
+        }
+
+        content := Rectangle {
+            x: root.rail;
+            width: parent.width - root.rail;
+            if Shell.page == Page.play && !Shell.board: SetupPage { }
+            if Shell.page == Page.play && Shell.board: GamePage {
+                MoveList { }
+            }
+        }
+
+        if Shell.toast != "": Rectangle {
+            y: parent.height - self.height - 20px;
+            width: min(parent.width - 40px, message.preferred-width);
+            height: 46px * Theme.zoom;
+            border-radius: 10px;
+            background: Theme.text;
+            accessible-role: text;
+            accessible-label: Shell.toast;
+            message := HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 8px;
+                spacing: 14px;
+                Text { text: Shell.toast; color: Theme.back; font-size: Theme.body; vertical-alignment: center; overflow: elide; }
+                if Shell.can-undo: VerticalLayout { alignment: center; Btn { text: @tr("Undo"); clicked => { Shell.undo(); } } }
+                if !Shell.can-undo: Rectangle { width: 4px; }
+            }
+            Timer { interval: Shell.can-undo ? 10s : 4s; running: true; triggered => { Shell.toast = ""; Shell.toast-done(); } }
+        }
+
+        if Shell.question != "": Rectangle {
+            background: Theme.shade;
+            TouchArea { }
+            Card {
+                width: min(parent.width - 40px, 420px * Theme.zoom);
+                height: self.preferred-height;
+                title: Shell.question;
+                Words { text: Shell.question-text; }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    Btn { text: @tr("Cancel"); clicked => { Shell.answer(false); } }
+                    Btn { kind: Kind.primary; text: Shell.yes; clicked => { Shell.answer(true); } }
+                }
+            }
+        }
     }
 }
