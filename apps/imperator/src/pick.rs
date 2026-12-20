@@ -6,6 +6,7 @@ use std::rc::Rc;
 use rfd::AsyncFileDialog;
 
 use crate::app::{App, with};
+use crate::log;
 
 /// The name of a kind of files, and the endings of their names.
 pub type Kind<'a> = (&'a str, &'a [&'a str]);
@@ -38,7 +39,7 @@ fn then(
         }
     };
     if let Err(error) = slint::spawn_local(wait) {
-        eprintln!("the dialog cannot open: {error}");
+        log::say(format!("the dialog cannot open: {error}"));
     }
 }
 

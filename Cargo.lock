@@ -3571,6 +3571,7 @@ dependencies = [
  "imperator-library",
  "imperator-lichess",
  "imperator-match",
+ "imperator-models",
  "imperator-opponents",
  "imperator-timing",
  "rand",
@@ -3581,6 +3582,7 @@ dependencies = [
  "shakmaty",
  "slint",
  "slint-build",
+ "ureq",
 ]
 
 [[package]]

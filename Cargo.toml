@@ -49,6 +49,7 @@ shakmaty-uci = "0.2"
 thiserror = "2.0.21"
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
 xcap = "0.10.2"
 
 [profile.release]

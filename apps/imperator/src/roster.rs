@@ -107,7 +107,7 @@ fn entry(path: &Path) -> Option<Entry> {
             opponent,
         }),
         Err(error) => {
-            eprintln!("{}: {error}", path.display());
+            crate::log::say(format!("{}: {error}", path.display()));
             None
         }
     }

@@ -12,12 +12,16 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 
 use crate::board_view::BoardView;
 use crate::disk::Disk;
+use crate::export_view::ExportView;
 use crate::library_view::LibraryView;
+use crate::looks::Looks;
 use crate::mind::{Answer, Mind};
 use crate::opponents_view::Maker;
+use crate::parts_view::PartsView;
 use crate::prefs::{self, Prefs};
 use crate::review_view::ReviewView;
 use crate::roster::Roster;
+use crate::sound::Speaker;
 use crate::store::Store;
 use crate::table::Table;
 use crate::ui;
@@ -51,6 +55,11 @@ pub struct Lists {
     pub maker_found: Rc<VecModel<slint::SharedString>>,
     pub editor: Rc<VecModel<i32>>,
     pub games: Rc<VecModel<ui::GameRow>>,
+    pub commands: Rc<VecModel<ui::CommandRow>>,
+    pub keys: Rc<VecModel<ui::CommandRow>>,
+    pub boards: Rc<VecModel<ui::BoardChoice>>,
+    pub pieces: Rc<VecModel<ui::PieceChoice>>,
+    pub parts: Rc<VecModel<ui::PartRow>>,
 }
 
 /// The work that a button of the window does later.
@@ -71,6 +80,10 @@ pub struct App {
     pub editor: RefCell<shakmaty::Setup>,
     pub library: LibraryView,
     pub review: ReviewView,
+    pub looks: Looks,
+    pub speaker: Speaker,
+    pub parts: PartsView,
+    pub film: ExportView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -91,6 +104,8 @@ pub struct Play {
     /// Moves the clocks of the window.
     pub clock: Timer,
     pub paused: Cell<bool>,
+    /// The sound for a short time played in this game.
+    pub warned: Cell<bool>,
     /// The hint for the position now, and the number of steps that the
     /// person saw.
     pub hint: Cell<Option<Move>>,
@@ -117,6 +132,10 @@ impl App {
             editor: RefCell::new(shakmaty::Setup::initial()),
             library: LibraryView::default(),
             review: ReviewView::default(),
+            looks: Looks::default(),
+            speaker: Speaker::start(),
+            parts: PartsView::default(),
+            film: ExportView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -136,9 +155,15 @@ impl App {
         app.connect_library();
         app.connect_review();
         app.connect_shell();
+        app.connect_commands();
+        app.connect_export();
+        app.connect_parts();
+        app.load_look();
         app.show_looks();
+        app.connect_settings();
         app.load_models();
         app.resume();
+        app.search_update(false);
         app
     }
 
@@ -246,7 +271,7 @@ impl App {
         });
     }
 
-    fn load_models(self: &Rc<App>) {
+    pub fn load_models(self: &Rc<App>) {
         let setup = self.window.global::<ui::SetupData>();
         setup.set_ready(false);
         setup.set_status(t("The models start.").into());
@@ -316,8 +341,10 @@ impl App {
     /// A page reads its data when it becomes visible.
     pub fn page_changed(&self) {
         let page = self.window.global::<ui::Shell>().get_page();
-        if page == ui::Page::Library {
-            self.show_library();
+        match page {
+            ui::Page::Library => self.show_library(),
+            ui::Page::Settings => self.show_settings(),
+            _ => {}
         }
     }
 
@@ -340,6 +367,12 @@ impl App {
     pub fn side_at_bottom(&self) -> Color {
         Color::from_white(!self.board.look(|board| board.flipped))
     }
+}
+
+/// The text on the clipboard of the system.
+pub fn paste() -> Option<String> {
+    let text = arboard::Clipboard::new().and_then(|mut board| board.get_text());
+    text.ok().filter(|text| !text.trim().is_empty())
 }
 
 /// Puts a text on the clipboard of the system.

@@ -7,8 +7,12 @@ import { MakerPage, MakerData } from "maker.slint";
 import { EditorPage, EditorData } from "editor.slint";
 import { LibraryPage, LibraryData } from "library.slint";
 import { ReviewPanel, ReviewData } from "review.slint";
+import { SettingsPage, SettingsData } from "settings.slint";
+import { Commands, CommandData } from "commands.slint";
+import { PartsData } from "parts.slint";
+import { ExportDialog, ExportData, ReportDialog, ReportData } from "export.slint";
 
-export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, ExportData, ReportData }
 
 export enum Page { play, library, train, friend, lichess, screen, settings }
 
@@ -142,11 +146,17 @@ export component MainWindow inherits Window {
                     options: [@tr("Moves"), @tr("Coach")];
                     current <=> SideData.tab;
                 }
-                if SideData.tab == 0 || !GameData.can-review: MoveList { }
+                if (SideData.tab == 0 || !GameData.can-review) && GameData.show-moves: MoveList { }
+                if (SideData.tab == 0 || !GameData.can-review) && !GameData.show-moves: Rectangle { }
                 if SideData.tab == 1 && GameData.can-review: ReviewPanel { }
             }
             if Shell.page == Page.library: LibraryPage { }
+            if Shell.page == Page.settings: SettingsPage { }
         }
+
+        if ExportData.open: ExportDialog { }
+        if ReportData.open: ReportDialog { }
+        if CommandData.open: Commands { }
 
         if Shell.toast != "": Rectangle {
             y: parent.height - self.height - 20px;
@@ -170,6 +180,17 @@ export component MainWindow inherits Window {
         if Shell.question != "": Rectangle {
             background: Theme.shade;
             TouchArea { }
+            ask := FocusScope {
+                capture-key-pressed(event) => {
+                    if event.text == Key.Escape { Shell.answer(false); return accept; }
+                    reject
+                }
+                key-pressed(event) => {
+                    if event.text == Key.Return { Shell.answer(true); return accept; }
+                    accept
+                }
+            }
+            init => { if !Shell.question-field { ask.focus(); } }
             Card {
                 width: min(parent.width - 40px, 420px * Theme.zoom);
                 height: self.preferred-height;

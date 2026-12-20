@@ -4,10 +4,11 @@ use std::fs;
 use std::time::Duration;
 
 use imperator_core::Elo;
+use imperator_export::Sound;
 use imperator_library::openings;
 use imperator_match::{Action, Event, MatchError, Reason};
 use rand::RngExt;
-use shakmaty::{Color, Move};
+use shakmaty::{Color, Move, Position};
 use slint::{ComponentHandle, ModelRc, SharedString, TimerMode, VecModel};
 
 use crate::app::{App, copy, later, with};
@@ -16,8 +17,8 @@ use crate::board_view::{kind, update};
 use crate::mind::{Answer, Question, Thought};
 use crate::table::{Kept, Seat, Table, adapted, captured, clock_text, result_text};
 use crate::tree::{Cell, ROOT, Row, Tree};
-use crate::ui;
 use crate::words::{t, tf};
+use crate::{log, ui};
 
 /// The game that runs, so that a crash loses nothing.
 const RUNNING: &str = "running.json";
@@ -33,7 +34,7 @@ impl App {
         data.on_forward(|| with(|app| app.walk(Tree::forward)));
         data.on_last(|| with(|app| app.walk(Tree::end)));
         data.on_flip(|| with(|app| app.flip()));
-        data.on_resign(|| with(|app| app.resign()));
+        data.on_resign(|| with(|app| app.ask_to_resign()));
         data.on_draw(|| with(|app| app.offer_draw()));
         data.on_takeback(|| with(|app| app.take_back()));
         data.on_hint(|| with(|app| app.hint()));
@@ -62,6 +63,7 @@ impl App {
         let bottom = table.bottom();
         self.table.replace(Some(table));
         self.play.paused.set(false);
+        self.play.warned.set(false);
         self.board.change(|board| {
             board.cancel();
             board.flipped = bottom == Color::Black;
@@ -88,7 +90,7 @@ impl App {
             }
             Ok(_) => {}
             Err(error) => {
-                eprintln!("{} has a fault: {error}", path.display());
+                log::say(format!("{} has a fault: {error}", path.display()));
                 let _ = fs::rename(&path, path.with_extension("fault"));
             }
         }
@@ -140,7 +142,11 @@ impl App {
         self.changed();
         for event in &events {
             match event {
-                Event::Ended(_) => self.ended(),
+                Event::Played { .. } => self.sound_here(),
+                Event::Ended(_) => {
+                    self.sound(Sound::End);
+                    self.ended();
+                }
                 Event::DrawDeclined(_) => self.toast(t("The offer is declined.")),
                 _ => {}
             }
@@ -247,7 +253,7 @@ impl App {
         }
     }
 
-    fn type_move(&self, text: &str) -> bool {
+    pub fn type_move(&self, text: &str) -> bool {
         let play = self.board.look(|board| board.read(text));
         if let Some(play) = play {
             self.person_plays(play);
@@ -257,10 +263,37 @@ impl App {
 
     /// Goes to a different position in the list of moves.
     pub fn walk(&self, step: impl FnOnce(&mut Tree)) {
-        if let Some(table) = &mut *self.table.borrow_mut() {
-            step(&mut table.tree);
-        }
+        let next = match &mut *self.table.borrow_mut() {
+            Some(table) => {
+                let before = table.tree.at();
+                step(&mut table.tree);
+                let at = table.tree.at();
+                at != before && table.tree.node(at).parent == before && at != ROOT
+            }
+            None => false,
+        };
         self.show();
+        // Only a step forward sounds as a move.
+        if next {
+            self.sound_here();
+        }
+    }
+
+    /// The sound of the move that the board shows.
+    fn sound_here(&self) {
+        let sound = match &*self.table.borrow() {
+            Some(table) => {
+                let here = table.tree.here();
+                match here.play {
+                    Some(_) if here.position.is_check() => Sound::Check,
+                    Some(play) if play.is_capture() => Sound::Capture,
+                    Some(_) => Sound::Move,
+                    None => return,
+                }
+            }
+            None => return,
+        };
+        self.sound(sound);
     }
 
     pub fn flip(&self) {
@@ -269,7 +302,7 @@ impl App {
     }
 
     /// The side that an action of the person is for.
-    fn speaker(&self) -> Option<Color> {
+    pub fn speaker(&self) -> Option<Color> {
         let table = self.table.borrow();
         let table = table.as_ref()?;
         if table.over() {
@@ -279,13 +312,13 @@ impl App {
         table.person().or(both.then(|| table.play.turn()))
     }
 
-    fn resign(&self) {
+    pub fn resign(&self) {
         if let Some(side) = self.speaker() {
             let _ = self.act(side, Action::Resign);
         }
     }
 
-    fn offer_draw(&self) {
+    pub fn offer_draw(&self) {
         let Some(side) = self.speaker() else { return };
         if self.act(side, Action::OfferDraw).is_err() {
             self.toast(t("You cannot offer a draw now."));
@@ -320,7 +353,7 @@ impl App {
         }
     }
 
-    fn take_back(&self) {
+    pub fn take_back(&self) {
         if !self.window.global::<ui::GameData>().get_can_takeback() {
             return;
         }
@@ -339,7 +372,7 @@ impl App {
     }
 
     /// Three steps: the piece, the square, and the move.
-    fn hint(&self) {
+    pub fn hint(&self) {
         if !self.window.global::<ui::GameData>().get_can_hint() {
             return;
         }
@@ -416,9 +449,17 @@ impl App {
                     table.follow(event);
                 }
                 self.changed();
+                self.sound(Sound::End);
                 self.ended();
             }
-            None => self.show_players(),
+            None => {
+                self.show_players();
+                // One warning for each game is sufficient.
+                let low = self.window.global::<ui::GameData>().get_bottom();
+                if low.low && low.runs && !self.play.warned.replace(true) {
+                    self.sound(Sound::LowTime);
+                }
+            }
         }
     }
 
@@ -532,7 +573,7 @@ impl App {
         self.run_clock(false);
     }
 
-    fn copy_pgn(&self) {
+    pub fn copy_pgn(&self) {
         let text = match &*self.table.borrow() {
             Some(table) => table.record().to_string(),
             None => return,
@@ -544,7 +585,7 @@ impl App {
         });
     }
 
-    fn copy_fen(&self) {
+    pub fn copy_fen(&self) {
         let fen = match &*self.table.borrow() {
             Some(table) => table.tree.game(table.tree.at()).fen(),
             None => return,
@@ -559,6 +600,9 @@ impl App {
     fn menu(&self, node: usize, action: &str) {
         match action {
             "promote" => self.walk(|tree| tree.promote(node)),
+            "note" => self.edit_note(node),
+            "export" => self.open_export(),
+            "find" => self.find_here(),
             "delete" => self.walk(|tree| tree.remove(node)),
             "play" => {
                 let fen = match &*self.table.borrow() {
@@ -573,35 +617,6 @@ impl App {
             }
             _ => {}
         }
-    }
-
-    /// A key that no control used.
-    pub fn key(&self, name: &str) -> bool {
-        if self.table.borrow().is_none() {
-            return false;
-        }
-        match name {
-            "left" => self.walk(Tree::back),
-            "right" => self.walk(Tree::forward),
-            "up" => self.walk(|tree| tree.sibling(-1)),
-            "down" => self.walk(|tree| tree.sibling(1)),
-            "home" => self.walk(Tree::start),
-            "end" => self.walk(Tree::end),
-            "f" => self.flip(),
-            "ctrl+c" | "meta+c" => self.copy_pgn(),
-            "ctrl+shift+C" | "meta+shift+C" => self.copy_fen(),
-            "h" => self.hint(),
-            "ctrl+z" => self.take_back(),
-            "shift+F" | "ctrl+shift+F" => {
-                let data = self.window.global::<ui::GameData>();
-                data.set_focus_view(!data.get_focus_view());
-            }
-            "escape" if self.window.global::<ui::GameData>().get_focus_view() => {
-                self.window.global::<ui::GameData>().set_focus_view(false);
-            }
-            _ => return false,
-        }
-        true
     }
 
     /// Shows all of the game.

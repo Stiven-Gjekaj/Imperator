@@ -394,6 +394,11 @@ impl Tree {
         rows.append(&mut inner);
     }
 
+    /// The move with its number, for example "12... Nf6".
+    pub fn name(&self, node: usize) -> String {
+        self.cell(node, true).san
+    }
+
     fn cell(&self, node: usize, numbered: bool) -> Cell {
         let this = &self.nodes[node];
         let before = &self.nodes[this.parent].position;

@@ -21,12 +21,11 @@ use slint::{ComponentHandle, SharedString};
 
 use crate::app::{App, later, with};
 use crate::library_view::model;
-use crate::pick;
 use crate::table::{Bot, Seat, Table, now_unix};
 use crate::tree::ROOT;
-use crate::ui;
 use crate::voice::Voice;
 use crate::words::{t, tf};
+use crate::{log, pick, ui};
 
 /// The version of the documents that this file writes.
 const VERSION: u32 = 1;
@@ -42,7 +41,7 @@ pub struct ReviewView {
     /// The number of moves in the game.
     length: Cell<usize>,
     levels: Cell<ByColor<u16>>,
-    done: RefCell<Option<Rc<Review>>>,
+    pub done: RefCell<Option<Rc<Review>>>,
     rating: RefCell<String>,
     puzzles: RefCell<String>,
     voice: RefCell<Voice>,
@@ -107,7 +106,7 @@ impl App {
         };
         let setup = self.review_setup(&record, side);
         let turn = self.review.turn.fetch_add(1, Ordering::Relaxed) + 1;
-        self.open_review(record.game.moves().len(), &setup);
+        self.begin_review(record.game.moves().len(), &setup);
         self.review.state.set(1);
         self.show_review_state();
 
@@ -151,7 +150,7 @@ impl App {
                     }
                     Ok(false) => {}
                     Err(error) => {
-                        eprintln!("the coach cannot measure the level: {error}");
+                        log::say(format!("the coach cannot measure the level: {error}"));
                         sides.clear();
                     }
                 }
@@ -198,7 +197,7 @@ impl App {
         setup
     }
 
-    fn open_review(&self, length: usize, setup: &Setup) {
+    fn begin_review(&self, length: usize, setup: &Setup) {
         let view = &self.review;
         view.length.set(length);
         view.levels.set(ByColor {
@@ -212,10 +211,10 @@ impl App {
     /// Shows a review from the library.
     pub fn show_review(&self, review: Review) {
         let setup = Setup {
-            elo: review.elo.clone(),
+            elo: review.elo,
             ..Setup::default()
         };
-        self.open_review(review.moves.len(), &setup);
+        self.begin_review(review.moves.len(), &setup);
         self.review.moves.replace(review.moves.clone());
         self.mark_moves();
         self.review_complete(self.review.turn.load(Ordering::Relaxed), review);
@@ -442,7 +441,7 @@ impl App {
         Some(record)
     }
 
-    fn share_review(&self) {
+    pub fn share_review(&self) {
         let Some(mut record) = self.reviewed_record() else {
             return;
         };

@@ -44,7 +44,7 @@ impl Disk {
                         }
                     };
                     if let Err(error) = done {
-                        eprintln!("the disk refuses a file: {error}");
+                        crate::log::say(format!("the disk refuses a file: {error}"));
                     }
                 }
             })

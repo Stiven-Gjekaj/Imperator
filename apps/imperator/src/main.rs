@@ -1,24 +1,33 @@
 //! Imperator: a chess game with its own opponent and its own coach.
 
+mod actions;
 mod app;
 mod board;
 mod board_view;
+mod commands;
 mod disk;
 mod editor_view;
+mod export_view;
 mod game_view;
 mod library_view;
+mod log;
 mod looks;
 mod mind;
 mod opponents_view;
+mod parts_view;
 mod pick;
 mod prefs;
 mod review_view;
 mod roster;
+mod settings_view;
 mod setup;
 mod setup_view;
+mod sound;
 mod store;
+mod system;
 mod table;
 mod tree;
+mod update;
 mod voice;
 mod words;
 
@@ -31,6 +40,7 @@ mod ui {
 use slint::ComponentHandle;
 
 fn main() -> anyhow::Result<()> {
+    log::start(&imperator_core::files::data().join("imperator.log"));
     let window = ui::MainWindow::new()?;
     let app = app::App::start(window);
     app.window.run()?;

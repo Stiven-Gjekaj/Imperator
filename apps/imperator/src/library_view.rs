@@ -14,7 +14,7 @@ use shakmaty::fen::Fen;
 use shakmaty::{CastlingMode, Chess, Color, KnownOutcome};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::app::{App, later, with};
+use crate::app::{App, later, paste, with};
 use crate::board_view::update;
 use crate::pick;
 use crate::table::{Kept, Seat, Table, now_unix};
@@ -54,7 +54,7 @@ impl App {
         data.on_tag(|id| with(|app| app.tag_game(id.into())));
         data.on_remove(|id| with(|app| app.remove_game(id.into())));
         data.on_share(|id| with(|app| app.share_game(id.into())));
-        data.on_import_file(|| pick::open(PGN, |app, path| app.import_file(path)));
+        data.on_import_file(|| with(|app| app.pick_pgn()));
         data.on_import_clipboard(|| with(|app| app.import_clipboard()));
         data.on_import_lichess(|| with(|app| app.ask_lichess_games()));
         data.on_export_all(|| with(|app| app.export_games()));
@@ -369,6 +369,10 @@ impl App {
             .collect()
     }
 
+    pub fn pick_pgn(&self) {
+        pick::open(PGN, |app, path| app.import_file(path));
+    }
+
     pub fn import_file(&self, path: PathBuf) {
         let tag = path.file_stem().unwrap_or_default().to_string_lossy();
         let how = Import {
@@ -388,9 +392,8 @@ impl App {
         );
     }
 
-    fn import_clipboard(&self) {
-        let text = arboard::Clipboard::new().and_then(|mut board| board.get_text());
-        let Ok(text) = text else {
+    pub fn import_clipboard(&self) {
+        let Some(text) = paste() else {
             return self.toast(t("The clipboard has no text."));
         };
         let how = Import {
@@ -424,6 +427,11 @@ impl App {
     }
 
     fn ask_lichess_games(&self) {
+        if !self.prefs.borrow().net_import {
+            return self.toast(t(
+                "The import of games is off in the settings of the network.",
+            ));
+        }
         self.ask_text(
             &t("Games from Lichess"),
             &tf(

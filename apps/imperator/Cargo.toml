@@ -20,6 +20,7 @@ imperator-export.workspace = true
 imperator-library.workspace = true
 imperator-lichess.workspace = true
 imperator-match.workspace = true
+imperator-models.workspace = true
 imperator-opponents.workspace = true
 imperator-timing.workspace = true
 rand.workspace = true
@@ -36,6 +37,7 @@ slint = { version = "1.19.1", default-features = false, features = [
     "renderer-software",
     "std",
 ] }
+ureq.workspace = true
 
 [build-dependencies]
 slint-build = "1.19.1"
