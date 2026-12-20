@@ -306,3 +306,75 @@ fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
         draw: choice.prediction.value.draw,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+
+    use imperator_core::files;
+
+    use super::*;
+
+    /// The move that the engine for other programs gives for this seed.
+    fn engine(moves: &[String], elo: i64) -> String {
+        let name = format!("imperator-uci{}", std::env::consts::EXE_SUFFIX);
+        let test = std::env::current_exe().unwrap();
+        let program = test.ancestors().map(|folder| folder.join(&name));
+        let program = program.skip(1).find(|path| path.is_file());
+        let mut child = Command::new(program.expect("cargo build -p imperator-uci is done"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut input = child.stdin.take().unwrap();
+        let game = if moves.is_empty() {
+            "position startpos".to_string()
+        } else {
+            format!("position startpos moves {}", moves.join(" "))
+        };
+        writeln!(
+            input,
+            "uci\nsetoption name UCI_Elo value {elo}\nsetoption name Seed value 7\n\
+             isready\n{game}\ngo movetime 20000"
+        )
+        .unwrap();
+        let lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        let answer = lines
+            .map(Result::unwrap)
+            .find_map(|line| Some(line.strip_prefix("bestmove ")?.to_string()))
+            .unwrap();
+        writeln!(input, "quit").unwrap();
+        child.wait().unwrap();
+        answer
+    }
+
+    #[test]
+    #[ignore = "needs the models and the program imperator-uci"]
+    fn the_engine_and_the_window_select_the_same_move_for_one_seed() {
+        let mut brain = Brain::load(&files::models(), Config::default()).unwrap();
+        for elo in [600, 1500, 2300, 2900] {
+            let mut game = Game::default();
+            let mut moves = Vec::new();
+            for _ in 0..6 {
+                let level = Elo::nearest(elo);
+                let question = Question {
+                    game: game.clone(),
+                    elo: level,
+                    opponent: level,
+                    temperature: 1.0,
+                    pace: None,
+                    slow: 1.0,
+                    taste: Arc::default(),
+                    before: None,
+                };
+                brain.set_seed(7);
+                let play = think(&mut brain, &question).unwrap().play;
+                let text = play.to_uci(game.mode()).to_string();
+                assert_eq!(text, engine(&moves, elo), "level {elo} after {moves:?}");
+                game.play(play).unwrap();
+                moves.push(text);
+            }
+        }
+    }
+}
