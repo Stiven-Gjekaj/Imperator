@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use imperator_core::Game;
+use imperator_library::openings;
 use imperator_match::TimeControl;
 use shakmaty::{ByColor, Color, Position, Role};
 
@@ -181,6 +182,25 @@ pub fn chess960(number: u32) -> Game {
         rooks.to_uppercase()
     );
     Game::from_fen(&fen).expect("each number is a legal position")
+}
+
+/// The most openings that a list shows.
+const FOUND: usize = 8;
+
+/// The openings that have each word of the search in the name or in the code.
+pub fn find_openings(text: &str) -> Vec<usize> {
+    let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+    let all = openings::all();
+    let mut found: Vec<usize> = (0..all.len())
+        .filter(|place| {
+            let name = format!("{} {}", all[*place].eco, all[*place].name).to_lowercase();
+            words.iter().all(|word| name.contains(word.as_str()))
+        })
+        .collect();
+    // The short names come first, because they are the main lines.
+    found.sort_by_key(|place| (all[*place].name.len(), *place));
+    found.truncate(FOUND);
+    found
 }
 
 #[cfg(test)]

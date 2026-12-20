@@ -13,9 +13,6 @@ use crate::table::Bot;
 use crate::ui;
 use crate::words::t;
 
-/// The most openings that the list shows.
-const FOUND: usize = 8;
-
 /// Tells what a level means.
 pub fn level_words(level: i32) -> &'static str {
     match level {
@@ -71,19 +68,9 @@ impl App {
         data.set_other_level_text(t(level_words(data.get_other_level())).into());
     }
 
-    /// Each word of the search is in the name or in the code of the opening.
     fn find_openings(&self, text: &str) {
-        let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        let found = setup::find_openings(text);
         let all = openings::all();
-        let mut found: Vec<usize> = (0..all.len())
-            .filter(|place| {
-                let name = format!("{} {}", all[*place].eco, all[*place].name).to_lowercase();
-                words.iter().all(|word| name.contains(word.as_str()))
-            })
-            .collect();
-        // The short names come first, because they are the main lines.
-        found.sort_by_key(|place| (all[*place].name.len(), *place));
-        found.truncate(FOUND);
         let rows = found.iter().map(|place| {
             let one = &all[*place];
             SharedString::from(format!("{}  {}", one.name, one.moves))
