@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: StivenGjekaj.Imperator
+PackageVersion: @VERSION@
+PackageLocale: en-US
+Publisher: Stiven Gjekaj
+PublisherUrl: https://github.com/Stiven-Gjekaj
+PublisherSupportUrl: https://github.com/Stiven-Gjekaj/Imperator/issues
+PackageName: Imperator
+PackageUrl: https://github.com/Stiven-Gjekaj/Imperator
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/Stiven-Gjekaj/Imperator/blob/v@VERSION@/LICENSE
+ShortDescription: Chess against opponents that play as people do, with a coach. All on your computer.
+Tags:
+  - chess
+  - game
+  - maia
+  - stockfish
+ReleaseNotesUrl: https://github.com/Stiven-Gjekaj/Imperator/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

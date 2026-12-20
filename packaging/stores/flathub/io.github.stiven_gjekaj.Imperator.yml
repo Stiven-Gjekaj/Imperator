@@ -1,0 +1,60 @@
+# The build has no network. `cargo-sources.json` has the address and the hash
+# of each crate. `scripts/stores.py` writes it. The archives of ONNX Runtime go to the place where the crate
+# `ort-sys` looks for them. Their addresses and hashes are in its file
+# `build/download/dist.tsv`.
+id: io.github.stiven_gjekaj.Imperator
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: imperator
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --socket=pulseaudio
+  # The models, a game with a friend, and Lichess.
+  - --share=network
+  # The key store has the Lichess token.
+  - --talk-name=org.freedesktop.secrets
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/imperator/cargo
+    ORT_CACHE_DIR: /run/build/imperator/ort
+modules:
+  - name: imperator
+    buildsystem: simple
+    build-commands:
+      - |
+        hash=$(sha256sum onnxruntime.tar.lzma2 | cut -d ' ' -f 1)
+        place="ort/dfbin/$FLATPAK_ARCH-unknown-linux-gnu/$hash"
+        mkdir -p "$place"
+        xz -dc --format=raw --lzma2=dict=64MiB onnxruntime.tar.lzma2 | tar -x -C "$place"
+      # The variable CARGO_NET_OFFLINE does not operate here. `ort-sys` reads
+      # it and then links nothing.
+      - cargo build --offline --release --locked -p imperator
+      - install -Dm755 target/release/imperator -t /app/bin
+      - install -Dm644 packaging/${FLATPAK_ID}.desktop -t /app/share/applications
+      - install -Dm644 packaging/${FLATPAK_ID}.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 assets/icon/imperator.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - install -Dm644 assets/icon/png/256.png /app/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+      - install -Dm644 LICENSE assets/LICENSES.md assets/CRATES.txt -t /app/share/licenses/${FLATPAK_ID}
+    sources:
+      - type: git
+        url: https://github.com/Stiven-Gjekaj/Imperator.git
+        tag: v@VERSION@
+        commit: "@COMMIT@"
+      - cargo-sources.json
+      - type: file
+        only-arches: [x86_64]
+        dest-filename: onnxruntime.tar.lzma2
+        url: https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/x86_64-unknown-linux-gnu.tar.lzma2
+        sha256: 02aac0d3b4927026292088986d7a377c657c88761b1c068be217a67b35447678
+      - type: file
+        only-arches: [aarch64]
+        dest-filename: onnxruntime.tar.lzma2
+        url: https://cdn.pyke.io/0/pyke:ort-rs/ms@1.31.0/aarch64-unknown-linux-gnu.tar.lzma2
+        sha256: 380c1b63eedf5671e7b39e4aa0f6c377ecc351c3a7b01ae708a707e73fb54709

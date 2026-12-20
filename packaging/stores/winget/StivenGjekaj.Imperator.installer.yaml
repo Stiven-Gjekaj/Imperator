@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: StivenGjekaj.Imperator
+PackageVersion: @VERSION@
+MinimumOSVersion: 10.0.18362.0
+InstallerType: inno
+Scope: user
+InstallerSwitches:
+  Custom: /CURRENTUSER
+UpgradeBehavior: install
+ReleaseDate: "@DATE@"
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Stiven-Gjekaj/Imperator/releases/download/v@VERSION@/Imperator-@VERSION@-windows-x86_64.exe
+    InstallerSha256: @WINDOWS@
+ManifestType: installer
+ManifestVersion: 1.9.0
