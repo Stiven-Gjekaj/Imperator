@@ -65,13 +65,13 @@ impl Rule {
             Rule::MissesMate => "{san} gives mate in {moves}.",
             Rule::Stalemate => "This is stalemate, and the game is a draw.",
             Rule::LeavesUndefended => {
-                "This leaves the {piece} on {square} with no defender. {san} takes it."
+                "This leaves the {piece} on {square} with no defender. {san} wins it."
             }
             Rule::RemovesDefender => {
-                "After this move, the {piece} on {square} has no defender. {san} takes it."
+                "After this move, the {piece} on {square} has no defender. {san} wins it."
             }
             Rule::MovesToUndefended => {
-                "The {piece} on {square} has no defender there. {san} takes it."
+                "The {piece} on {square} has no defender there. {san} wins it."
             }
             Rule::CheaperAttacker => "A {attacker} can take the {piece} on {square} with {san}.",
             Rule::AllowsFork => {
@@ -83,9 +83,7 @@ impl Rule {
             }
             Rule::LosesExchange => "This loses a rook for a minor piece.",
             Rule::LosesMaterial => "This loses {material}.",
-            Rule::MissesFreePiece => {
-                "The {piece} on {square} has no defender. {san} takes it for free."
-            }
+            Rule::MissesFreePiece => "The {piece} on {square} has no defender. {san} wins it.",
             Rule::MissesFork => {
                 "{san} is a fork. The {piece} on {square} attacks the {first} and the {second}."
             }
@@ -252,7 +250,10 @@ fn hanging(
         parameters.extend_from_slice(more);
         rule.explain(&parameters)
     };
-    if undefended(after, capture) && cost >= value(role) {
+    // A piece that takes a pawn and is lost is still lost. After a larger
+    // capture, the result is a trade.
+    let won = taken(before, error).map_or(0, |(role, _)| value(role).min(1));
+    if undefended(after, capture) && cost + won >= value(role) {
         let side = before.turn();
         let board = before.board();
         let rule = if error.to() == square {
@@ -471,7 +472,7 @@ mod tests {
         assert_eq!(found[0].rule, Rule::LeavesUndefended);
         assert_eq!(
             found[0].text,
-            "This leaves the knight on f6 with no defender. Bxf6+ takes it."
+            "This leaves the knight on f6 with no defender. Bxf6+ wins it."
         );
     }
 
@@ -623,7 +624,7 @@ mod tests {
         let found = of(fen, ("e1e2 e8e7", EVEN), ("f3e5 e8e7", GOOD));
         assert_eq!(
             found[0].text,
-            "The bishop on e5 has no defender. Nxe5 takes it for free."
+            "The bishop on e5 has no defender. Nxe5 wins it."
         );
         // A pawn defends the bishop now, so the trade wins nothing.
         let fen = "4k3/8/3p4/4b3/8/5N2/8/4K3 w - - 0 1";
