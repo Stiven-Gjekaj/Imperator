@@ -2,7 +2,7 @@
 
 use imperator_core::pgn::Record;
 use rusqlite::params;
-use shakmaty::{CastlingMode, Color};
+use shakmaty::Color;
 
 use crate::games::{
     Points, Source, add_positions, add_tag, from_color, update_words, write_result,
@@ -55,7 +55,7 @@ impl Library {
             let moves: Vec<String> = game
                 .moves()
                 .iter()
-                .map(|m| m.to_uci(CastlingMode::Standard).to_string())
+                .map(|m| m.to_uci(game.mode()).to_string())
                 .collect();
             let side = how.side(&record);
             let opening = openings::of(game);
@@ -150,6 +150,34 @@ mod tests {
             assert_eq!(again.clocks, record.clocks);
             assert_eq!(again.variations.len(), record.variations.len());
         }
+    }
+
+    #[test]
+    fn keeps_a_castling_of_chess960() {
+        use imperator_core::Game;
+
+        let fen = "1k2r3/8/8/8/8/8/8/R4KR1 w GAe - 0 1";
+        let mut game = Game::from_fen(fen).unwrap();
+        game.play_uci("f1g1").unwrap();
+        game.play_uci("e8e2").unwrap();
+        let last = game.fen();
+        let record = Record {
+            game: game.clone(),
+            ..Record::default()
+        };
+        let mut library = library();
+        let id = library.import([record], &Import::default()).unwrap()[0];
+        assert_eq!(library.record(id).unwrap().game.fen(), last);
+        // The search plays the moves again from the UCI text.
+        let query = crate::Query {
+            filter: crate::Filter {
+                position: Some(game.position().clone()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let page = library.search(&query).unwrap();
+        assert_eq!((page.total, page.games[0].ply), (1, Some(2)));
     }
 
     #[test]
