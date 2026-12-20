@@ -5,9 +5,15 @@
 #
 # The files of a release:
 #
-# - imperator-<version>-<target>.tar.gz or .zip: the three programs for each of
-#   four targets. `scripts/package.py` tells what is in it.
+# - Imperator-<version>-<system>-<processor>.dmg, .exe, or .AppImage: the
+#   application for each of four targets.
+# - imperator-engine-<version>-<target>.tar.gz or .zip: the three programs with
+#   no window. `scripts/package.py` tells what is in each file.
 # - SHA256SUMS.
+#
+# The files for macOS and Windows have no signature of a certificate, because a
+# certificate costs money. `CODESIGN_IDENTITY` in
+# `scripts/package.py` is the place for one.
 #
 # There is no file for macOS on Intel, because ONNX Runtime has no build for
 # it. Each action is pinned to the commit of a release.
@@ -48,9 +54,12 @@ jobs:
         with:
           toolchain: 1.100.0
           targets: ${{ matrix.target }}
+      - name: install the libraries and the tool for the AppImage
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfontconfig1-dev squashfs-tools
       - name: build
         run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: make the archive and try it
+      - name: make the files and try them
         shell: bash
         run: |
           python=$(command -v python3 || command -v python)
@@ -73,9 +82,9 @@ jobs:
       - name: hash
         working-directory: dist
         run: |
-          sha256sum imperator-* > SHA256SUMS
+          sha256sum [Ii]mperator-* > SHA256SUMS
           cat SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" = 4
+          test "$(wc -l < SHA256SUMS)" = 8
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: dist
@@ -101,7 +110,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           ls dist
-          test "$(ls dist/imperator-"${version}"-* | wc -l)" = 4
+          test "$(ls dist/Imperator-"${version}"-* | wc -l)" = 4
+          test "$(ls dist/imperator-engine-"${version}"-* | wc -l)" = 4
       # The notes are the part of CHANGELOG.md for this version.
       - name: write the notes
         run: |
@@ -113,7 +123,7 @@ jobs:
           test -s notes.md
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/imperator-*
+          subject-path: dist/[Ii]mperator-*
       # A draft, so that a person reads the files before anybody else can
       # download them.
       - name: open the draft release
