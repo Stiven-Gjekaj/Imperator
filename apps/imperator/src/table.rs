@@ -553,29 +553,38 @@ pub fn side_name(color: Color) -> &'static str {
 }
 
 /// The captured pieces of each side, and the difference of material for
-/// White. A promotion can make the numbers unusual, so a number never goes
+/// White. The pieces that the first position does not have are not captured.
+/// A promotion can make the numbers unusual, so a number never goes
 /// below zero.
-pub fn captured(position: &shakmaty::Chess) -> (ByColor<Vec<shakmaty::Role>>, i32) {
+pub fn captured(
+    start: &shakmaty::Chess,
+    position: &shakmaty::Chess,
+) -> (ByColor<Vec<shakmaty::Role>>, i32) {
     use shakmaty::Role;
-    let full = [
-        (Role::Pawn, 8, 1),
-        (Role::Knight, 2, 3),
-        (Role::Bishop, 2, 3),
-        (Role::Rook, 2, 5),
-        (Role::Queen, 1, 9),
+    let values = [
+        (Role::Pawn, 1),
+        (Role::Knight, 3),
+        (Role::Bishop, 3),
+        (Role::Rook, 5),
+        (Role::Queen, 9),
     ];
-    let board = position.board();
-    let count = |color: Color, role: Role| board.by_piece(role.of(color)).count();
+    let count = |position: &shakmaty::Chess, color: Color, role: Role| {
+        position.board().by_piece(role.of(color)).count()
+    };
     let lost = ByColor::new_with(|color| {
-        full.iter()
-            .flat_map(|(role, all, _)| {
-                std::iter::repeat_n(*role, usize::saturating_sub(*all, count(color, *role)))
+        values
+            .iter()
+            .flat_map(|(role, _)| {
+                let now = count(position, color, *role);
+                let lost = count(start, color, *role).saturating_sub(now);
+                std::iter::repeat_n(*role, lost)
             })
             .collect()
     });
     let value = |color| {
-        full.iter()
-            .map(|(role, _, value)| count(color, *role) as i32 * value)
+        values
+            .iter()
+            .map(|(role, value)| count(position, color, *role) as i32 * value)
             .sum::<i32>()
     };
     (lost, value(Color::White) - value(Color::Black))
@@ -845,10 +854,16 @@ mod tests {
     fn counts_the_captured_pieces() {
         let mut table = table(person(), person());
         play(&mut table, "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5");
-        let (lost, difference) = captured(table.play.game().position());
+        let (lost, difference) =
+            captured(&shakmaty::Chess::default(), table.play.game().position());
         assert_eq!(lost.white, [shakmaty::Role::Pawn]);
         assert_eq!(lost.black, [shakmaty::Role::Pawn]);
         assert_eq!(difference, 0);
+        // A game from an endgame starts with no captured piece.
+        let start = ENDGAMES[0].game();
+        let (lost, difference) = captured(start.position(), start.position());
+        assert!(lost.white.is_empty() && lost.black.is_empty());
+        assert_eq!(difference, 9);
     }
 
     #[test]

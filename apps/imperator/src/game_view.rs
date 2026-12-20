@@ -821,7 +821,10 @@ impl App {
 
     fn players(&self, table: &Table) {
         let now = self.now();
-        let (lost, ahead) = captured(&table.tree.here().position);
+        let (lost, ahead) = captured(
+            table.play.game().at(0).position(),
+            &table.tree.here().position,
+        );
         let over = table.over();
         let player = |side: Color| {
             let seat = table.seats.get(side);
