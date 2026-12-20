@@ -803,6 +803,35 @@ mod tests {
         assert!(mine.play.left(Color::Black, later) < mine.play.left(Color::Black, NOW));
     }
 
+    /// The moves, the clocks, and the result do not depend on who plays.
+    #[test]
+    fn the_same_game_gives_the_same_record_for_each_player() {
+        let moves = "f2f3 e7e5 g2g4 d8h4";
+        let remote = || Seat::Remote("Bo".to_string());
+        let record = |table: &Table| {
+            let record = table.record();
+            (record.game.moves().to_vec(), record.clocks, record.outcome)
+        };
+        let mut people = table(person(), person());
+        play(&mut people, moves);
+        assert!(people.over());
+        let expected = record(&people);
+        for (other, place) in [
+            (bot(1500), Place::Here),
+            (remote(), Place::Friend),
+            (remote(), Place::Lichess),
+        ] {
+            let mut here = table(person(), other);
+            here.place = place;
+            play(&mut here, moves);
+            assert_eq!(record(&here), expected);
+            // The other side of a connection gets the game, and not the acts.
+            let mut there = table(remote(), person());
+            there.sync(&here.play.save(NOW), true, NOW).unwrap();
+            assert_eq!(record(&there), expected);
+        }
+    }
+
     #[test]
     fn a_saved_game_continues_with_the_same_players() {
         let mut first = table(person(), bot(900));
