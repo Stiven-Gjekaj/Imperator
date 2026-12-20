@@ -158,12 +158,19 @@ impl Stockfish {
 impl Process {
     fn start(path: &Path, options: Options) -> Result<Process, StockfishError> {
         let failed = |error| StockfishError::Start(path.into(), error);
-        let mut child = Command::new(path)
+        let mut command = Command::new(path);
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(failed)?;
+            .stderr(Stdio::null());
+        // A program with a window must not open a console for Stockfish.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const NO_WINDOW: u32 = 0x0800_0000;
+            command.creation_flags(NO_WINDOW);
+        }
+        let mut child = command.spawn().map_err(failed)?;
         let input = child.stdin.take().expect("the input is a pipe");
         let reader = BufReader::new(child.stdout.take().expect("the output is a pipe"));
         let (sender, output) = channel();
