@@ -699,24 +699,77 @@ impl App {
 
     fn menu(&self, node: usize, action: &str) {
         match action {
-            "promote" => self.walk(|tree| tree.promote(node)),
+            "promote" => self.promote_line(node),
             "note" => self.edit_note(node),
             "export" => self.open_export(),
             "find" => self.find_here(),
-            "delete" => self.walk(|tree| tree.remove(node)),
-            "play" => {
-                let fen = match &*self.table.borrow() {
-                    Some(table) => table.tree.game(node).fen(),
-                    None => return,
-                };
-                let setup = self.window.global::<ui::SetupData>();
-                setup.set_fen(fen.into());
-                setup.set_start(1);
-                setup.set_more(true);
-                self.ask_to_leave();
-            }
+            "delete" => self.delete_line(node),
+            "play" => self.play_from(node),
             _ => {}
         }
+    }
+
+    /// True if a move belongs to a game that runs. Nobody changes it then.
+    fn fixed(&self, node: usize) -> bool {
+        let table = self.table.borrow();
+        table
+            .as_ref()
+            .is_none_or(|table| !table.over() && table.tree.is_main(node))
+    }
+
+    fn promote_line(&self, node: usize) {
+        let fixed = match &*self.table.borrow() {
+            // The last move of the game must stay the last one.
+            Some(table) => !table.over(),
+            None => return,
+        };
+        if fixed {
+            return self.toast(t("You can change this after the game."));
+        }
+        self.walk(|tree| tree.promote(node));
+        self.store_table();
+    }
+
+    fn delete_line(&self, node: usize) {
+        if node == ROOT {
+            return;
+        }
+        if self.fixed(node) {
+            return self.toast(t("You can change this after the game."));
+        }
+        let mut gone = None;
+        self.walk(|tree| gone = tree.remove(node));
+        let Some(place) = gone else { return };
+        self.store_table();
+        let turn = self.play.turn.get();
+        self.toast_undo(t("The moves are deleted."), move |app| {
+            // A different game has different moves.
+            if app.play.turn.get() == turn {
+                app.walk(|tree| tree.put_back(node, place));
+                app.store_table();
+            }
+        });
+    }
+
+    fn play_from(&self, node: usize) {
+        let fen = match &*self.table.borrow() {
+            Some(table) => table.tree.game(node).fen(),
+            None => return,
+        };
+        let setup = self.window.global::<ui::SetupData>();
+        setup.set_fen(fen.into());
+        setup.set_start(1);
+        setup.set_more(true);
+        self.ask_to_leave();
+    }
+
+    /// Does an action of the list of moves for the move on the board.
+    pub fn menu_here(&self, action: &str) {
+        let here = match &*self.table.borrow() {
+            Some(table) => table.tree.at(),
+            None => return,
+        };
+        self.menu(here, action);
     }
 
     /// Shows all of the game.

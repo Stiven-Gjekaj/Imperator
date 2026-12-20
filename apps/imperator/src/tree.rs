@@ -286,15 +286,29 @@ impl Tree {
         self.add(last, play)
     }
 
-    /// Removes a move and all after it.
-    pub fn remove(&mut self, node: usize) {
+    /// Removes a move and all after it. Returns the place that it had, for
+    /// [`Tree::put_back`].
+    pub fn remove(&mut self, node: usize) -> Option<usize> {
         if node == ROOT || node >= self.nodes.len() {
-            return;
+            return None;
         }
         let parent = self.nodes[node].parent;
-        self.nodes[parent].children.retain(|child| *child != node);
+        let children = &mut self.nodes[parent].children;
+        let place = children.iter().position(|child| *child == node)?;
+        children.remove(place);
         if self.line(self.at).contains(&node) {
             self.at = parent;
+        }
+        Some(place)
+    }
+
+    /// Takes back [`Tree::remove`].
+    pub fn put_back(&mut self, node: usize, place: usize) {
+        let parent = self.nodes[node].parent;
+        let children = &mut self.nodes[parent].children;
+        if !children.contains(&node) {
+            children.insert(place.min(children.len()), node);
+            self.at = node;
         }
     }
 
@@ -492,9 +506,12 @@ mod tests {
         tree.promote(side);
         assert_eq!(tree.main(), [1, side]);
         tree.go(side);
-        tree.remove(side);
+        assert_eq!(tree.remove(side), Some(0));
+        assert_eq!(tree.remove(side), None);
         assert_eq!(tree.at(), 1);
         assert_eq!(tree.main().len(), 3);
+        tree.put_back(side, 0);
+        assert_eq!((tree.at(), tree.main()), (side, vec![1, side]));
     }
 
     #[test]

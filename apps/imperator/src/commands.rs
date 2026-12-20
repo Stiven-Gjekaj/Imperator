@@ -63,6 +63,9 @@ pub static COMMANDS: &[Command] = commands![
     "copy_fen", "Copy the position as FEN", "ctrl+shift+c", Board, |app| app.copy_fen();
     "export", "Export the game or the position", "ctrl+e", Board, |app| app.open_export();
     "find_position", "Find this position in the library", "ctrl+f", Board, |app| app.find_here();
+    "main_line", "Make this variation the main line", "shift+up", Board, |app| app.menu_here("promote");
+    "delete_line", "Delete the moves from here", "delete", Board, |app| app.menu_here("delete");
+    "play_here", "Play from this position", "p", Board, |app| app.menu_here("play");
     "note", "Add a note to the move", "n", Board, |app| app.ask_note();
     "close", "Close the game", "ctrl+w", Board, |app| app.ask_to_leave();
     "open_pgn", "Open a PGN file", "ctrl+o", Everywhere, |app| app.pick_pgn();
