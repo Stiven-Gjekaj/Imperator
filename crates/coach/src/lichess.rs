@@ -109,6 +109,23 @@ impl<R: BufRead> Puzzles<R> {
         Ok(puzzles)
     }
 
+    /// The number of lines after the first one that the reader saw.
+    pub fn line(&self) -> usize {
+        self.number.saturating_sub(1)
+    }
+
+    /// Goes over some lines and does not look at them. The names of the
+    /// puzzles have no order, so the next lines are as good as a random
+    /// selection. Returns false if the file has fewer lines.
+    pub fn skip_lines(&mut self, count: usize) -> Result<bool, CoachError> {
+        for _ in 0..count {
+            if !self.read()? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// Reads the next line. Returns false at the end.
     fn read(&mut self) -> Result<bool, CoachError> {
         self.line.clear();
@@ -298,6 +315,16 @@ mod tests {
         assert!(puzzles.next().unwrap().is_ok());
         assert!(count.get() < 20_000, "{} bytes", count.get());
         assert!(puzzles.line.capacity() < 20_000);
+    }
+
+    #[test]
+    fn a_later_part_of_the_file_continues_there() {
+        let text = format!("{HEADER}{FIRST}{SECOND}");
+        let mut puzzles = Puzzles::new(text.as_bytes(), Filter::default()).unwrap();
+        assert!(puzzles.skip_lines(1).unwrap());
+        assert_eq!(puzzles.next().unwrap().unwrap().id, "0000D");
+        assert_eq!(puzzles.line(), 2);
+        assert!(!puzzles.skip_lines(1).unwrap());
     }
 
     #[test]
