@@ -15,6 +15,9 @@ const PLAUSIBLE: f32 = 0.01;
 /// than the last line, and this is the assumed difference.
 const OUTSIDE: f32 = 0.2;
 
+/// The first level of [`Tier::Engine`].
+pub(crate) const ENGINE: u16 = 2650;
+
 /// How a level uses Stockfish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
@@ -30,8 +33,8 @@ impl Tier {
     pub fn of(elo: u16, style: Style) -> Tier {
         match elo {
             _ if style.sf_weight <= 0.0 => Tier::Human,
-            ..=2600 => Tier::Shared,
-            _ => Tier::Engine,
+            ENGINE.. => Tier::Engine,
+            _ => Tier::Shared,
         }
     }
 }

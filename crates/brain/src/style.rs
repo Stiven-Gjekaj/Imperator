@@ -3,6 +3,8 @@
 use imperator_core::Elo;
 use serde::{Deserialize, Serialize};
 
+use crate::policy::ENGINE;
+
 /// The numbers that set the strength of a level.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Style {
@@ -77,7 +79,8 @@ impl Calibration {
     }
 
     /// The style of a rating. Between two levels, each number is in
-    /// proportion to the distance.
+    /// proportion to the distance. If the two levels have different tiers,
+    /// the rating gets the style of the level with its tier.
     pub fn style(&self, elo: Elo) -> Style {
         let elo = elo.get();
         let above = self.0.partition_point(|level| level.elo < elo);
@@ -85,6 +88,10 @@ impl Calibration {
         let low = self.0[above.saturating_sub(1)];
         if high.elo <= low.elo || elo >= high.elo {
             return high.style;
+        }
+        // The same weight has a different strength in each tier.
+        if low.elo < ENGINE && ENGINE <= high.elo {
+            return if elo < ENGINE { low.style } else { high.style };
         }
         let share = f32::from(elo - low.elo) / f32::from(high.elo - low.elo);
         let mix = |a: f32, b: f32| a + (b - a) * share;
@@ -123,6 +130,15 @@ mod tests {
         assert_eq!(temperature(1100), 2.0);
         assert_eq!(temperature(400), 1.0);
         assert_eq!(temperature(3000), 2.0);
+    }
+
+    #[test]
+    fn two_levels_with_different_tiers_do_not_mix() {
+        let levels = vec![level(2600, 1.0), level(2700, 2.0)];
+        let table = Calibration::new(levels).unwrap();
+        let temperature = |elo| table.style(Elo::nearest(elo)).temperature;
+        assert_eq!(temperature(i64::from(ENGINE) - 1), 1.0);
+        assert_eq!(temperature(ENGINE.into()), 2.0);
     }
 
     #[test]
