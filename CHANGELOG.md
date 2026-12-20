@@ -34,6 +34,10 @@ Each section lists the changes of one phase until the first release.
 - `imperator-cli calibrate` finds the style of each level with fastchess
   matches. `--verify` measures a table and does not change it.
 - The download script gets fastchess with `--fastchess`.
+- The table has a measured style for each level from 400 to 3000.
+- Stockfish uses one thread for a move, as in the matches.
+- The weight of Stockfish starts gradually. Before, the smallest weight added
+  approximately 400 Elo.
 
 ## Phase 4: Timing
 
