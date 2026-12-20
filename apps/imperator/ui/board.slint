@@ -66,6 +66,11 @@ export global BoardData {
     // says them when they change.
     in property <string> heard;
     in property <string> here;
+    // The person moves the pieces with the keyboard. This stays when a dialog
+    // takes the keys. It ends when the person goes to a different control.
+    in-out property <bool> typed;
+    // A new number asks the board to take the keys.
+    in-out property <int> take;
 
     // The place in `men` of the piece that the hand has, or -1.
     callback press(square: int) -> int;
@@ -116,7 +121,12 @@ export component Board inherits Rectangle {
     keys := FocusScope {
         enabled: root.active;
         focus-on-click: false;
-        focus-changed-event => { BoardData.focus(self.has-focus); }
+        property <int> take: BoardData.take;
+        changed take => { self.focus(); }
+        focus-changed-event(reason) => {
+            if self.has-focus || reason != FocusReason.programmatic { BoardData.typed = self.has-focus; }
+            BoardData.focus(self.has-focus);
+        }
         key-pressed(event) => {
             if (event.text == Key.LeftArrow) { BoardData.step(-1, 0); return accept; }
             if (event.text == Key.RightArrow) { BoardData.step(1, 0); return accept; }

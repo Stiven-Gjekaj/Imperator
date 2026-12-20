@@ -103,7 +103,12 @@ export component MainWindow inherits Window {
     property <bool> wide: root.width > 1040px * Theme.zoom;
     property <length> rail: GameData.focus-view && Shell.board && Shell.page == Page.play ? 0px : root.wide ? 168px * Theme.zoom : 56px * Theme.zoom;
 
-    public function focus-board() { scope.focus(); }
+    // A dialog takes the keys from the board. The board gets them back if the
+    // person moves the pieces with the keyboard.
+    public function focus-board() {
+        if BoardData.typed { BoardData.take += 1; }
+        scope.focus();
+    }
 
     scope := FocusScope {
         key-pressed(event) => {

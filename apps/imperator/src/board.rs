@@ -84,6 +84,8 @@ pub struct Board {
     drawing: Option<Square>,
     hint: Vec<Square>,
     cursor: Option<Square>,
+    /// The last square of the cursor. It returns there with the keyboard.
+    rest: Option<Square>,
     /// The hand of the person has the piece now.
     held: bool,
 }
@@ -107,6 +109,7 @@ impl Default for Board {
             drawing: None,
             hint: Vec::new(),
             cursor: None,
+            rest: None,
             held: false,
         };
         board.place(false);
@@ -483,7 +486,8 @@ impl Board {
     /// Moves the cursor of the keyboard, as the person sees the board.
     pub fn step(&mut self, right: i32, up: i32) {
         let Some(square) = self.cursor else {
-            self.cursor = Some(if self.flipped { Square::E7 } else { Square::E2 });
+            let first = if self.flipped { Square::E7 } else { Square::E2 };
+            self.cursor = Some(self.rest.unwrap_or(first));
             return;
         };
         let way = if self.flipped { -1 } else { 1 };
@@ -495,7 +499,7 @@ impl Board {
     }
 
     pub fn hide_cursor(&mut self) {
-        self.cursor = None;
+        self.rest = self.cursor.take().or(self.rest);
     }
 
     /// The Enter key on the cursor. It does the same as a click.
@@ -731,6 +735,11 @@ mod tests {
         board.step(0, 0);
         assert_eq!(board.cursor(), Some(Square::E7));
         board.step(1, 1);
+        assert_eq!(board.cursor(), Some(Square::D6));
+        board.hide_cursor();
+        board.hide_cursor();
+        assert_eq!(board.cursor(), None);
+        board.step(0, 0);
         assert_eq!(board.cursor(), Some(Square::D6));
     }
 
