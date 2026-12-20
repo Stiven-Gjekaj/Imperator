@@ -93,6 +93,8 @@ pub struct Kept {
     /// The start of the game, in seconds after 1970.
     #[serde(default)]
     pub date: i64,
+    #[serde(default)]
+    pub first: usize,
 }
 
 /// A game that a person looks at. Nobody plays it.
@@ -124,6 +126,9 @@ struct Mood {
 
 pub struct Table {
     pub play: Match,
+    /// The number of moves that were on the board before the game, for example
+    /// the moves of an opening.
+    pub first: usize,
     pub seats: ByColor<Seat>,
     pub tree: Tree,
     /// The number of hints that the person used.
@@ -151,6 +156,7 @@ impl Table {
     pub fn new(start: Game, seats: ByColor<Seat>, controls: ByColor<Option<TimeControl>>) -> Table {
         Table {
             tree: Tree::from_game(&start),
+            first: start.moves().len(),
             play: Match::new(start, controls),
             seats,
             hints: 0,
@@ -179,6 +185,7 @@ impl Table {
                 .and_then(|drill| ENDGAMES.iter().position(|one| one == drill)),
             id: self.id.get().copied(),
             date: self.date,
+            first: self.first,
         }
     }
 
@@ -273,6 +280,7 @@ impl Table {
         Ok(Table {
             tree: Tree::from_game(play.game()),
             play,
+            first: kept.first,
             seats: ByColor {
                 white: kept.white,
                 black: kept.black,
@@ -838,6 +846,21 @@ mod tests {
             there.sync(&here.play.save(NOW), true, NOW).unwrap();
             assert_eq!(record(&there), expected);
         }
+    }
+
+    #[test]
+    fn the_start_after_an_opening_stays_known() {
+        let mut opening = Game::default();
+        for text in ["e2e4", "c7c5"] {
+            opening.play_uci(text).unwrap();
+        }
+        let seats = ByColor::new_with(|_| person());
+        let mut table = Table::new(opening.clone(), seats, ByColor::default());
+        play(&mut table, "g1f3");
+        let again = Table::open(table.keep(NOW)).unwrap();
+        assert_eq!(again.play.game().moves().len(), 3);
+        let start = again.play.game().at(again.first);
+        assert_eq!(start.moves(), opening.moves());
     }
 
     #[test]

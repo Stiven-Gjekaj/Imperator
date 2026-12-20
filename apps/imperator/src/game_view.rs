@@ -601,7 +601,7 @@ impl App {
         let new = {
             let table = self.table.borrow();
             let Some(table) = &*table else { return };
-            let start = table.play.game().at(0);
+            let start = table.play.game().at(table.first);
             let mut seats = table.seats.clone();
             let mut controls = table.play.controls();
             // The sides change if the person asked for a random one.
