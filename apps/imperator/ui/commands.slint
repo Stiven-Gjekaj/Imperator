@@ -1,0 +1,79 @@
+// The list of all commands, with a search.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Field, RowArea, Caption } from "widgets.slint";
+
+export struct CommandRow { id: string, name: string, keys: string }
+
+export global CommandData {
+    in-out property <bool> open;
+    in property <[CommandRow]> rows;
+    in-out property <int> current;
+    callback search(text: string);
+    callback run(id: string);
+    callback close();
+}
+
+export component Commands inherits Rectangle {
+    background: Theme.shade;
+    property <length> line: 36px * Theme.zoom;
+    function step(by: int) {
+        if CommandData.rows.length == 0 { return; }
+        CommandData.current = clamp(CommandData.current + by, 0, CommandData.rows.length - 1);
+        if CommandData.current * root.line + list.content-y < 0 {
+            list.content-y = -CommandData.current * root.line;
+        } else if (CommandData.current + 1) * root.line + list.content-y > list.visible-height {
+            list.content-y = list.visible-height - (CommandData.current + 1) * root.line;
+        }
+    }
+    TouchArea { clicked => { CommandData.close(); } }
+    Rectangle {
+        y: min(80px, root.height * 0.1);
+        width: min(root.width - 32px, 520px * Theme.zoom);
+        height: min(root.height * 0.8, 440px * Theme.zoom);
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.panel;
+        TouchArea { }
+        keys := FocusScope {
+            capture-key-pressed(event) => {
+                if event.text == Key.Escape { CommandData.close(); return accept; }
+                if event.text == Key.UpArrow { root.step(-1); return accept; }
+                if event.text == Key.DownArrow { root.step(1); return accept; }
+                reject
+            }
+            VerticalLayout {
+                padding: 12px;
+                spacing: 8px;
+                search := Field {
+                    placeholder: @tr("Find a command");
+                    edited(text) => { CommandData.search(text); list.content-y = 0px; }
+                    accepted => { if CommandData.rows.length > 0 { CommandData.run(CommandData.rows[CommandData.current].id); } }
+                }
+                if CommandData.rows.length == 0: Caption { text: @tr("No command has this name."); }
+                list := ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: start;
+                        for row[index] in CommandData.rows: RowArea {
+                            height: root.line;
+                            label: row.name;
+                            selected: CommandData.current == index;
+                            clicked => { CommandData.run(row.id); }
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 8px;
+                                Text { horizontal-stretch: 1; text: row.name; color: Theme.text; font-size: Theme.body; vertical-alignment: center; overflow: elide; }
+                                Text { text: row.keys; color: Theme.quiet; font-size: Theme.small; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    init => { search.take-focus(); }
+}
