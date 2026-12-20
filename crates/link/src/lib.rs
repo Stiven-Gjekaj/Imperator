@@ -2,11 +2,13 @@
 
 mod invite;
 mod people;
+mod session;
 mod table;
 mod wire;
 
 pub use invite::{Invite, Purpose};
 pub use people::{Address, Friend, Friends, Identity, Key, NAME_LIMIT, Person};
+pub use session::{AWAY_LIMIT, AWAY_TIMES, Board, Closed, Command, Event, SavedLink};
 pub use table::Score;
 pub use wire::{CHAT_LIMIT, FirstColor, Party, Settings};
 
