@@ -16,7 +16,7 @@ const PLAUSIBLE: f32 = 0.01;
 const OUTSIDE: f32 = 0.2;
 
 /// The first level of [`Tier::Engine`].
-pub(crate) const ENGINE: u16 = 2650;
+pub(crate) const ENGINE: u16 = 2680;
 
 /// How a level uses Stockfish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
