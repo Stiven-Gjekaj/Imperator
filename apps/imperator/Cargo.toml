@@ -11,7 +11,14 @@ publish = false
 
 [dependencies]
 anyhow.workspace = true
+crossbeam-channel.workspace = true
+imperator-brain.workspace = true
 imperator-core.workspace = true
+imperator-match.workspace = true
+imperator-timing.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 shakmaty.workspace = true
 slint = { version = "1.19.1", default-features = false, features = [
     "accessibility",

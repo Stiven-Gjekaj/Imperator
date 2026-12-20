@@ -2,6 +2,7 @@
 
 mod board;
 mod board_view;
+mod mind;
 mod tree;
 
 /// The code that Slint generates from the `.slint` files.

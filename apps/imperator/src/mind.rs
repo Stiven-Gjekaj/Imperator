@@ -1,0 +1,260 @@
+//! The thread that has the models. It gives the moves of the bots.
+//!
+//! The window sends a question and continues. The answer arrives later
+//! through a function that the window gives.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{Receiver, Sender, unbounded};
+use imperator_brain::{Brain, Config, Player};
+use imperator_core::{Elo, Game};
+use imperator_timing::{Model, Situation, entropy, recaptures};
+use shakmaty::{Move, Position};
+
+/// The longest search of Stockfish for one move.
+const SEARCH: Duration = Duration::from_secs(2);
+
+/// The clock of the side that thinks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Time {
+    pub start: Duration,
+    pub increment: Duration,
+    pub left: Duration,
+}
+
+/// One question about a move.
+#[derive(Clone, Debug)]
+pub struct Question {
+    pub game: Game,
+    pub elo: Elo,
+    pub opponent: Elo,
+    pub temperature: f32,
+    /// `None` answers immediately.
+    pub pace: Option<Time>,
+    /// Multiplies the time of a human. 1 is the usual pace.
+    pub slow: f32,
+    /// The expected points at the last move of this side.
+    pub before: Option<f32>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Thought {
+    pub play: Move,
+    /// The time from the question to the move, as a human needs it.
+    pub wait: Duration,
+    /// The expected points of this side, from 0 to 1.
+    pub points: f32,
+    /// The part of the games with a draw.
+    pub draw: f32,
+}
+
+pub enum Answer {
+    /// The models are there.
+    Ready,
+    Thought(Thought),
+    /// The moves of a human, with the most probable one first.
+    Humans(Vec<(Move, f32)>),
+}
+
+type Reply = Box<dyn FnOnce(Result<Answer, String>) + Send>;
+
+enum Ask {
+    Load(PathBuf, Reply),
+    Prepare(Elo),
+    Move(u64, Box<Question>, Reply),
+    Humans(u64, Box<Question>, Reply),
+    /// A longer work that uses the models, for example a part of a review.
+    /// It runs when no bot has to move.
+    Work(Work),
+}
+
+/// A part of a longer work. The answer `true` asks for one more turn.
+pub type Work = Box<dyn FnMut(&mut Brain) -> bool + Send>;
+
+/// The address of the thread. A copy speaks with the same thread.
+#[derive(Clone)]
+pub struct Mind {
+    ask: Sender<Ask>,
+    /// The questions with a smaller number are not interesting now.
+    ticket: Arc<AtomicU64>,
+}
+
+impl Mind {
+    pub fn start() -> Mind {
+        let (ask, questions) = unbounded();
+        let ticket = Arc::new(AtomicU64::new(0));
+        let valid = ticket.clone();
+        thread::Builder::new()
+            .name("mind".to_string())
+            .spawn(move || run(&questions, &valid))
+            .expect("the system starts a thread");
+        Mind { ask, ticket }
+    }
+
+    fn send(&self, ask: Ask) {
+        // The thread stops only together with the program.
+        let _ = self.ask.send(ask);
+    }
+
+    /// Loads the models of a folder.
+    pub fn load(
+        &self,
+        models: PathBuf,
+        reply: impl FnOnce(Result<Answer, String>) + Send + 'static,
+    ) {
+        self.send(Ask::Load(models, Box::new(reply)));
+    }
+
+    /// Starts Stockfish before the game if a level needs it.
+    pub fn prepare(&self, elo: Elo) {
+        self.send(Ask::Prepare(elo));
+    }
+
+    /// Asks for a move. A question that came before is then cancelled.
+    pub fn think(
+        &self,
+        question: Question,
+        reply: impl FnOnce(Result<Answer, String>) + Send + 'static,
+    ) {
+        let ticket = self.ticket.fetch_add(1, Ordering::Relaxed) + 1;
+        self.send(Ask::Move(ticket, Box::new(question), Box::new(reply)));
+    }
+
+    /// Asks which moves humans play.
+    pub fn humans(
+        &self,
+        question: Question,
+        reply: impl FnOnce(Result<Answer, String>) + Send + 'static,
+    ) {
+        let ticket = self.ticket.load(Ordering::Relaxed);
+        self.send(Ask::Humans(ticket, Box::new(question), Box::new(reply)));
+    }
+
+    /// Runs a longer work between the moves.
+    pub fn work(&self, work: Work) {
+        self.send(Ask::Work(work));
+    }
+
+    /// Cancels the questions that have no answer yet. The answers that are
+    /// on their way do not arrive.
+    pub fn forget(&self) {
+        self.ticket.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+fn run(questions: &Receiver<Ask>, ticket: &AtomicU64) {
+    let mut brain: Option<Brain> = None;
+    let mut works: Vec<Work> = Vec::new();
+    loop {
+        // A bot move comes first. A long work continues only when no
+        // question waits.
+        let ask = if works.is_empty() {
+            match questions.recv() {
+                Ok(ask) => ask,
+                Err(_) => return,
+            }
+        } else if let Ok(ask) = questions.try_recv() {
+            ask
+        } else {
+            let mut work = works.remove(0);
+            if brain.as_mut().is_some_and(&mut work) {
+                works.push(work);
+            }
+            continue;
+        };
+        let current = |number| ticket.load(Ordering::Relaxed) == number;
+        match ask {
+            Ask::Load(models, reply) => {
+                let loaded = Brain::load(&models, Config::default());
+                reply(
+                    loaded
+                        .map(|new| {
+                            brain = Some(new);
+                            Answer::Ready
+                        })
+                        .map_err(|error| error.to_string()),
+                );
+            }
+            Ask::Prepare(elo) => {
+                // The first move tells about a problem.
+                let _ = brain.as_mut().map(|brain| brain.prepare(elo));
+            }
+            Ask::Move(number, question, reply) if current(number) => {
+                let answer = with(&mut brain, |brain| think(brain, &question));
+                if current(number) {
+                    reply(answer.map(Answer::Thought));
+                }
+            }
+            Ask::Humans(number, question, reply) if current(number) => {
+                let answer = with(&mut brain, |brain| {
+                    brain
+                        .predict(&question.game, player(&question))
+                        .map(|prediction| prediction.moves)
+                        .map_err(|error| error.to_string())
+                });
+                reply(answer.map(Answer::Humans));
+            }
+            Ask::Move(..) | Ask::Humans(..) => {}
+            Ask::Work(work) => works.push(work),
+        }
+    }
+}
+
+fn with<T>(
+    brain: &mut Option<Brain>,
+    ask: impl FnOnce(&mut Brain) -> Result<T, String>,
+) -> Result<T, String> {
+    ask(brain.as_mut().ok_or("the models are not there yet")?)
+}
+
+fn player(question: &Question) -> Player {
+    Player {
+        elo: question.elo,
+        opponent: question.opponent,
+        temperature: question.temperature,
+    }
+}
+
+fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
+    let begin = Instant::now();
+    let game = &question.game;
+    // Stockfish gets a small part of a short clock.
+    let search = question
+        .pace
+        .map_or(SEARCH, |time| SEARCH.min(time.left / 20));
+    let choice = brain
+        .choose(game, player(question), Some(search))
+        .map_err(|error| error.to_string())?;
+    let points = choice.prediction.value.expectation();
+    let moves = &choice.prediction.moves;
+    let wait = question.pace.map_or(Duration::ZERO, |time| {
+        Model::default()
+            .sample(
+                &Situation {
+                    elo: question.elo.get(),
+                    ply: game.moves().len(),
+                    legal_moves: moves.len(),
+                    entropy: entropy(moves.iter().map(|(_, chance)| *chance)),
+                    swing: points - question.before.unwrap_or(points),
+                    recapture: recaptures(game, choice.play),
+                    start: time.start,
+                    left: time.left,
+                    increment: time.increment,
+                },
+                &mut rand::rng(),
+            )
+            .mul_f32(question.slow)
+            .min(time.left / 8 + time.increment / 2)
+    });
+    debug_assert!(game.position().is_legal(choice.play));
+    Ok(Thought {
+        play: choice.play,
+        wait: wait.saturating_sub(begin.elapsed()),
+        points,
+        draw: choice.prediction.value.draw,
+    })
+}
