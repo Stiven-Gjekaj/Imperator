@@ -150,6 +150,22 @@ impl Mind {
         self.send(Ask::Humans(Box::new(question), Box::new(reply)));
     }
 
+    /// Asks for a move on a board that is not in this program. The question
+    /// cancels no other question, and it comes after the moves of the bots.
+    pub fn think_apart(
+        &self,
+        question: Question,
+        reply: impl FnOnce(Result<Thought, String>) + Send + 'static,
+    ) {
+        let mut reply = Some(reply);
+        self.work(Box::new(move |brain, _| {
+            if let Some(reply) = reply.take() {
+                reply(think(brain, &question));
+            }
+            false
+        }));
+    }
+
     /// Runs a longer work between the moves.
     pub fn work(&self, work: Work) {
         self.send(Ask::Work(work));
