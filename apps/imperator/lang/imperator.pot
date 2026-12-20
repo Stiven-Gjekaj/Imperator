@@ -3226,11 +3226,11 @@ msgid "Adapt the level to my results"
 msgstr ""
 
 #: apps/imperator/ui/setup.slint
-msgid "After each game, the level moves toward an even result."
+msgid "After each game without odds, the level moves toward an even result."
 msgstr ""
 
 #: apps/imperator/ui/setup.slint
-msgid "Beat this level to open the next one. Hints and takebacks are off."
+msgid "Beat this level without odds to open the next one. Hints and takebacks are off."
 msgstr ""
 
 #: apps/imperator/ui/setup.slint

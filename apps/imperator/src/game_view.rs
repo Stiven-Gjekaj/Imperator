@@ -568,7 +568,7 @@ impl App {
             .ending()
             .is_some_and(|ending| ending.reason == Reason::Abandoned);
         // A game of two moves tells nothing about a level.
-        if abandoned || table.play.game().moves().len() < 4 {
+        if abandoned || table.play.game().moves().len() < 4 || !table.is_even() {
             return;
         }
         let data = self.window.global::<ui::SetupData>();

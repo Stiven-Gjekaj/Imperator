@@ -226,12 +226,12 @@ export component SetupPage inherits Rectangle {
                     }
                     if SetupData.mode == 0: Toggle {
                         text: @tr("Adapt the level to my results");
-                        note: @tr("After each game, the level moves toward an even result.");
+                        note: @tr("After each game without odds, the level moves toward an even result.");
                         checked <=> SetupData.adaptive;
                     }
                     if SetupData.mode == 0: Toggle {
                         text: @tr("Ladder: level {}", SetupData.ladder-level);
-                        note: @tr("Beat this level to open the next one. Hints and takebacks are off.");
+                        note: @tr("Beat this level without odds to open the next one. Hints and takebacks are off.");
                         checked <=> SetupData.ladder;
                         toggled => { SetupData.level-changed(); }
                     }

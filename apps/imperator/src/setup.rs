@@ -261,6 +261,18 @@ mod tests {
     }
 
     #[test]
+    fn only_an_even_game_tells_about_a_level() {
+        let even = |plan| table(plan).unwrap().is_even();
+        for (odds, name) in Odds::ALL {
+            let expected = odds == Odds::Nothing;
+            assert_eq!(even(plan(odds, Color::White)), expected, "{name}");
+        }
+        let mut own = plan(Odds::Nothing, Color::White);
+        own.start = Game::from_fen("4k3/8/8/8/8/8/8/Q3K3 w - - 0 1").unwrap();
+        assert!(!even(own));
+    }
+
+    #[test]
     fn refuses_a_position_that_is_over() {
         let mut plan = plan(Odds::Nothing, Color::White);
         plan.start = Game::from_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1").unwrap();

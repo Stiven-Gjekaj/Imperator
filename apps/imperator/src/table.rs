@@ -312,6 +312,14 @@ impl Table {
         }
     }
 
+    /// True if the result tells something about a level: the two sides start
+    /// from the usual position and have the same clock.
+    pub fn is_even(&self) -> bool {
+        let controls = self.play.controls();
+        controls.white == controls.black
+            && self.play.game().positions()[0] == *Game::default().position()
+    }
+
     /// The side of the only person at this computer.
     pub fn person(&self) -> Option<Color> {
         if let Some(study) = &self.study {
