@@ -66,10 +66,16 @@ pub struct Config {
 }
 
 impl Default for Config {
+    /// Stockfish uses one thread, as in the matches that set the levels. More
+    /// threads reach a lower depth with the same number of nodes, and the
+    /// level is then not correct.
     fn default() -> Config {
         Config {
             stockfish: files::stockfish(),
-            options: Options::default(),
+            options: Options {
+                threads: 1,
+                ..Options::default()
+            },
             lines: 5,
             nodes: 50_000,
             calibration: Calibration::default(),
@@ -205,5 +211,15 @@ impl Brain {
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .expect("a position that is not final has a move")
             .0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_level_uses_the_threads_of_the_matches() {
+        assert_eq!(Config::default().options.threads, 1);
     }
 }
