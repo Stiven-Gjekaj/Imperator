@@ -1,6 +1,6 @@
 import { Theme, Scheme } from "theme.slint";
 import { Board, BoardData, Look } from "board.slint";
-import { Btn, Kind, Icon, Card, Caption, Words, Field, Segments } from "widgets.slint";
+import { Guard, Btn, Kind, Icon, Card, Caption, Words, Field, Segments } from "widgets.slint";
 import { GamePage, GameData, SideData, MoveList } from "game.slint";
 import { SetupPage, SetupData } from "setup.slint";
 import { MakerPage, MakerData } from "maker.slint";
@@ -114,7 +114,8 @@ export component MainWindow inherits Window {
                 : event.text == Key.Space ? "space" : event.text)) ? accept : reject
         }
 
-        if root.rail > 0px: Rectangle {
+        // The first start covers the window, and Tab must not go below it.
+        if root.rail > 0px && !WelcomeData.open: Rectangle {
             x: 0;
             width: root.rail;
             background: Theme.panel;
@@ -141,6 +142,7 @@ export component MainWindow inherits Window {
         content := Rectangle {
             x: root.rail;
             width: parent.width - root.rail;
+            visible: !WelcomeData.open;
             property <bool> setup: Shell.page == Page.play && !Shell.board;
             if self.setup && !MakerData.open && !EditorData.open: SetupPage { }
             if self.setup && MakerData.open: MakerPage { }
@@ -191,6 +193,7 @@ export component MainWindow inherits Window {
             background: Theme.text;
             accessible-role: text;
             accessible-label: Shell.toast;
+            accessible-live-region: polite;
             message := HorizontalLayout {
                 padding-left: 18px;
                 padding-right: 8px;
@@ -205,6 +208,7 @@ export component MainWindow inherits Window {
         if Shell.question != "": Rectangle {
             background: Theme.shade;
             TouchArea { }
+            Guard { focus-gained => { ask.focus(); } }
             ask := FocusScope {
                 capture-key-pressed(event) => {
                     if event.text == Key.Escape { Shell.answer(false); return accept; }
@@ -234,6 +238,7 @@ export component MainWindow inherits Window {
                     Btn { kind: Kind.primary; text: Shell.yes; clicked => { Shell.answer(true); } }
                 }
             }
+            Guard { focus-gained => { ask.focus(); } }
         }
     }
 }

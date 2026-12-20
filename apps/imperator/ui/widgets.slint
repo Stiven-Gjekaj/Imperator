@@ -18,6 +18,14 @@ component Ring inherits Rectangle {
     }
 }
 
+// The Tab key stays in a dialog. One of these is before the first control, and
+// one is after the last control. Each one gives the focus back to the dialog.
+export component Guard inherits FocusScope {
+    width: 0px;
+    height: 0px;
+    focus-on-click: false;
+}
+
 export component Icon inherits Image {
     in property <brush> tint: Theme.text;
     width: 20px * Theme.zoom;
@@ -86,6 +94,7 @@ export component Btn inherits Rectangle {
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
+        focus-gained => { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); }
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space {
                 root.clicked();
@@ -160,6 +169,7 @@ export component Segments inherits Rectangle {
     }
     keys := FocusScope {
         focus-on-click: false;
+        focus-gained => { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); }
         key-pressed(event) => {
             if event.text == Key.LeftArrow { root.pick(root.current - 1); return accept; }
             if event.text == Key.RightArrow { root.pick(root.current + 1); return accept; }
@@ -221,6 +231,7 @@ export component Toggle inherits Rectangle {
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
+        focus-gained => { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); }
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { root.flip(); return accept; }
             reject
@@ -277,6 +288,7 @@ export component SliderBar inherits Rectangle {
     }
     keys := FocusScope {
         focus-on-click: false;
+        focus-gained => { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); }
         key-pressed(event) => {
             if event.text == Key.LeftArrow || event.text == Key.DownArrow { root.set(root.value - root.step); return accept; }
             if event.text == Key.RightArrow || event.text == Key.UpArrow { root.set(root.value + root.step); return accept; }
@@ -328,6 +340,7 @@ export component Field inherits Rectangle {
         accessible-label: root.label;
         accessible-value: self.text;
         accessible-action-set-value(text) => { self.text = text; root.edited(text); }
+        changed has-focus => { if self.has-focus { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); } }
         accepted => { root.accepted(self.text); }
         edited => { root.edited(self.text); }
         Text {
@@ -396,6 +409,7 @@ export component RowArea inherits Rectangle {
     accessible-action-default => { touch.clicked(); }
     keys := FocusScope {
         focus-on-click: false;
+        focus-gained => { root.ensure-visible(Theme.motion ? ScrollBehavior.smooth : ScrollBehavior.instant); }
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space { touch.clicked(); return accept; }
             reject

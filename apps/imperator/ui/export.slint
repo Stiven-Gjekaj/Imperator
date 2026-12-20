@@ -1,7 +1,7 @@
 // The dialogs that write something: an export, and a report of a problem.
 
 import { Theme } from "theme.slint";
-import { Btn, Kind, Card, Caption, Words, Field, Segments, Toggle, SliderBar } from "widgets.slint";
+import { Guard, Btn, Kind, Card, Caption, Words, Field, Segments, Toggle, SliderBar } from "widgets.slint";
 
 export global ExportData {
     in-out property <bool> open;
@@ -54,6 +54,7 @@ component Cover inherits Rectangle {
     callback close();
     background: Theme.shade;
     TouchArea { }
+    Guard { focus-gained => { keys.focus(); } }
     keys := FocusScope {
         capture-key-pressed(event) => {
             if event.text == Key.Escape { root.close(); return accept; }
@@ -61,6 +62,7 @@ component Cover inherits Rectangle {
         }
         @children
     }
+    Guard { focus-gained => { keys.focus(); } }
     init => { keys.focus(); }
 }
 

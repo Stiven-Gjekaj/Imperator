@@ -2,7 +2,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Field, RowArea, Caption } from "widgets.slint";
+import { Guard, Field, RowArea, Caption } from "widgets.slint";
 
 export struct CommandRow { id: string, name: string, keys: string }
 
@@ -37,6 +37,7 @@ export component Commands inherits Rectangle {
         border-color: Theme.line;
         background: Theme.panel;
         TouchArea { }
+        Guard { focus-gained => { search.take-focus(); } }
         keys := FocusScope {
             capture-key-pressed(event) => {
                 if event.text == Key.Escape { CommandData.close(); return accept; }
@@ -74,6 +75,7 @@ export component Commands inherits Rectangle {
                 }
             }
         }
+        Guard { focus-gained => { search.take-focus(); } }
     }
     init => { search.take-focus(); }
 }
