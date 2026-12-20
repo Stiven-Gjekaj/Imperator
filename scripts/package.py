@@ -131,7 +131,7 @@ def installer(target: str, temporary: Path, name: str) -> Path:
     shutil.copytree(ROOT / "assets/templates", files / "assets/templates")
     licenses(files / "licenses")
     compiler = shutil.which("iscc") or r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-    run(compiler, "/Qp", f"/DVersion={version()}", f"/DFiles={files}", f"/DFile={name}",
+    run(compiler, "/Qp", f"/DVersion={version()}", f"/DFiles={files}", f"/DBaseName={name}",
         f"/DOut={ROOT / 'dist'}", f"/DIcon={ROOT / 'assets/icon/imperator.ico'}",
         ROOT / "packaging/imperator.iss")
     return ROOT / "dist" / f"{name}.exe"
