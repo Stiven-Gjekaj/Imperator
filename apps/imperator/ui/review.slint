@@ -1,0 +1,177 @@
+// The coach next to the board.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Icon, Card, Caption, Words, RowArea } from "widgets.slint";
+
+export struct Moment { ply: int, title: string, text: string, tone: int }
+export struct People { move: string, share: float, shown: string, played: bool }
+export struct Fact { name: string, white: string, black: string }
+
+export global ReviewData {
+    // 0: no review, 1: the review runs, 2: it is complete.
+    in property <int> state;
+    in property <float> progress;
+    in property <bool> ready;
+    // The evaluation from the view of White, in a box of 1000 by 100.
+    in property <string> graph;
+    in property <float> here;
+    in property <string> evaluation;
+    in property <[Moment]> moments;
+
+    in property <string> title;
+    in property <string> mark;
+    in property <int> tone;
+    in property <string> best;
+    in property <string> cost;
+    in property <[string]> words;
+    in property <[People]> people;
+    in property <string> people-title;
+    in property <bool> can-try;
+
+    in property <[Fact]> facts;
+    in property <string> rating;
+    in property <string> time;
+    in property <string> saved-puzzles;
+
+    callback start();
+    callback go(part: float);
+    callback go-ply(ply: int);
+    callback try-again();
+    callback show-best();
+    callback say();
+    callback share();
+}
+
+component Graph inherits Rectangle {
+    height: 92px * Theme.zoom;
+    border-radius: Theme.radius;
+    clip: true;
+    background: Theme.dark ? #120d15 : #594b57;
+    accessible-role: slider;
+    accessible-label: @tr("The evaluation of the game");
+    accessible-value: ReviewData.evaluation;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1000;
+        viewbox-height: 100;
+        commands: ReviewData.graph;
+        fill: Theme.dark ? #b8aab6 : #fffdfb;
+        stroke-width: 0px;
+    }
+    Rectangle { y: parent.height / 2; height: 1px; background: Theme.accent; opacity: 0.6; }
+    Rectangle { x: clamp(parent.width * ReviewData.here - 1px, 0px, parent.width - 2px); width: 2px; background: Theme.gold; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => { if event.kind == PointerEventKind.down { ReviewData.go(clamp(self.mouse-x / self.width, 0, 1)); } }
+        moved => { if self.pressed { ReviewData.go(clamp(self.mouse-x / self.width, 0, 1)); } }
+    }
+}
+
+component Tone inherits Text {
+    in property <int> tone;
+    color: tone == 1 ? Theme.good : tone == 2 ? Theme.warn : tone == 3 ? Theme.bad : Theme.text;
+}
+
+export component ReviewPanel inherits Rectangle {
+    vertical-stretch: 1;
+    min-height: 120px;
+    clip: true;
+    if ReviewData.state == 0: VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+        Words { horizontal-alignment: center; text: @tr("The coach compares each move with the moves of players at your level and with Stockfish."); }
+        HorizontalLayout { alignment: center; Btn { kind: Kind.primary; enabled: ReviewData.ready; icon: @image-url("icons/coach.svg"); text: @tr("Review this game"); clicked => { ReviewData.start(); } } }
+    }
+    if ReviewData.state > 0: ScrollView {
+        content-width: self.visible-width;
+        VerticalLayout {
+            alignment: start;
+            spacing: 12px;
+            padding-right: 10px;
+            Graph { }
+            if ReviewData.state == 1: VerticalLayout {
+                spacing: 4px;
+                Rectangle {
+                    height: 5px;
+                    border-radius: 2.5px;
+                    background: Theme.line;
+                    accessible-role: progress-indicator;
+                    accessible-label: @tr("The review");
+                    accessible-value: round(ReviewData.progress * 100) + "%";
+                    Rectangle { x: 0; width: parent.width * ReviewData.progress; border-radius: 2.5px; background: Theme.accent; }
+                }
+                Caption { text: @tr("You can look at the moves that are ready."); }
+            }
+            if ReviewData.moments.length > 0: Caption { text: @tr("The moments that decided the game"); }
+            for moment in ReviewData.moments: RowArea {
+                label: moment.title + ". " + moment.text;
+                min-height: lines.preferred-height;
+                border-width: 1px;
+                border-color: Theme.line;
+                clicked => { ReviewData.go-ply(moment.ply); }
+                lines := VerticalLayout {
+                    padding: 10px;
+                    spacing: 2px;
+                    Tone { text: moment.title; tone: moment.tone; font-size: Theme.body; font-weight: 700; }
+                    if moment.text != "": Words { text: moment.text; }
+                }
+            }
+            if ReviewData.title != "": Rectangle {
+                border-radius: Theme.radius;
+                background: Theme.back;
+                VerticalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Tone { horizontal-stretch: 1; text: ReviewData.title; tone: ReviewData.tone; font-size: Theme.large; font-weight: 700; wrap: word-wrap; }
+                        if ReviewData.state > 0: Btn { kind: Kind.quiet; icon: @image-url("icons/sound.svg"); hint: @tr("Read it aloud"); clicked => { ReviewData.say(); } }
+                    }
+                    if ReviewData.best != "": Words { text: ReviewData.best; }
+                    if ReviewData.cost != "": Caption { text: ReviewData.cost; }
+                    for text in ReviewData.words: Words { text: text; }
+                    if ReviewData.people.length > 0: Caption { text: ReviewData.people-title; }
+                    for one in ReviewData.people: HorizontalLayout {
+                        spacing: 8px;
+                        Text { width: 70px * Theme.zoom; text: one.move + (one.played ? " •" : ""); color: Theme.text; font-size: Theme.body; font-weight: one.played ? 700 : 400; }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            Rectangle {
+                                height: 8px;
+                                border-radius: 4px;
+                                background: Theme.line;
+                                Rectangle { x: 0; width: parent.width * clamp(one.share, 0, 1); border-radius: 4px; background: one.played ? Theme.accent : Theme.quiet; }
+                            }
+                        }
+                        Text { width: 44px * Theme.zoom; text: one.shown; color: Theme.quiet; font-size: Theme.small; horizontal-alignment: right; vertical-alignment: center; }
+                    }
+                    if ReviewData.can-try: HorizontalLayout {
+                        spacing: 8px;
+                        Btn { horizontal-stretch: 1; text: @tr("Show the best line"); clicked => { ReviewData.show-best(); } }
+                        Btn { horizontal-stretch: 1; kind: Kind.primary; text: @tr("Try it again"); clicked => { ReviewData.try-again(); } }
+                    }
+                }
+            }
+            if ReviewData.facts.length > 0: VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    Caption { horizontal-stretch: 1; text: @tr("Accuracy"); }
+                    Caption { width: 64px * Theme.zoom; text: @tr("White"); horizontal-alignment: right; }
+                    Caption { width: 64px * Theme.zoom; text: @tr("Black"); horizontal-alignment: right; }
+                }
+                for fact in ReviewData.facts: HorizontalLayout {
+                    Words { horizontal-stretch: 1; text: fact.name; }
+                    Words { width: 64px * Theme.zoom; text: fact.white; horizontal-alignment: right; }
+                    Words { width: 64px * Theme.zoom; text: fact.black; horizontal-alignment: right; }
+                }
+            }
+            if ReviewData.rating != "": Words { text: ReviewData.rating; }
+            if ReviewData.time != "": Words { text: ReviewData.time; }
+            if ReviewData.saved-puzzles != "": Caption { text: ReviewData.saved-puzzles; }
+            if ReviewData.state == 2: Btn { icon: @image-url("icons/export.svg"); text: @tr("Save the review as a page"); clicked => { ReviewData.share(); } }
+        }
+    }
+}
