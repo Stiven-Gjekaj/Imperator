@@ -59,6 +59,17 @@ pub struct Prefs {
     pub li_fastest: u32,
     pub li_slowest: u32,
 
+    // The player that uses the mouse on a different board.
+    /// The name of the board that it knows.
+    pub sc_board: String,
+    /// 0 is White, 1 is Black, and 2 is the two sides.
+    pub sc_side: i32,
+    pub sc_white: u16,
+    pub sc_black: u16,
+    pub sc_clock: i32,
+    pub sc_clicks: bool,
+    pub sc_speed: f32,
+
     // The board.
     pub board: String,
     pub pieces: String,
@@ -136,6 +147,13 @@ impl Default for Prefs {
             li_highest: 3000,
             li_fastest: 1,
             li_slowest: 30,
+            sc_board: String::new(),
+            sc_side: 0,
+            sc_white: 1500,
+            sc_black: 1500,
+            sc_clock: 3,
+            sc_clicks: false,
+            sc_speed: 1.0,
             board: "imperial".to_string(),
             pieces: String::new(),
             sounds: "wood".to_string(),
