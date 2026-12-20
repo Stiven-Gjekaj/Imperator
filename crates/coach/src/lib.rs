@@ -10,9 +10,11 @@ pub mod guess;
 pub mod lichess;
 pub mod opening;
 pub mod phase;
+pub mod plan;
 pub mod puzzle;
 pub mod rating;
 pub mod review;
+pub mod speech;
 #[cfg(test)]
 mod testing;
 pub mod time;
