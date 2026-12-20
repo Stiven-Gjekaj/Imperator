@@ -12,3 +12,5 @@ GPL-3.0-or-later.
 | `boards.json` | Selected for Imperator in `scripts/make_sets.py`. | GPL-3.0-or-later |
 | `fonts/DejaVuSans.ttf` | [DejaVu fonts](https://dejavu-fonts.github.io/), through the package `matplotlib` 3.10.6. The file has no change. | [fonts/DejaVuSans-LICENSE.txt](fonts/DejaVuSans-LICENSE.txt) |
 | `sounds/wood`, `sounds/glass` | Computed for Imperator in `scripts/make_sounds.py`. | GPL-3.0-or-later |
+| `portraits`, `opponents.json` | Drawn and written for Imperator in `scripts/make_portraits.py`. The persons are invented. | GPL-3.0-or-later |
+| `icon` | Made from `logo.svg` in `scripts/make_icon.py`. | GPL-3.0-or-later |
