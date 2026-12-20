@@ -14,6 +14,7 @@ mod import;
 pub mod openings;
 mod record;
 mod schema;
+mod search;
 #[cfg(test)]
 mod testing;
 
@@ -21,6 +22,7 @@ pub use cards::{Card, NewCard, STEPS};
 pub use documents::Document;
 pub use games::{NewGame, Points, Running, Source, Summary};
 pub use import::Import;
+pub use search::{Filter, Page, Query, Sort};
 
 use std::path::{Path, PathBuf};
 
