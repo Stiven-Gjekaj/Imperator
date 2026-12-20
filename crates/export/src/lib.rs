@@ -2,16 +2,19 @@
 //!
 //! - [`Theme`] has the colors, the pieces, and the sounds. It is one file that
 //!   a person can share.
+//! - [`Picture`] writes a position as SVG or PNG.
 //!
 //! Data from a file is never a path, and each part has a size limit.
 
 mod drawing;
 mod error;
+mod picture;
 mod theme;
 mod wave;
 
 pub use drawing::svg_to_png;
 pub use error::ExportError;
+pub use picture::Picture;
 pub use theme::{Board, Color, Colors, PieceSet, Sound, SoundSet, Theme};
 
 /// Text from a file for one line: no control signs, no signs that turn the
