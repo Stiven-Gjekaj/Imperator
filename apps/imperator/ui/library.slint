@@ -116,9 +116,9 @@ component Games inherits VerticalLayout {
     }
     Segments {
         label: @tr("Source");
-        options: root.narrow ? [@tr("All"), @tr("Bots"), @tr("Friends"), "Lichess", @tr("Files")] : [@tr("All"), @tr("Bots"), @tr("One computer"), @tr("Friends"), "Lichess", @tr("Files")];
-        current: root.narrow && LibraryData.source > 1 ? LibraryData.source - 1 : LibraryData.source;
-        selected(index) => { LibraryData.source = root.narrow && index > 1 ? index + 1 : index; LibraryData.changed-by-person(); }
+        options: [@tr("All"), @tr("Bots"), @tr("One computer"), @tr("Friends"), "Lichess", @tr("Files")];
+        current <=> LibraryData.source;
+        selected => { LibraryData.changed-by-person(); }
     }
     HorizontalLayout {
         spacing: 8px;
@@ -206,8 +206,8 @@ export component LibraryPage inherits Rectangle {
             Btn { icon: @image-url("icons/copy.svg"); hint: @tr("Add a PGN from the clipboard"); clicked => { LibraryData.import-clipboard(); } }
             Btn { icon: @image-url("icons/lichess.svg"); hint: @tr("Add the games of a Lichess user"); clicked => { LibraryData.import-lichess(); } }
             Btn { icon: @image-url("icons/export.svg"); hint: @tr("Save the games of this list as PGN"); enabled: LibraryData.total > 0; clicked => { LibraryData.export-all(); } }
-            Btn { text: @tr("Backup"); clicked => { LibraryData.backup(); } }
-            Btn { text: @tr("Restore"); clicked => { LibraryData.restore(); } }
+            Btn { icon: @image-url("icons/save.svg"); text: root.narrow ? "" : @tr("Backup"); hint: @tr("Save a backup of the library"); clicked => { LibraryData.backup(); } }
+            Btn { icon: @image-url("icons/undo.svg"); text: root.narrow ? "" : @tr("Restore"); hint: @tr("Read a backup of the library"); clicked => { LibraryData.restore(); } }
         }
         Segments { label: @tr("View"); options: [@tr("Games"), @tr("Statistics")]; current <=> LibraryData.tab; }
         if LibraryData.tab == 0: Games { vertical-stretch: 1; narrow: root.narrow; }
