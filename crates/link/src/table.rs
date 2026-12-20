@@ -131,7 +131,7 @@ impl Table {
                     .and_then(|m| m.to_move(self.game.game().position()).ok())
                     .ok_or_else(|| format!("the move {} is not legal", safe(text)))?;
                 let time = if self.clock_runs() {
-                    self.time.saturating_add(Duration::from_millis(*spent))
+                    self.time.saturating_add(span(*spent))
                 } else {
                     self.time
                 };
@@ -169,7 +169,7 @@ impl Table {
                         *guest = guest.saturating_add(1);
                     }
                 }
-                Ok(vec![Step::Back(Duration::from_millis(*elapsed))])
+                Ok(vec![Step::Back(span(*elapsed))])
             }
             Entry::Late { .. } | Entry::Hidden => Ok(vec![Step::Nothing]),
         }
@@ -227,6 +227,13 @@ impl Table {
         self.score.guest = self.score.guest.saturating_add(guest);
         self.score.games = self.score.games.saturating_add(1);
     }
+}
+
+/// The other program can send each number. A very large one must not stop this
+/// program when it adds the times.
+fn span(millis: u64) -> Duration {
+    const YEAR: u64 = 365 * 24 * 60 * 60 * 1000;
+    Duration::from_millis(millis.min(YEAR))
 }
 
 fn new_game(settings: &Settings) -> Result<Match, &'static str> {
@@ -288,6 +295,29 @@ mod tests {
         table.apply(&Entry::Flag).unwrap();
         assert_eq!(table.game.ending().unwrap().reason, Reason::Time);
         assert_eq!((table.score.host, table.score.guest), (2, 0));
+    }
+
+    #[test]
+    fn a_very_large_time_does_not_stop_the_program() {
+        let mut table = table(None);
+        for _ in 0..2_000 {
+            play(
+                &mut table,
+                "g1f3 g8f6 f3g1 f6g8 b1c3 b8c6 c3b1 c6b8",
+                u64::MAX,
+            );
+            if table.game.ending().is_some() {
+                for by in [Party::Guest, Party::Host] {
+                    table.apply(&act(by, Act::NextGame, 0)).unwrap();
+                }
+            }
+        }
+        let back = Entry::Back {
+            missing: Missing::Both,
+            elapsed: u64::MAX,
+        };
+        let steps = table.apply(&back).unwrap();
+        assert!(matches!(steps[..], [Step::Back(time)] if time < Duration::from_secs(1 << 40)));
     }
 
     #[test]
