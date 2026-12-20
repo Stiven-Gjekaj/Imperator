@@ -166,6 +166,10 @@ position, the program waits and tells you.
 
 ## Measure the levels
 
+In matches against Stockfish, each level is within 75 Elo of its number.
+[PROGRESS.md](PROGRESS.md#phase-3-calibration) has the table. The scale is the
+`UCI_Elo` of Stockfish. Nobody measured the levels against humans.
+
 `crates/brain/calibration.json` has the style of each level. To measure the
 levels again, download fastchess and start the matches. This takes some hours.
 
