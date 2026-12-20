@@ -1,15 +1,19 @@
-//! Reads games from the PGN format.
+//! Reads and writes games in the PGN format.
 //!
 //! A [`Record`] has the game and all the data that a file can have about it.
-//! [`Records`] reads the games of a file.
+//! [`Records`] reads the games of a file, and the `Display` of a [`Record`]
+//! writes one. The text that a record writes gives the same record again. A
+//! clock has the precision of one millisecond there.
 
+use std::fmt;
 use std::io::{self, Read};
 use std::ops::ControlFlow;
 use std::time::Duration;
 
 use pgn_reader::{Nag, RawComment, RawTag, Reader, SanPlus, Skip, Visitor};
+use shakmaty::fen::Fen;
 use shakmaty::san::San;
-use shakmaty::{KnownOutcome, Outcome, Square};
+use shakmaty::{Color, EnPassantMode, KnownOutcome, Outcome, Position, Square};
 
 use crate::Game;
 
@@ -19,6 +23,8 @@ const DEPTH: usize = 64;
 const COMMENT: usize = 1 << 20;
 /// The longest line with a tag in bytes.
 const TAG: usize = 1 << 15;
+/// The length of a line of moves.
+const LINE: usize = 80;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PgnError {
@@ -40,7 +46,8 @@ pub struct Record {
     /// The note of each move. It can have fewer notes than moves.
     pub notes: Vec<Note>,
     pub variations: Vec<Variation>,
-    /// The result after the last move, or `None` for `*`. The tag `Result` is separate.
+    /// The result after the last move, or `None` for `*`. The tag `Result` is separate. Use
+    /// [`Record::set_outcome`] to change the two.
     pub outcome: Option<KnownOutcome>,
 }
 
@@ -61,7 +68,8 @@ pub struct Variation {
 /// What a file says about one move.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Note {
-    /// The text with no commands.
+    /// The text with no commands. A `}` is not possible in a PGN file, so
+    /// the writer makes a `)` of it.
     pub comment: String,
     pub eval: Option<Eval>,
     pub arrows: Vec<Arrow>,
@@ -121,6 +129,11 @@ impl Brush {
         ('B', Brush::Blue),
     ];
 
+    fn letter(self) -> char {
+        let pair = Brush::ALL.iter().find(|(_, brush)| *brush == self);
+        pair.map_or('G', |(letter, _)| *letter)
+    }
+
     fn from_letter(letter: char) -> Option<Brush> {
         let pair = Brush::ALL.iter().find(|(other, _)| *other == letter);
         pair.map(|(_, brush)| *brush)
@@ -131,6 +144,20 @@ impl Record {
     pub fn tag(&self, name: &str) -> Option<&str> {
         let tag = self.tags.iter().find(|(other, _)| other == name);
         tag.map(|(_, value)| value.as_str())
+    }
+
+    /// Changes a tag, or adds it after the other tags.
+    pub fn set_tag(&mut self, name: &str, value: impl Into<String>) {
+        match self.tags.iter_mut().find(|(other, _)| other == name) {
+            Some((_, old)) => *old = value.into(),
+            None => self.tags.push((name.to_string(), value.into())),
+        }
+    }
+
+    /// Changes the result and the tag `Result`.
+    pub fn set_outcome(&mut self, outcome: Option<KnownOutcome>) {
+        self.outcome = outcome;
+        self.set_tag("Result", token(outcome));
     }
 
     /// The first clock and the increment, from a tag such as `300+3`.
@@ -622,10 +649,213 @@ fn read_brush(text: &str) -> Option<(Brush, &str)> {
     Some((brush, &text[1..]))
 }
 
+// ------------------------------------------------------------------ the writer
+
+/// The text of many games, with an empty line between two games.
+pub fn write<'a>(records: impl IntoIterator<Item = &'a Record>) -> String {
+    let texts: Vec<String> = records.into_iter().map(Record::to_string).collect();
+    texts.join("\n")
+}
+
+impl fmt::Display for Record {
+    /// Writes the game as PGN. A game from another position also gets the
+    /// tags `SetUp` and `FEN`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let start = &self.game.positions()[0];
+        let fen = Fen::from_position(start, EnPassantMode::Legal).to_string();
+        let other = fen != Game::default().fen();
+        let mut fen_written = false;
+        let named = |(name, _): &&(String, String)| !tag_name(name).is_empty();
+        let mut tags = self.tags.iter().filter(named).peekable();
+        let empty = tags.peek().is_none();
+        for (name, value) in tags {
+            // The text of the author stays if it tells the same position.
+            let same = || Game::from_fen(value).is_ok_and(|game| game.fen() == fen);
+            if name == "FEN" {
+                fen_written = true;
+                if !same() {
+                    write_tag(f, name, &fen)?;
+                    continue;
+                }
+            }
+            write_tag(f, name, value)?;
+        }
+        if other && !fen_written {
+            if self.tag("SetUp").is_none() {
+                write_tag(f, "SetUp", "1")?;
+            }
+            write_tag(f, "FEN", &fen)?;
+        }
+        if !empty || other {
+            writeln!(f)?;
+        }
+        let mut words = Words::default();
+        words.line(
+            &self.game,
+            &self.clocks,
+            &self.start,
+            &self.notes,
+            &self.variations,
+        );
+        words.add(token(self.outcome));
+        writeln!(f, "{}", words.text)
+    }
+}
+
+fn token(outcome: Option<KnownOutcome>) -> &'static str {
+    match outcome {
+        Some(KnownOutcome::Decisive {
+            winner: Color::White,
+        }) => "1-0",
+        Some(KnownOutcome::Decisive {
+            winner: Color::Black,
+        }) => "0-1",
+        Some(KnownOutcome::Draw) => "1/2-1/2",
+        None => "*",
+    }
+}
+
 /// The name of a tag. It has letters, digits, and `_` only.
 fn tag_name(text: &str) -> String {
     let good = |c: &char| c.is_ascii_alphanumeric() || *c == '_';
     text.chars().filter(good).collect()
+}
+
+fn write_tag(f: &mut fmt::Formatter<'_>, name: &str, value: &str) -> fmt::Result {
+    write!(f, "[{} \"", tag_name(name))?;
+    for c in value.chars() {
+        match c {
+            '"' | '\\' => write!(f, "\\{c}")?,
+            '\n' | '\r' => write!(f, " ")?,
+            _ => write!(f, "{c}")?,
+        }
+    }
+    writeln!(f, "\"]")
+}
+
+/// The words of the moves, in lines that are not too long.
+#[derive(Default)]
+struct Words {
+    text: String,
+    /// The length of the last line.
+    width: usize,
+    /// The next word goes directly after the last one.
+    attach: bool,
+}
+
+impl Words {
+    fn add(&mut self, word: &str) {
+        let first = word.split('\n').next().unwrap_or_default();
+        let length = first.chars().count();
+        if self.text.is_empty() || std::mem::take(&mut self.attach) {
+            // No space is necessary.
+        } else if self.width + 1 + length > LINE {
+            self.text.push('\n');
+            self.width = 0;
+        } else {
+            self.text.push(' ');
+            self.width += 1;
+        }
+        self.text.push_str(word);
+        self.width = match word.rsplit_once('\n') {
+            Some((_, last)) => last.chars().count(),
+            None => self.width + length,
+        };
+    }
+
+    fn line(
+        &mut self,
+        game: &Game,
+        clocks: &[Option<Duration>],
+        start: &Note,
+        notes: &[Note],
+        variations: &[Variation],
+    ) {
+        self.note(start, None);
+        let empty = Note::default();
+        let mut number = true;
+        for (index, m) in game.moves().iter().enumerate() {
+            let position = &game.positions()[index];
+            match position.turn() {
+                Color::White => self.add(&format!("{}.", position.fullmoves())),
+                Color::Black if number => self.add(&format!("{}...", position.fullmoves())),
+                Color::Black => {}
+            }
+            let san = SanPlus::from_move(position.clone(), *m);
+            self.add(&san.to_string());
+            let note = notes.get(index).unwrap_or(&empty);
+            number = self.note(note, clocks.get(index).copied().flatten());
+            for other in variations.iter().filter(|other| other.at == index) {
+                if other.game.moves().is_empty() {
+                    continue;
+                }
+                self.add("(");
+                self.attach = true;
+                let Variation { game, clocks, .. } = other;
+                self.line(game, clocks, &other.start, &other.notes, &other.variations);
+                self.attach = true;
+                self.add(")");
+                number = true;
+            }
+        }
+    }
+
+    /// Writes a note. The answer is true if it has a comment, because the
+    /// next move of Black then needs its number.
+    fn note(&mut self, note: &Note, clock: Option<Duration>) -> bool {
+        for nag in &note.nags {
+            self.add(&format!("${nag}"));
+        }
+        let mut parts = Vec::new();
+        if !note.circles.is_empty() {
+            let circle = |one: &Circle| format!("{}{}", one.brush.letter(), one.square);
+            let all: Vec<String> = note.circles.iter().map(circle).collect();
+            parts.push(format!("[%csl {}]", all.join(",")));
+        }
+        if !note.arrows.is_empty() {
+            let arrow = |one: &Arrow| format!("{}{}{}", one.brush.letter(), one.from, one.to);
+            let all: Vec<String> = note.arrows.iter().map(arrow).collect();
+            parts.push(format!("[%cal {}]", all.join(",")));
+        }
+        if let Some(eval) = note.eval {
+            parts.push(write_eval(eval));
+        }
+        if let Some(clock) = clock {
+            parts.push(write_clock(clock));
+        }
+        let text = note.comment.trim().replace('}', ")");
+        if !text.is_empty() {
+            parts.push(text);
+        }
+        if parts.is_empty() {
+            return false;
+        }
+        self.add(&format!("{{ {} }}", parts.join(" ")));
+        true
+    }
+}
+
+fn write_eval(eval: Eval) -> String {
+    let score = match eval.score {
+        Score::Mate(moves) => format!("#{moves}"),
+        Score::Centipawns(cents) => {
+            let sign = if cents < 0 { "-" } else { "" };
+            let cents = cents.unsigned_abs();
+            format!("{sign}{}.{:02}", cents / 100, cents % 100)
+        }
+    };
+    match eval.depth {
+        Some(depth) => format!("[%eval {score},{depth}]"),
+        None => format!("[%eval {score}]"),
+    }
+}
+
+fn write_clock(time: Duration) -> String {
+    let seconds = time.as_secs();
+    let (hours, minutes) = (seconds / 3600, seconds / 60 % 60);
+    let millis = format!(".{:03}", time.subsec_millis());
+    let millis = millis.trim_end_matches('0').trim_end_matches('.');
+    format!("[%clk {hours}:{minutes:02}:{:02}{millis}]", seconds % 60)
 }
 
 #[cfg(test)]
@@ -670,6 +900,11 @@ mod tests {
         games.remove(0).unwrap()
     }
 
+    /// The text of the types shows each field, so it compares all the data.
+    fn same(first: &Record, second: &Record) {
+        assert_eq!(format!("{first:?}"), format!("{second:?}"));
+    }
+
     const FULL: &str = r#"[Event "A \"big\" game \\ {1}"]
 [White "Ana"]
 [Result "1-0"]
@@ -698,7 +933,70 @@ mod tests {
         assert_eq!((first.at, first.game.moves().len()), (0, 3));
         assert_eq!(first.notes[1].nags, [6]);
         assert_eq!(first.variations[0].at, 1);
-        assert_eq!(record.outcome.unwrap().to_string(), "1-0");
+        assert_eq!(token(record.outcome), "1-0");
+    }
+
+    #[test]
+    fn a_record_is_the_same_after_a_round_trip() {
+        let record = one(FULL);
+        let text = record.to_string();
+        let again = one(&text);
+        same(&record, &again);
+        assert_eq!(again.to_string(), text);
+    }
+
+    #[test]
+    fn special_values_are_the_same_after_a_round_trip() {
+        let game = Game::from_fen("8/5P1k/8/8/8/8/5K2/8 b - - 3 40").unwrap();
+        let mut record = Record {
+            game,
+            ..Record::default()
+        };
+        record.game.play_uci("h7g7").unwrap();
+        record.set_tag("SetUp", "1");
+        record.set_tag("FEN", "8/5P1k/8/8/8/8/5K2/8 b - - 3 40");
+        record.set_tag("White", "\\\\\"\\");
+        record.set_outcome(Some(KnownOutcome::Draw));
+        record.clocks = vec![Some(Duration::from_millis(36_000_007))];
+        let comment = "a line\n\n[White \"B\"]\n% ; ( ) { $1 1-0 \u{2658}".to_string();
+        record.notes = vec![Note {
+            comment,
+            nags: vec![0, 255],
+            ..Note::default()
+        }];
+        same(&record, &one(&record.to_string()));
+    }
+
+    #[test]
+    fn writes_the_start_position_when_the_tags_do_not_have_it() {
+        let game = Game::from_fen("8/5P1k/8/8/8/8/5K2/8 w - - 0 1").unwrap();
+        let mut record = Record {
+            game: game.clone(),
+            ..Record::default()
+        };
+        assert_eq!(one(&record.to_string()).game.fen(), game.fen());
+        record.set_tag("FEN", "not a position");
+        assert_eq!(one(&record.to_string()).game.fen(), game.fen());
+    }
+
+    #[test]
+    fn the_lines_of_the_moves_are_short() {
+        let mut record = Record::default();
+        for m in ["g1f3", "g8f6", "f3g1", "f6g8"].repeat(30) {
+            record.game.play_uci(m).unwrap();
+        }
+        let text = record.to_string();
+        assert!(text.lines().count() > 5);
+        assert!(text.lines().all(|line| line.len() <= LINE), "{text}");
+    }
+
+    #[test]
+    fn writes_many_games() {
+        let record = one(FULL);
+        let text = write([&record, &Record::default(), &record]);
+        let games = read(&text);
+        assert_eq!(games.len(), 3);
+        same(&record, games[2].as_ref().unwrap());
     }
 
     #[test]
@@ -771,5 +1069,53 @@ mod tests {
         }
         let games: Vec<_> = Records::new(Broken).take(5).collect();
         assert!(matches!(games[..], [Err(PgnError::Read(_))]));
+    }
+
+    #[test]
+    fn random_data_causes_no_panic() {
+        let parts = [
+            "[",
+            "]",
+            "\"",
+            "\\",
+            "{",
+            "}",
+            "(",
+            ")",
+            "[%clk ",
+            "[%cal ",
+            "[Event \"",
+            "\n",
+            "\n\n",
+            "e4",
+            "e5",
+            "Nf3",
+            "1.",
+            "$",
+            "9",
+            "--",
+            "1-0",
+            "*",
+            ";",
+            "%",
+            " ",
+            "\u{e9}",
+            "#-",
+            ":",
+        ];
+        let mut state = 1u64;
+        for _ in 0..20_000 {
+            let mut text = String::new();
+            for _ in 0..20 {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1);
+                text.push_str(parts[(state >> 33) as usize % parts.len()]);
+            }
+            for record in read(&text).into_iter().flatten() {
+                let written = record.to_string();
+                assert_eq!(one(&written).to_string(), written, "{text:?}");
+            }
+        }
     }
 }
