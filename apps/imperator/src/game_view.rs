@@ -15,10 +15,11 @@ use crate::app::{App, copy, later, with};
 use crate::board::ends;
 use crate::board_view::{kind, update};
 use crate::mind::{Answer, Question, Thought};
-use crate::table::{Kept, Seat, Table, adapted, captured, clock_text, result_text};
+use crate::table::{Kept, Place, Seat, Table, adapted, captured, clock_text, result_text};
 use crate::tree::{Cell, ROOT, Row, Tree};
 use crate::words::{t, tf};
 use crate::{log, ui};
+use imperator_link::Command;
 
 /// The game that runs, so that a crash loses nothing.
 const RUNNING: &str = "running.json";
@@ -56,8 +57,14 @@ impl App {
 
     /// Puts a new game on the board.
     pub fn sit(&self, mut table: Table) {
+        if table.place == Place::Here && self.mirror_runs() {
+            return self.toast(t(
+                "A game with a friend or on Lichess is on the board. Complete it first.",
+            ));
+        }
         // The game of before goes to the library first.
         self.store_table();
+        self.status("");
         self.close_review();
         self.give_tastes(&mut table);
         let bottom = table.bottom();
@@ -131,9 +138,56 @@ impl App {
         }
     }
 
+    /// The game that runs now is on a different program also.
+    pub fn mirror_runs(&self) -> bool {
+        let table = self.table.borrow();
+        let table = table.as_ref();
+        table.is_some_and(|table| table.place != Place::Here && !table.over())
+    }
+
+    /// The other program changed the game.
+    pub fn mirrored(&self, longer: bool, ended: bool) {
+        self.changed();
+        if longer {
+            self.sound_here();
+        }
+        if ended {
+            self.sound(Sound::End);
+            self.ended();
+        }
+    }
+
+    /// Sends an act to the other program. Only a move is on the board before
+    /// the answer.
+    fn act_there(&self, place: Place, side: Color, action: Action) -> Result<(), MatchError> {
+        if let Action::Play(play) = action {
+            let now = self.now();
+            if let Some(table) = &mut *self.table.borrow_mut() {
+                if side != table.play.turn() {
+                    return Err(MatchError::Turn);
+                }
+                table.act(side, Action::Play(play), now)?;
+            }
+            self.changed();
+            self.sound_here();
+        }
+        match place {
+            Place::Friend => self.tell_friend(Command::Act(action)),
+            Place::Lichess | Place::Here => {}
+        }
+        Ok(())
+    }
+
     /// Changes the game. Afterwards the window shows it and the next player
     /// gets the question.
     fn act(&self, side: Color, action: Action) -> Result<Vec<Event>, MatchError> {
+        let place = match &*self.table.borrow() {
+            Some(table) => table.place,
+            None => return Ok(Vec::new()),
+        };
+        if place != Place::Here {
+            return self.act_there(place, side, action).map(|()| Vec::new());
+        }
         let now = self.now();
         let events = match &mut *self.table.borrow_mut() {
             Some(table) => table.act(side, action, now)?,
@@ -328,6 +382,9 @@ impl App {
             let table = self.table.borrow();
             let Some(table) = &*table else { return };
             let bot = table.seats.get(!side).bot().is_some();
+            if !bot {
+                self.toast(t("You offered a draw."));
+            }
             bot.then(|| table.accepts_draw(!side))
         };
         if let Some(answer) = answer {
@@ -355,6 +412,13 @@ impl App {
 
     pub fn take_back(&self) {
         if !self.window.global::<ui::GameData>().get_can_takeback() {
+            return;
+        }
+        if self.mirror_runs() {
+            if let Some(side) = self.speaker() {
+                let _ = self.act(side, Action::AskTakeback);
+                self.toast(t("You asked to take back your last move."));
+            }
             return;
         }
         let now = self.now();
@@ -432,6 +496,11 @@ impl App {
         self.note(&text);
     }
 
+    /// A line about the connection. It stays until the connection changes.
+    pub fn status(&self, text: &str) {
+        self.window.global::<ui::GameData>().set_status(text.into());
+    }
+
     pub fn note(&self, text: &str) {
         self.window.global::<ui::GameData>().set_note(text.into());
     }
@@ -440,7 +509,9 @@ impl App {
     pub fn tick(&self) {
         let now = self.now();
         let event = match &mut *self.table.borrow_mut() {
-            Some(table) => table.play.tick(now),
+            // The other program decides when the time is over.
+            Some(table) if table.place == Place::Here => table.play.tick(now),
+            Some(_) => None,
             None => None,
         };
         match event {
@@ -509,6 +580,10 @@ impl App {
     }
 
     fn again(&self) {
+        let place = self.table.borrow().as_ref().map(|table| table.place);
+        if place == Some(Place::Friend) && self.friend_is_there() {
+            return self.tell_friend(Command::NextGame);
+        }
         let new = {
             let table = self.table.borrow();
             let Some(table) = &*table else { return };
@@ -544,6 +619,10 @@ impl App {
 
     /// A game with moves needs a question first.
     pub fn ask_to_leave(&self) {
+        let place = self.table.borrow().as_ref().map(|table| table.place);
+        if place == Some(Place::Friend) && self.friend_is_there() {
+            return self.ask_to_leave_friend();
+        }
         let runs = self
             .table
             .borrow()
@@ -568,6 +647,8 @@ impl App {
         self.table.replace(None);
         self.play.paused.set(false);
         self.changed();
+        self.status("");
+        self.window.global::<ui::GameData>().set_score("".into());
         self.window.global::<ui::Look>().set_blind(false);
         self.window.global::<ui::Shell>().set_board(false);
         self.run_clock(false);
@@ -632,7 +713,7 @@ impl App {
         // A person moves in the game, and after the game on all positions.
         let hands = if over {
             shakmaty::ByColor::new_with(|_| true)
-        } else if live && !self.play.paused.get() {
+        } else if live && !self.play.paused.get() && !self.play.offline.get() {
             table.hands()
         } else {
             shakmaty::ByColor::new_with(|_| false)
@@ -673,7 +754,10 @@ impl App {
             Some(side) => table.play.before_last_move_of(side).is_some(),
             None => moves > 0,
         };
-        data.set_can_takeback(alone && moved);
+        let friend = table.place == Place::Friend && mine.is_some() && !over;
+        data.set_can_takeback((alone || friend) && moved);
+        data.set_can_again(!table.remote() || self.friend_is_there());
+        data.set_friend(table.place == Place::Friend && self.friend_is_there());
         let turn = table.play.turn();
         data.set_can_hint(alone && live && *table.hands().get(turn));
         let (title, reason) = table
@@ -682,10 +766,12 @@ impl App {
             .map_or_else(|| (String::new(), ""), result_text);
         data.set_result(t(&title).into());
         data.set_reason(t(reason).into());
-        data.set_offer(if table.play.draw_offer().is_some() {
-            // The bot answers immediately, so this is for a person.
+        // The bot answers immediately, so this is for a person. A friend
+        // answers on the other computer.
+        let asks = |side: Option<Color>| side.is_some_and(|side| table.hands().get(!side) == &true);
+        data.set_offer(if asks(table.play.draw_offer()) {
             "draw".into()
-        } else if table.play.takeback_offer().is_some() {
+        } else if asks(table.play.takeback_offer()) {
             "takeback".into()
         } else {
             "".into()

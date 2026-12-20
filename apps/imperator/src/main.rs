@@ -8,6 +8,7 @@ mod commands;
 mod disk;
 mod editor_view;
 mod export_view;
+mod friend_view;
 mod game_view;
 mod library_view;
 mod log;

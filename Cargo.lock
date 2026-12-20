@@ -3570,6 +3570,7 @@ dependencies = [
  "imperator-export",
  "imperator-library",
  "imperator-lichess",
+ "imperator-link",
  "imperator-match",
  "imperator-models",
  "imperator-opponents",

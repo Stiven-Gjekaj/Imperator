@@ -13,6 +13,7 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 use crate::board_view::BoardView;
 use crate::disk::Disk;
 use crate::export_view::ExportView;
+use crate::friend_view::FriendView;
 use crate::library_view::LibraryView;
 use crate::looks::Looks;
 use crate::mind::{Answer, Mind};
@@ -60,6 +61,8 @@ pub struct Lists {
     pub boards: Rc<VecModel<ui::BoardChoice>>,
     pub pieces: Rc<VecModel<ui::PieceChoice>>,
     pub parts: Rc<VecModel<ui::PartRow>>,
+    pub friends: Rc<VecModel<ui::FriendRow>>,
+    pub chat: Rc<VecModel<ui::ChatLine>>,
 }
 
 /// The work that a button of the window does later.
@@ -84,6 +87,7 @@ pub struct App {
     pub speaker: Speaker,
     pub parts: PartsView,
     pub film: ExportView,
+    pub friend: FriendView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -104,6 +108,8 @@ pub struct Play {
     /// Moves the clocks of the window.
     pub clock: Timer,
     pub paused: Cell<bool>,
+    /// The connection to the other program is lost.
+    pub offline: Cell<bool>,
     /// The sound for a short time played in this game.
     pub warned: Cell<bool>,
     /// The hint for the position now, and the number of steps that the
@@ -136,6 +142,7 @@ impl App {
             speaker: Speaker::start(),
             parts: PartsView::default(),
             film: ExportView::default(),
+            friend: FriendView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -162,6 +169,7 @@ impl App {
         app.show_looks();
         app.connect_settings();
         app.connect_welcome();
+        app.connect_friend();
         app.load_models();
         app.resume();
         app.search_update(false);
@@ -350,6 +358,7 @@ impl App {
         match page {
             ui::Page::Library => self.show_library(),
             ui::Page::Settings => self.show_settings(),
+            ui::Page::Friend => self.show_friend(),
             _ => {}
         }
     }

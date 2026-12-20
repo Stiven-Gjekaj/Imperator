@@ -19,6 +19,7 @@ imperator-core.workspace = true
 imperator-export.workspace = true
 imperator-library.workspace = true
 imperator-lichess.workspace = true
+imperator-link.workspace = true
 imperator-match.workspace = true
 imperator-models.workspace = true
 imperator-opponents.workspace = true
