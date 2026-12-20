@@ -76,7 +76,7 @@ fn a_review_of_40_moves_stays_in_the_budget() {
     assert_eq!((review.moves.len(), review.graph.len()), (80, 81));
     assert!(review.evidence.white.is_some() && review.evidence.black.is_none());
     assert!(first < Duration::from_millis(500));
-    assert!(all < Duration::from_secs(5));
+    assert!(moves < Duration::from_secs(5));
 }
 
 #[test]
