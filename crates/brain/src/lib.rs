@@ -151,6 +151,13 @@ impl Brain {
         Ok(self.stockfish.as_mut().expect("the process is there"))
     }
 
+    /// The two engines together, for the analysis of a game.
+    pub fn engines(&mut self) -> Result<(&mut Maia, &mut Stockfish), BrainError> {
+        self.stockfish()?;
+        let stockfish = self.stockfish.as_mut().expect("the process is there");
+        Ok((&mut self.maia, stockfish))
+    }
+
     /// The moves of a human in the position now.
     pub fn predict(&mut self, game: &Game, player: Player) -> Result<Prediction, BrainError> {
         let (own, other) = (player.elo.get(), player.opponent.get());
