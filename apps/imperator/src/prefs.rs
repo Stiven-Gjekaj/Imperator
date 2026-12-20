@@ -73,8 +73,6 @@ pub struct Prefs {
     pub net_import: bool,
     pub net_puzzles: bool,
     pub net_update: bool,
-    /// The person answered the question about the search for an update.
-    pub update_asked: bool,
     /// A friend game goes through a relay, and the friend sees no address.
     pub relay_only: bool,
     pub chat: bool,
@@ -126,7 +124,6 @@ impl Default for Prefs {
             net_import: true,
             net_puzzles: true,
             net_update: false,
-            update_asked: false,
             relay_only: false,
             chat: true,
         }
