@@ -435,6 +435,27 @@ impl Board {
         }
     }
 
+    /// Draws with the keyboard. The first call starts the shape at the square
+    /// of the cursor, and the second call ends it there. The same shape again
+    /// gets the next color, and then it disappears. `None` is a board with no
+    /// cursor, and `true` is a shape that waits for its end.
+    pub fn draw_here(&mut self) -> Option<bool> {
+        let here = self.cursor?;
+        let Some(from) = self.drawing else {
+            self.drawing = Some(here);
+            return Some(true);
+        };
+        let tints = [Tint::Green, Tint::Red, Tint::Blue, Tint::Yellow];
+        let old = self
+            .marks
+            .iter()
+            .find(|mark| (mark.from, mark.to) == (from, here));
+        let place = old.and_then(|old| tints.iter().position(|tint| *tint == old.tint));
+        let next = place.map_or(0, |place| place + 1);
+        self.draw_to(Some(here), *tints.get(next).unwrap_or(&Tint::Yellow));
+        Some(false)
+    }
+
     /// Shows the move before the first position, which has no game.
     pub fn set_last(&mut self, last: Option<(Square, Square)>) {
         self.last = last;
@@ -813,6 +834,24 @@ mod tests {
         assert_eq!(draw(Tint::Green).len(), 1);
         assert_eq!(draw(Tint::Red)[0].tint, Tint::Red);
         assert!(draw(Tint::Red).is_empty());
+    }
+
+    #[test]
+    fn the_keyboard_draws_a_shape_with_each_color() {
+        let mut board = Board::default();
+        assert_eq!(board.draw_here(), None);
+        let mut draw = || {
+            board.cursor = Some(Square::E2);
+            assert_eq!(board.draw_here(), Some(true));
+            board.cursor = Some(Square::E4);
+            assert_eq!(board.draw_here(), Some(false));
+            let marks = board.marks();
+            marks.first().map(|mark| (mark.from, mark.to, mark.tint))
+        };
+        for tint in [Tint::Green, Tint::Red, Tint::Blue, Tint::Yellow] {
+            assert_eq!(draw(), Some((Square::E2, Square::E4, tint)));
+        }
+        assert_eq!(draw(), None);
     }
 
     #[test]

@@ -772,6 +772,17 @@ impl App {
         self.menu(here, action);
     }
 
+    /// Draws an arrow or a circle with the keyboard.
+    pub fn draw_here(&self) {
+        match self.board.change(Board::draw_here) {
+            Some(true) => self.toast(t(
+                "Go to the last square of the arrow, and press the key again.",
+            )),
+            Some(false) => {}
+            None => self.toast(t("Go to the board with the Tab key first.")),
+        }
+    }
+
     /// Shows all of the game.
     pub fn show(&self) {
         let table = self.table.borrow();
