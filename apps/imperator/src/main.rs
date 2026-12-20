@@ -21,6 +21,7 @@ mod pick;
 mod prefs;
 mod review_view;
 mod roster;
+mod screen_view;
 mod secrets;
 mod settings_view;
 mod setup;

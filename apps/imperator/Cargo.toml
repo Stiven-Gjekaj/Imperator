@@ -14,8 +14,10 @@ anyhow.workspace = true
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 crossbeam-channel.workspace = true
+image.workspace = true
 imperator-brain.workspace = true
 imperator-coach.workspace = true
+imperator-control.workspace = true
 imperator-core.workspace = true
 imperator-export.workspace = true
 imperator-library.workspace = true
@@ -25,7 +27,9 @@ imperator-maia.workspace = true
 imperator-match.workspace = true
 imperator-models.workspace = true
 imperator-opponents.workspace = true
+imperator-otb.workspace = true
 imperator-timing.workspace = true
+imperator-vision.workspace = true
 keyring = "4.2"
 rand.workspace = true
 rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }

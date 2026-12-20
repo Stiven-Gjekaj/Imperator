@@ -24,6 +24,7 @@ imperator-maia = { path = "crates/maia" }
 imperator-match = { path = "crates/match" }
 imperator-models = { path = "crates/models" }
 imperator-opponents = { path = "crates/opponents" }
+imperator-otb = { path = "apps/imperator-otb" }
 imperator-protocol = { path = "crates/uci" }
 imperator-stockfish = { path = "crates/stockfish" }
 imperator-timing = { path = "crates/timing" }

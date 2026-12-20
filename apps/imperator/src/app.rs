@@ -23,6 +23,7 @@ use crate::parts_view::PartsView;
 use crate::prefs::{self, Prefs};
 use crate::review_view::ReviewView;
 use crate::roster::Roster;
+use crate::screen_view::ScreenView;
 use crate::sound::Speaker;
 use crate::store::Store;
 use crate::table::Table;
@@ -67,6 +68,10 @@ pub struct Lists {
     pub chat: Rc<VecModel<ui::ChatLine>>,
     pub themes: Rc<VecModel<ui::ThemeRow>>,
     pub bots: Rc<VecModel<ui::BotRow>>,
+    /// The boards that the screen player knows.
+    pub sights: Rc<VecModel<ui::ThemeRow>>,
+    /// What the screen player tells.
+    pub notes: Rc<VecModel<slint::SharedString>>,
     /// What occurred on Lichess.
     pub lines: Rc<VecModel<slint::SharedString>>,
     /// The opponents that can play for the account on Lichess.
@@ -98,6 +103,7 @@ pub struct App {
     pub friend: FriendView,
     pub train: TrainView,
     pub lichess_view: LichessView,
+    pub screen: ScreenView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -155,6 +161,7 @@ impl App {
             friend: FriendView::default(),
             train: TrainView::default(),
             lichess_view: LichessView::default(),
+            screen: ScreenView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -184,6 +191,7 @@ impl App {
         app.connect_friend();
         app.connect_train();
         app.connect_lichess();
+        app.connect_screen();
         app.load_models();
         app.resume();
         app.search_update(false);
@@ -192,6 +200,7 @@ impl App {
 
     /// Writes all that waits, and forgets the application.
     pub fn stop(&self) {
+        self.stop_screen();
         self.mind.forget();
         self.keep_table();
         self.disk.finish();
@@ -376,6 +385,7 @@ impl App {
             ui::Page::Library => self.show_library(),
             ui::Page::Settings => self.show_settings(),
             ui::Page::Friend => self.show_friend(),
+            ui::Page::Screen => self.show_screen(),
             ui::Page::Lichess => self.show_lichess(),
             _ => {}
         }
