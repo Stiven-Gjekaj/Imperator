@@ -292,22 +292,21 @@ fn from_one(piece: Piece, seen: &Patch, square: &Patch) -> Template {
         }
         // A pixel at the edge of the piece shows a part of the square. The
         // color of the piece is the color of the full pixels near it. A thin
-        // line has no full pixel, so its color is the darkest or the
+        // line has no full pixel, and an outline has a different color than
+        // the full pixels near it. Its color is then the darkest or the
         // brightest one of the piece.
         let full: Vec<&Rgb> = near(i)
             .filter(|&n| piece_only[n])
             .map(|n| &seen[n])
             .collect();
-        let choices = match (colors.first(), colors.last()) {
-            _ if !full.is_empty() => vec![average(&full)],
-            (Some(&dark), Some(&bright)) => vec![dark, bright],
-            _ => continue,
-        };
-        let parts = choices.iter().map(|color| part(seen[i], square[i], *color));
-        let (error, part) = parts
+        let full = (!full.is_empty()).then(|| average(&full));
+        let choices = full.iter().chain(colors.first()).chain(colors.last());
+        let (error, part) = choices
+            .map(|color| part(seen[i], square[i], *color))
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .unwrap_or((0.0, 1.0));
-        let _ = error;
+        // No mix gives this pixel, so it shows the piece only.
+        let part = if error < VISIBLE { part } else { 1.0 };
         rest[i] = 1.0 - part;
         own[i] = std::array::from_fn(|c| (seen[i][c] - rest[i] * square[i][c]).max(0.0));
     }
@@ -330,4 +329,27 @@ fn part(seen: Rgb, square: Rgb, color: Rgb) -> (f32, f32) {
     let part = (up / down.max(1.0)).clamp(0.0, 1.0);
     let mix = std::array::from_fn(|c| part * color[c] + (1.0 - part) * square[c]);
     (loss(seen, mix), part)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A bright piece with a dark outline keeps its outline, also where the
+    /// outline touches the full pixels.
+    #[test]
+    fn a_piece_on_one_square_shows_its_own_square_again() {
+        let square = [[180.0, 139.0, 168.0]; SIZE];
+        let seen: Patch = std::array::from_fn(|i| {
+            let (x, y) = ((i % SIDE) as f32 - 15.5, (i / SIDE) as f32 - 15.5);
+            match (x * x + y * y).sqrt() {
+                far if far > 10.0 => square[i],
+                far if far > 9.0 => [96.0, 91.0, 92.0],
+                _ => [235.0, 232.0, 228.0],
+            }
+        });
+        let piece = Color::White.king();
+        let template = from_one(piece, &seen, &square);
+        assert!(template.loss(&seen, square[0]) < 1.0);
+    }
 }
