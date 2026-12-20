@@ -31,6 +31,9 @@ export struct Shape {
 
 export global Look {
     in property <[image]> pieces;
+    // A picture of a board takes the place of the two colors.
+    in property <bool> textured;
+    in property <image> picture;
     in property <color> light: #efdcc3;
     in property <color> dark: #a9704f;
     in property <color> last: #e3bf6e90;
@@ -127,6 +130,8 @@ export component Board inherits Rectangle {
         clip: true;
         border-radius: 4px;
 
+        if Look.textured: Image { width: 100%; height: 100%; source: Look.picture; image-fit: fill; }
+
         for sign[square] in BoardData.signs: Rectangle {
             property <int> file: square.mod(8);
             property <int> rank: floor(square / 8);
@@ -134,7 +139,7 @@ export component Board inherits Rectangle {
             y: root.down(self.rank) * root.cell;
             width: root.cell;
             height: root.cell;
-            background: (self.file + self.rank).mod(2) == 0 ? Look.dark : Look.light;
+            background: Look.textured ? transparent : (self.file + self.rank).mod(2) == 0 ? Look.dark : Look.light;
             accessible-role: button;
             accessible-label: sign.name;
             accessible-checked: sign.selected;
