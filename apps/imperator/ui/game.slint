@@ -1,0 +1,350 @@
+// The page with the board: a game, a review, and a study.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Board, Look } from "board.slint";
+import { Btn, Kind, Icon, Segments, Caption, Words, Field, Card, Heading } from "widgets.slint";
+
+export struct Player {
+    name: string,
+    level: string,
+    clock: string,
+    // The clock of this player runs.
+    runs: bool,
+    // Less than twenty seconds, or a tenth of the start.
+    low: bool,
+    // The kinds of the captured pieces, see `Look.pieces`.
+    captured: [int],
+    ahead: string,
+    thinks: bool,
+    portrait: image,
+}
+
+export struct MoveCell {
+    node: int,
+    text: string,
+    // A symbol such as "??". Color is never the only sign.
+    mark: string,
+    tone: int,
+}
+
+export struct MoveRow {
+    number: string,
+    cells: [MoveCell],
+    comment: string,
+    // 0 is the game, and a higher number is a variation.
+    level: int,
+}
+
+export global GameData {
+    in property <Player> top;
+    in property <Player> bottom;
+    in property <[MoveRow]> rows;
+    in property <int> here;
+    // The line of the list that has the move on the board.
+    in property <int> here-row;
+    // A game runs now.
+    in property <bool> running;
+    in property <bool> over;
+    // A person can ask the opponent for something.
+    in property <bool> can-ask;
+    in property <bool> can-takeback;
+    in property <bool> can-hint;
+    in property <bool> can-review;
+    in property <bool> paused;
+    in property <string> result;
+    in property <string> reason;
+    in property <string> opening;
+    // What the other side asks: "draw" or "takeback", or an empty text.
+    in property <string> offer;
+    in property <string> note;
+    in-out property <bool> focus-view;
+    in property <string> hint-text;
+
+    callback go(node: int);
+    callback first();
+    callback back();
+    callback forward();
+    callback last();
+    callback flip();
+    callback resign();
+    callback draw();
+    callback takeback();
+    callback hint();
+    callback answer(yes: bool);
+    callback again();
+    callback leave();
+    callback typed(text: string) -> bool;
+    callback copy-pgn();
+    callback copy-fen();
+    callback pause();
+    callback menu(node: int, action: string);
+}
+
+component PlayerBar inherits Rectangle {
+    in property <Player> player;
+    in property <length> limit;
+    height: 44px * Theme.zoom;
+    HorizontalLayout {
+        spacing: 10px;
+        if player.portrait.width > 0: VerticalLayout {
+            alignment: center;
+            Image { source: player.portrait; width: 36px * Theme.zoom; height: self.width; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Text { text: player.name; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
+                Text { text: player.level; color: Theme.quiet; font-size: Theme.body; }
+                if player.thinks: Text { text: @tr("thinks"); color: Theme.gold; font-size: Theme.small; vertical-alignment: center; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                height: 17px * Theme.zoom;
+                if player.captured.length > 0: Rectangle {
+                    border-radius: 4px;
+                    background: Theme.dark ? #ffffff60 : transparent;
+                    HorizontalLayout {
+                        padding-left: 2px;
+                        padding-right: 5px;
+                        for kind in player.captured: Rectangle {
+                            width: 11px * Theme.zoom;
+                            Image { x: -3px; source: Look.pieces[kind]; width: 17px * Theme.zoom; height: self.width; }
+                        }
+                    }
+                }
+                if player.ahead != "": Text {
+                    text: "  " + player.ahead;
+                    color: Theme.quiet;
+                    font-size: Theme.small;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if player.clock != "": VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 34px * Theme.zoom;
+                min-width: 92px * Theme.zoom;
+                border-radius: Theme.radius;
+                border-width: 1px;
+                border-color: player.runs ? Theme.accent : Theme.line;
+                background: player.low && player.runs ? Theme.bad : player.runs ? Theme.accent : Theme.panel;
+                accessible-role: text;
+                accessible-label: @tr("The clock of {}: {}", player.name, player.clock);
+                Text {
+                    text: player.clock;
+                    color: player.runs ? Theme.accent-text : Theme.text;
+                    font-size: 20px * Theme.zoom;
+                    font-weight: 700;
+                }
+                // Color is not the only sign of low time.
+                if player.low: Text { x: 6px; text: "!"; color: player.runs ? Theme.accent-text : Theme.bad; font-weight: 800; }
+            }
+        }
+    }
+}
+
+component Cell inherits Rectangle {
+    in property <MoveCell> cell;
+    property <bool> here: cell.node > 0 && cell.node == GameData.here;
+    min-width: text.preferred-width + 14px;
+    height: 28px * Theme.zoom;
+    border-radius: 5px;
+    background: root.here ? Theme.accent : touch.has-hover && cell.node > 0 ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: cell.text + " " + cell.mark;
+    accessible-checked: root.here;
+    accessible-action-default => { GameData.go(cell.node); }
+    text := HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 4px;
+        alignment: start;
+        Text {
+            text: cell.text;
+            color: root.here ? Theme.accent-text : Theme.text;
+            font-size: Theme.body;
+            font-weight: 500;
+            vertical-alignment: center;
+        }
+        if cell.mark != "": Text {
+            text: cell.mark;
+            color: root.here ? Theme.accent-text : cell.tone == 1 ? Theme.good : cell.tone == 2 ? Theme.warn : cell.tone == 3 ? Theme.bad : Theme.gold;
+            font-size: Theme.body;
+            font-weight: 800;
+            vertical-alignment: center;
+        }
+    }
+    ContextMenuArea {
+        enabled: cell.node > 0;
+        Menu {
+            MenuItem { title: @tr("Make this the main line"); activated => { GameData.menu(cell.node, "promote"); } }
+            MenuItem { title: @tr("Delete from here"); activated => { GameData.menu(cell.node, "delete"); } }
+            MenuItem { title: @tr("Add a note"); activated => { GameData.menu(cell.node, "note"); } }
+            MenuItem { title: @tr("Play from this position"); activated => { GameData.menu(cell.node, "play"); } }
+        }
+        touch := TouchArea {
+            mouse-cursor: cell.node > 0 ? pointer : default;
+            clicked => { if cell.node > 0 { GameData.go(cell.node); } }
+        }
+    }
+}
+
+export component MoveList inherits Rectangle {
+    vertical-stretch: 1;
+    min-height: 90px;
+    clip: true;
+    accessible-role: AccessibleRole.list;
+    accessible-label: @tr("Moves");
+    list := ScrollView {
+        mouse-drag-pan-enabled: false;
+        VerticalLayout {
+            alignment: start;
+            padding-right: 10px;
+            for row in GameData.rows: VerticalLayout {
+                if row.comment != "": HorizontalLayout {
+                    padding: 6px;
+                    padding-left: 34px;
+                    Words { text: row.comment; color: Theme.quiet; }
+                }
+                if row.comment == "" && row.level == 0: HorizontalLayout {
+                    Text {
+                        width: 34px * Theme.zoom;
+                        text: row.number;
+                        color: Theme.quiet;
+                        font-size: Theme.small;
+                        vertical-alignment: center;
+                    }
+                    for cell in row.cells: Cell { horizontal-stretch: 1; preferred-width: 80px; cell: cell; }
+                }
+                if row.comment == "" && row.level > 0: HorizontalLayout {
+                    padding-left: 20px * row.level;
+                    FlexboxLayout {
+                        for cell in row.cells: Cell { cell: cell; }
+                    }
+                }
+            }
+        }
+    }
+    // The list follows the game.
+    property <length> line: 28px * Theme.zoom;
+    function follow() {
+        if GameData.here-row * root.line + list.content-y < 0 {
+            list.content-y = -GameData.here-row * root.line;
+        } else if (GameData.here-row + 1) * root.line + list.content-y > list.visible-height {
+            list.content-y = min(0px, list.visible-height - (GameData.here-row + 1) * root.line);
+        }
+    }
+    property <int> place: GameData.here-row;
+    property <length> space: list.visible-height;
+    changed place => { root.follow(); }
+    changed space => { root.follow(); }
+}
+
+component Steps inherits HorizontalLayout {
+    spacing: 4px;
+    Btn { horizontal-stretch: 1; kind: Kind.quiet; icon: @image-url("icons/first.svg"); hint: @tr("First position"); clicked => { GameData.first(); } }
+    Btn { horizontal-stretch: 1; kind: Kind.quiet; icon: @image-url("icons/back.svg"); hint: @tr("Back"); clicked => { GameData.back(); } }
+    Btn { horizontal-stretch: 1; kind: Kind.quiet; icon: @image-url("icons/next.svg"); hint: @tr("Forward"); clicked => { GameData.forward(); } }
+    Btn { horizontal-stretch: 1; kind: Kind.quiet; icon: @image-url("icons/last.svg"); hint: @tr("Last position"); clicked => { GameData.last(); } }
+}
+
+component Offer inherits Card {
+    title: GameData.offer == "draw" ? @tr("Your opponent offers a draw") : @tr("Your opponent asks to take back a move");
+    HorizontalLayout {
+        spacing: 8px;
+        Btn { horizontal-stretch: 1; kind: Kind.primary; text: @tr("Accept"); clicked => { GameData.answer(true); } }
+        Btn { horizontal-stretch: 1; text: @tr("Decline"); clicked => { GameData.answer(false); } }
+    }
+}
+
+component Result inherits Card {
+    title: GameData.result;
+    Caption { text: GameData.reason; }
+    HorizontalLayout {
+        spacing: 8px;
+        if GameData.can-review: Btn { horizontal-stretch: 1; kind: Kind.primary; icon: @image-url("icons/coach.svg"); text: @tr("Review"); clicked => { SideData.tab = 1; SideData.review(); } }
+        Btn { horizontal-stretch: 1; text: @tr("Play again"); clicked => { GameData.again(); } }
+        Btn { text: @tr("New"); clicked => { GameData.leave(); } }
+    }
+}
+
+component Asks inherits HorizontalLayout {
+    spacing: 4px;
+    Btn { horizontal-stretch: 1; enabled: GameData.can-ask; icon: @image-url("icons/flag.svg"); hint: @tr("Resign"); clicked => { GameData.resign(); } }
+    Btn { horizontal-stretch: 1; enabled: GameData.can-ask; icon: @image-url("icons/draw.svg"); hint: @tr("Offer a draw"); clicked => { GameData.draw(); } }
+    Btn { horizontal-stretch: 1; enabled: GameData.can-takeback; icon: @image-url("icons/undo.svg"); hint: @tr("Take back a move"); clicked => { GameData.takeback(); } }
+    Btn { horizontal-stretch: 1; enabled: GameData.can-hint; icon: @image-url("icons/hint.svg"); hint: @tr("Hint"); clicked => { GameData.hint(); } }
+    Btn { horizontal-stretch: 1; icon: @image-url("icons/flip.svg"); hint: @tr("Turn the board"); clicked => { GameData.flip(); } }
+}
+
+// The tabs next to the board. Other files put their content here.
+export global SideData {
+    in-out property <int> tab;
+    in property <bool> chat;
+    callback review();
+}
+
+export component GamePage inherits Rectangle {
+    // A narrow window has the list of moves below the board.
+    property <bool> narrow: root.width < 760px * Theme.zoom;
+    property <bool> alone: GameData.focus-view;
+    property <length> bars: 2 * 44px * Theme.zoom + 2 * 6px;
+    property <length> pad: 14px;
+    property <length> side: root.alone ? 0px : root.narrow ? 0px : clamp(root.width * 0.34, 290px * Theme.zoom, 420px * Theme.zoom);
+    property <length> below: root.narrow && !root.alone ? max(170px * Theme.zoom, root.height * 0.28) : 0px;
+    property <length> board: max(160px, min(root.width - root.side - 2 * pad - (root.side > 0px ? pad : 0px), root.height - root.bars - 2 * pad - root.below));
+    in property <bool> board-active: true;
+
+    table := Rectangle {
+        x: root.narrow || root.alone ? (root.width - self.width) / 2
+            : max(pad, (root.width - root.side - pad - self.width) / 2);
+        y: root.narrow ? pad : max(pad, (root.height - self.height) / 2);
+        width: root.board;
+        height: root.board + root.bars;
+        PlayerBar { y: 0; player: GameData.top; }
+        Board {
+            y: 44px * Theme.zoom + 6px;
+            width: root.board;
+            height: root.board;
+            active: root.board-active;
+        }
+        PlayerBar { y: parent.height - self.height; player: GameData.bottom; }
+    }
+
+    panel := Rectangle {
+        visible: !root.alone;
+        x: root.narrow ? pad : root.width - root.side - pad;
+        y: root.narrow ? table.y + table.height + 6px : pad;
+        width: root.narrow ? root.width - 2 * pad : root.side;
+        height: root.height - self.y - pad;
+        background: Theme.panel;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.line;
+        VerticalLayout {
+            padding: 12px;
+            spacing: 10px;
+            if GameData.paused: Btn { kind: Kind.primary; icon: @image-url("icons/start.svg"); text: @tr("Continue the game"); clicked => { GameData.pause(); } }
+            if GameData.offer != "": Offer { }
+            if GameData.over && GameData.result != "": Result { }
+            if GameData.note != "": Words { text: GameData.note; }
+            if GameData.opening != "": Caption { text: GameData.opening; overflow: elide; wrap: no-wrap; }
+            @children
+            Steps { }
+            if GameData.running: Asks { }
+            if !GameData.running: HorizontalLayout {
+                spacing: 4px;
+                Btn { horizontal-stretch: 1; icon: @image-url("icons/flip.svg"); hint: @tr("Turn the board"); clicked => { GameData.flip(); } }
+                Btn { horizontal-stretch: 1; icon: @image-url("icons/copy.svg"); hint: @tr("Copy the game as PGN"); clicked => { GameData.copy-pgn(); } }
+                Btn { horizontal-stretch: 1; icon: @image-url("icons/export.svg"); hint: @tr("Export"); clicked => { GameData.menu(0, "export"); } }
+                Btn { horizontal-stretch: 1; icon: @image-url("icons/close.svg"); hint: @tr("Close this game"); clicked => { GameData.leave(); } }
+            }
+        }
+    }
+}
