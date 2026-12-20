@@ -11,6 +11,10 @@ use serde::{Deserialize, Serialize};
 pub struct Prefs {
     /// The name of the person, for the games.
     pub name: String,
+    /// The names of the person in PGN files, with commas between them.
+    pub other_names: String,
+    /// The rating of the person on the Lichess blitz scale. 0 is unknown.
+    pub rating: u16,
     /// The questions of the first start are complete.
     pub welcomed: bool,
 
@@ -58,6 +62,8 @@ impl Default for Prefs {
     fn default() -> Prefs {
         Prefs {
             name: String::new(),
+            other_names: String::new(),
+            rating: 0,
             welcomed: false,
             opponent: String::new(),
             mode: 0,
