@@ -78,6 +78,11 @@ mod system {
         area: Area,
     }
 
+    // SAFETY: On Windows, a monitor holds only an `HMONITOR`. This is the
+    // number of a screen, not a pointer to memory. Each thread can use it.
+    #[cfg(windows)]
+    unsafe impl Send for Display {}
+
     impl Display {
         /// The main screen is number 0.
         pub fn open(number: usize) -> Result<Display, CaptureError> {
@@ -144,6 +149,12 @@ pub use system::Display;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_thread_can_own_the_screen() {
+        fn owned_by_a_thread<T: Send + 'static>() {}
+        owned_by_a_thread::<Display>();
+    }
 
     #[test]
     fn the_area_around_a_board_is_the_same_board() {
