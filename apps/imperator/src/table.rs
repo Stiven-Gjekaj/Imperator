@@ -7,6 +7,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use imperator_brain::Taste;
+use imperator_coach::endgame::{ENDGAMES, Endgame, Goal};
 use imperator_core::pgn::Record;
 use imperator_core::{Elo, Game};
 use imperator_match::{Action, Ending, Event, Match, MatchError, Reason, Saved, TimeControl};
@@ -82,6 +83,9 @@ pub struct Kept {
     /// A game of the ladder, see P15.
     #[serde(default)]
     pub ladder: bool,
+    /// The endgame that the person practises, as its place in the list.
+    #[serde(default)]
+    pub drill: Option<usize>,
     /// The number of the game in the library, if it is there.
     #[serde(default)]
     pub id: Option<i64>,
@@ -124,6 +128,9 @@ pub struct Table {
     /// The number of hints that the person used.
     pub hints: u32,
     pub ladder: bool,
+    /// The endgame that the person practises. The bot then never agrees to a
+    /// draw and never resigns.
+    pub drill: Option<&'static Endgame>,
     /// The number of the game in the library. The thread of the library
     /// writes it when the game gets there.
     pub id: Arc<OnceLock<i64>>,
@@ -143,6 +150,7 @@ impl Table {
             seats,
             hints: 0,
             ladder: false,
+            drill: None,
             id: Arc::default(),
             date: now_unix(),
             study: None,
@@ -159,6 +167,9 @@ impl Table {
             black: self.seats.black.clone(),
             hints: self.hints,
             ladder: self.ladder,
+            drill: self
+                .drill
+                .and_then(|drill| ENDGAMES.iter().position(|one| one == drill)),
             id: self.id.get().copied(),
             date: self.date,
         }
@@ -253,6 +264,7 @@ impl Table {
             },
             hints: kept.hints,
             ladder: kept.ladder,
+            drill: kept.drill.and_then(|place| ENDGAMES.get(place)),
             id: slot(kept.id),
             date: kept.date,
             study: None,
@@ -461,7 +473,7 @@ impl Table {
         } else {
             0
         };
-        let against_person = !matches!(self.seats.get(!side), Seat::Bot(_));
+        let against_person = self.drill.is_none() && !matches!(self.seats.get(!side), Seat::Bot(_));
         if against_person && mood.hopeless >= 3 && luck < 0.4 {
             Action::Resign
         } else {
@@ -471,6 +483,9 @@ impl Table {
 
     /// A bot accepts a draw when it does not expect more from the game.
     pub fn accepts_draw(&self, side: Color) -> bool {
+        if self.drill.is_some() {
+            return false;
+        }
         let mood = self.moods.get(side);
         let moves = self.play.game().moves().len();
         match mood.points {
@@ -479,6 +494,14 @@ impl Table {
             Some(points) => points < 0.42 || (points < 0.55 && mood.draw > 0.35),
             None => false,
         }
+    }
+
+    /// True if the person has the goal of the endgame. Nothing before the end.
+    pub fn drill_done(&self) -> Option<bool> {
+        let drill = self.drill?;
+        let winner = self.play.ending()?.winner;
+        let side = Color::from(drill.side());
+        Some(winner == Some(side) || (winner.is_none() && drill.goal == Goal::Draw))
     }
 
     /// The points of the side at the bottom, for the level that adapts.
@@ -648,6 +671,53 @@ mod tests {
         assert_eq!(question.pace.unwrap().start, Duration::from_secs(300));
         table.act(Color::White, Action::Resign, NOW).unwrap();
         assert!(table.question(NOW).is_none());
+    }
+
+    #[test]
+    fn a_bot_never_gives_up_in_a_practice() {
+        let find = |goal| ENDGAMES.iter().find(|one| one.goal == goal).unwrap();
+        let drill = find(Goal::Win);
+        let mut table = Table::new(
+            drill.game(),
+            ByColor {
+                white: person(),
+                black: bot(3000),
+            },
+            ByColor::default(),
+        );
+        table.drill = Some(drill);
+        let side = Color::from(drill.side());
+        let thought = |table: &Table| Thought {
+            play: table.play.game().position().legal_moves()[0],
+            wait: NOW,
+            points: 0.0,
+            draw: 0.0,
+        };
+        for _ in 0..5 {
+            let thought = thought(&table);
+            assert!(matches!(
+                table.decide(!side, &thought, 0.0),
+                Action::Play(_)
+            ));
+        }
+        assert!(!table.accepts_draw(!side));
+        assert_eq!(table.drill_done(), None);
+        let mut table = Table::open(table.keep(NOW)).unwrap();
+        assert_eq!(table.drill, Some(drill));
+        table.act(!side, Action::Resign, NOW).unwrap();
+        assert_eq!(table.drill_done(), Some(true));
+        // A draw is a success only if it was the goal.
+        let mut table = Table::new(
+            drill.game(),
+            ByColor::new_with(|_| person()),
+            ByColor::default(),
+        );
+        table.act(side, Action::OfferDraw, NOW).unwrap();
+        table.act(!side, Action::AnswerDraw(true), NOW).unwrap();
+        table.drill = Some(drill);
+        assert_eq!(table.drill_done(), Some(false));
+        table.drill = Some(find(Goal::Draw));
+        assert_eq!(table.drill_done(), Some(true));
     }
 
     #[test]
