@@ -1,0 +1,141 @@
+// The dialogs that write something: an export, and a report of a problem.
+
+import { Theme } from "theme.slint";
+import { Btn, Kind, Card, Caption, Words, Field, Segments, Toggle, SliderBar } from "widgets.slint";
+
+export global ExportData {
+    in-out property <bool> open;
+    // 0: PGN, 1: PNG, 2: SVG, 3: GIF, 4: video, 5: review page.
+    in-out property <int> kind;
+    in property <bool> has-review;
+    in property <bool> has-clocks;
+    // The number of moves of each side together.
+    in property <int> length;
+    in-out property <float> first;
+    in-out property <float> last;
+    in-out property <float> size: 720;
+    in-out property <float> speed: 1000;
+    in-out property <bool> coordinates: true;
+    in-out property <bool> names: true;
+    in-out property <bool> clocks: true;
+    in-out property <bool> marks: true;
+    in-out property <bool> comments: true;
+    // A film on its way, from 0 to 1.
+    in property <bool> runs;
+    in property <float> part;
+    pure callback move-name(ply: int) -> string;
+    callback save();
+    callback stop();
+    callback close();
+}
+
+export global ReportData {
+    in-out property <bool> open;
+    in-out property <string> text;
+    callback copy(text: string);
+    callback page();
+}
+
+component Slide inherits VerticalLayout {
+    in property <string> text;
+    spacing: 2px;
+    Text { text: root.text; color: Theme.text; font-size: Theme.body; }
+    @children
+}
+
+component KindButton inherits Btn {
+    in property <int> is;
+    horizontal-stretch: 1;
+    kind: ExportData.kind == root.is ? Kind.primary : Kind.plain;
+    clicked => { ExportData.kind = root.is; }
+}
+
+component Cover inherits Rectangle {
+    callback close();
+    background: Theme.shade;
+    TouchArea { }
+    keys := FocusScope {
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape { root.close(); return accept; }
+            reject
+        }
+        @children
+    }
+    init => { keys.focus(); }
+}
+
+export component ExportDialog inherits Cover {
+    close => { ExportData.close(); }
+    property <bool> film: ExportData.kind == 3 || ExportData.kind == 4;
+    Card {
+        width: min(parent.width - 32px, 460px * Theme.zoom);
+        height: self.preferred-height;
+        title: @tr("Export");
+        HorizontalLayout {
+            spacing: 6px;
+            KindButton { is: 0; text: "PGN"; hint: @tr("The game as PGN"); }
+            KindButton { is: 1; text: "PNG"; hint: @tr("The position as a PNG picture"); }
+            KindButton { is: 2; text: "SVG"; hint: @tr("The position as an SVG picture"); }
+            KindButton { is: 3; text: "GIF"; hint: @tr("The game as a GIF film"); }
+            KindButton { is: 4; text: @tr("Video"); hint: @tr("The game as a video"); }
+        }
+        if ExportData.has-review: KindButton { is: 5; text: @tr("The review as a page"); }
+        if ExportData.kind == 0: Words { text: @tr("The moves with the clocks, the variations, and the notes."); }
+        if ExportData.kind == 0 && ExportData.has-review: Toggle { text: @tr("With the comments of the review"); checked <=> ExportData.comments; }
+        if ExportData.kind == 5: Words { text: @tr("One HTML file that needs no network."); }
+        if root.film: Slide {
+            text: ExportData.first == 0 ? @tr("From the start") : @tr("From {}", ExportData.move-name(ExportData.first));
+            SliderBar { label: @tr("First position"); maximum: max(1, ExportData.length); value <=> ExportData.first; changed-by-person(to) => { if ExportData.last < to { ExportData.last = to; } } }
+        }
+        if root.film: Slide {
+            text: @tr("To {}", ExportData.last == 0 ? @tr("the start") : ExportData.move-name(ExportData.last));
+            SliderBar { label: @tr("Last position"); maximum: max(1, ExportData.length); value <=> ExportData.last; changed-by-person(to) => { if ExportData.first > to { ExportData.first = to; } } }
+        }
+        if root.film: Slide {
+            text: @tr("{} ms for each move", ExportData.speed);
+            SliderBar { label: @tr("Time for each move"); minimum: 100; maximum: 4000; step: 100; value <=> ExportData.speed; }
+        }
+        if root.film || ExportData.kind == 1: Slide {
+            text: @tr("{} pixels wide", ExportData.size);
+            SliderBar { label: @tr("Width"); minimum: 240; maximum: 1440; step: 16; value <=> ExportData.size; }
+        }
+        if ExportData.kind >= 1 && ExportData.kind <= 4: Toggle { text: @tr("Coordinates"); checked <=> ExportData.coordinates; }
+        if ExportData.kind >= 1 && ExportData.kind <= 4: Toggle { text: @tr("Arrows and circles"); checked <=> ExportData.marks; }
+        if root.film: Toggle { text: @tr("Names and result"); checked <=> ExportData.names; }
+        if root.film && ExportData.has-clocks && ExportData.names: Toggle { text: @tr("Clocks"); checked <=> ExportData.clocks; }
+        if ExportData.runs: Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.line;
+            accessible-role: progress-indicator;
+            accessible-label: @tr("The film");
+            accessible-value: round(ExportData.part * 100) + "%";
+            Rectangle { x: 0; width: parent.width * ExportData.part; border-radius: 3px; background: Theme.accent; }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            if ExportData.runs: Btn { text: @tr("Stop"); clicked => { ExportData.stop(); } }
+            if !ExportData.runs: Btn { text: @tr("Cancel"); clicked => { ExportData.close(); } }
+            Btn { kind: Kind.primary; enabled: !ExportData.runs; text: @tr("Save"); clicked => { ExportData.save(); } }
+        }
+    }
+}
+
+export component ReportDialog inherits Cover {
+    close => { ReportData.open = false; }
+    Card {
+        width: min(parent.width - 32px, 620px * Theme.zoom);
+        height: min(parent.height - 32px, 560px * Theme.zoom);
+        title: @tr("Report a problem");
+        Words { text: @tr("This text goes nowhere before you send it. Read it, change it, copy it, and then paste it into a new issue."); }
+        Field { many: true; label: @tr("Report"); text <=> ReportData.text; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            Btn { text: @tr("Close"); clicked => { ReportData.open = false; } }
+            Btn { text: @tr("Open the page of the issues"); clicked => { ReportData.page(); } }
+            Btn { kind: Kind.primary; icon: @image-url("icons/copy.svg"); text: @tr("Copy"); clicked => { ReportData.copy(ReportData.text); } }
+        }
+    }
+}
