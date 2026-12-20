@@ -84,6 +84,8 @@ struct Process {
     output: Receiver<String>,
     /// The last value of `MultiPV`, so that each search does not send it.
     lines: usize,
+    /// The last value of `UCI_Chess960`.
+    chess960: bool,
 }
 
 impl Drop for Process {
@@ -178,6 +180,7 @@ impl Process {
             input,
             output,
             lines: 1,
+            chess960: false,
         };
         process.send("uci")?;
         process.wait_for("uciok", REPLY)?;
@@ -235,6 +238,11 @@ impl Process {
             self.option("MultiPV", lines)?;
             self.lines = lines;
         }
+        let chess960 = game.mode() == CastlingMode::Chess960;
+        if chess960 != self.chess960 {
+            self.send(&format!("setoption name UCI_Chess960 value {chess960}"))?;
+            self.chess960 = chess960;
+        }
         self.send(&position(game))?;
         let mut go = format!("go nodes {}", limit.nodes.max(1));
         if let Some(time) = limit.time {
@@ -242,7 +250,7 @@ impl Process {
         }
         // This is the last part, because UCI reads all words after it as moves.
         if let Some(m) = only {
-            go += &format!(" searchmoves {}", m.to_uci(CastlingMode::Standard));
+            go += &format!(" searchmoves {}", m.to_uci(game.mode()));
         }
         self.send(&go)?;
         // One thread searches far more than 10,000 nodes in a second.
@@ -267,7 +275,7 @@ fn position(game: &Game) -> String {
     if !game.moves().is_empty() {
         text += " moves";
         for m in game.moves() {
-            text += &format!(" {}", m.to_uci(CastlingMode::Standard));
+            text += &format!(" {}", m.to_uci(game.mode()));
         }
     }
     text

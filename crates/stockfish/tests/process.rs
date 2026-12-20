@@ -56,3 +56,15 @@ fn searches_one_move_only() {
     assert_eq!(line.moves[0], *other.unwrap());
     assert_ne!(line.score, Score::Mate(1));
 }
+
+#[test]
+#[ignore = "needs Stockfish"]
+fn castles_in_chess960_and_then_plays_standard_chess() {
+    let mut stockfish = start();
+    let mut game = Game::from_fen("1k2r3/8/8/8/8/8/8/R4KR1 w GAe - 0 1").unwrap();
+    game.play_uci("f1g1").unwrap();
+    for game in [game, Game::default()] {
+        let lines = stockfish.analyse(&game, 1, Limit::nodes(5_000)).unwrap();
+        assert!(game.position().is_legal(lines[0].moves[0]));
+    }
+}
