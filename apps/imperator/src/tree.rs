@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use imperator_core::Game;
+use imperator_core::pgn::{Note, Record, Variation};
 use shakmaty::san::SanPlus;
 use shakmaty::{Chess, Color, Move, Position};
 
@@ -18,9 +19,8 @@ pub struct Node {
     pub parent: usize,
     /// The first child continues the line. The others are variations.
     pub children: Vec<usize>,
-    pub comment: String,
-    /// The numeric glyphs of PGN, for example 4 for `??`.
-    pub glyphs: Vec<u8>,
+    /// The comment, the signs, the evaluation, and the arrows.
+    pub note: Note,
     pub clock: Option<Duration>,
     /// Half-moves from the first position.
     pub depth: usize,
@@ -50,6 +50,14 @@ pub enum Row {
     Comment(String),
 }
 
+/// The parts of a record that a game and a variation have together.
+struct Line<'a> {
+    game: &'a Game,
+    clocks: &'a [Option<Duration>],
+    notes: &'a [Note],
+    variations: &'a [Variation],
+}
+
 #[derive(Clone, Debug)]
 pub struct Tree {
     nodes: Vec<Node>,
@@ -65,8 +73,7 @@ impl Tree {
                 san: String::new(),
                 parent: ROOT,
                 children: Vec::new(),
-                comment: String::new(),
-                glyphs: Vec::new(),
+                note: Note::default(),
                 clock: None,
                 depth: 0,
             }],
@@ -81,6 +88,93 @@ impl Tree {
         }
         tree.at = tree.last();
         tree
+    }
+
+    /// Reads a game with its notes and its variations.
+    pub fn from_record(record: &Record) -> Tree {
+        let mut tree = Tree::new(record.game.positions()[0].clone());
+        tree.nodes[ROOT].note = record.start.clone();
+        let line = Line {
+            game: &record.game,
+            clocks: &record.clocks,
+            notes: &record.notes,
+            variations: &record.variations,
+        };
+        tree.read(ROOT, &line);
+        tree.at = tree.last();
+        tree
+    }
+
+    fn read(&mut self, start: usize, line: &Line) {
+        let mut nodes = vec![start];
+        for (place, play) in line.game.moves().iter().enumerate() {
+            let parent = *nodes.last().expect("the line has a start");
+            let Some(new) = self.add(parent, *play) else {
+                break;
+            };
+            let node = &mut self.nodes[new];
+            node.clock = line.clocks.get(place).copied().flatten();
+            node.note = line.notes.get(place).cloned().unwrap_or_default();
+            nodes.push(new);
+        }
+        for side in line.variations {
+            if let Some(parent) = nodes.get(side.at) {
+                let line = Line {
+                    game: &side.game,
+                    clocks: &side.clocks,
+                    notes: &side.notes,
+                    variations: &side.variations,
+                };
+                self.read(*parent, &line);
+            }
+        }
+    }
+
+    /// Writes the moves, the notes, and the variations into a record. The
+    /// tags and the result do not change.
+    pub fn write(&self, record: &mut Record) {
+        let Variation {
+            game,
+            clocks,
+            notes,
+            variations,
+            ..
+        } = self.branch(ROOT, ROOT, 0);
+        record.start = self.nodes[ROOT].note.clone();
+        record.game = game;
+        record.clocks = clocks;
+        record.notes = notes;
+        record.variations = variations;
+    }
+
+    /// The line that starts with a child of a node. The other children of
+    /// that node are a work for the caller.
+    fn branch(&self, parent: usize, first: usize, at: usize) -> Variation {
+        let mut found = Variation {
+            at,
+            game: Game::from_position(self.nodes[parent].position.clone()),
+            ..Variation::default()
+        };
+        let mut node = first;
+        if first != ROOT {
+            self.push(&mut found, first);
+        }
+        while let Some((main, sides)) = self.nodes[node].children.split_first() {
+            let place = found.game.moves().len();
+            self.push(&mut found, *main);
+            let sides = sides.iter().map(|side| self.branch(node, *side, place));
+            found.variations.extend(sides);
+            node = *main;
+        }
+        found
+    }
+
+    fn push(&self, line: &mut Variation, node: usize) {
+        let node = &self.nodes[node];
+        let play = node.play.expect("only the first position has no move");
+        line.game.play(play).expect("the tree has only legal moves");
+        line.clocks.push(node.clock);
+        line.notes.push(node.note.clone());
     }
 
     pub fn at(&self) -> usize {
@@ -175,8 +269,7 @@ impl Tree {
             san,
             parent,
             children: Vec::new(),
-            comment: String::new(),
-            glyphs: Vec::new(),
+            note: Note::default(),
             clock: None,
             depth: before.depth + 1,
         };
@@ -271,7 +364,7 @@ impl Tree {
                 cells[usize::from(!white)] = self.cell(*main, false);
             }
             open = white;
-            let comment = &self.nodes[*main].comment;
+            let comment = &self.nodes[*main].note.comment;
             if !comment.is_empty() {
                 rows.push(Row::Comment(comment.clone()));
                 open = false;
@@ -312,7 +405,7 @@ impl Tree {
         Cell {
             node,
             san: format!("{number}{}", this.san),
-            glyphs: this.glyphs.clone(),
+            glyphs: this.note.nags.clone(),
         }
     }
 }
@@ -421,9 +514,30 @@ mod tests {
     #[test]
     fn a_comment_divides_a_pair_of_moves() {
         let mut tree = tree("e2e4 e7e5");
-        tree.node_mut(1).comment = "The king's pawn.".to_string();
+        tree.node_mut(1).note.comment = "The king's pawn.".to_string();
         let rows = tree.rows();
         assert_eq!(rows.len(), 3);
         assert!(matches!(&rows[2], Row::Moves { cells, .. } if cells[0].node == 0));
+    }
+
+    #[test]
+    fn a_record_keeps_its_notes_and_its_variations() {
+        let text = "1. e4 { best } 1... e5 $2 ( 1... c5 2. Nf3 ( 2. c3 d5 ) 2... d6 ) ( 1... e6 ) \
+                    2. Nf3 { [%clk 0:01:00] } *";
+        let read = |text: &str| {
+            imperator_core::pgn::Records::new(text.as_bytes())
+                .next()
+                .unwrap()
+                .unwrap()
+        };
+        let first = read(text);
+        let tree = Tree::from_record(&first);
+        assert_eq!(tree.main().len(), 3);
+        assert_eq!(tree.here().clock, Some(Duration::from_secs(60)));
+        let mut second = first.clone();
+        tree.write(&mut second);
+        assert_eq!(second.to_string(), first.to_string());
+        assert_eq!(second.variations.len(), 2);
+        assert_eq!(second.variations[0].variations.len(), 1);
     }
 }
