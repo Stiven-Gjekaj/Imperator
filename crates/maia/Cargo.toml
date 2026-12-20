@@ -18,6 +18,7 @@ coreml = ["ort/coreml"]
 [dependencies]
 imperator-core.workspace = true
 lru.workspace = true
+memmap2.workspace = true
 ort.workspace = true
 shakmaty.workspace = true
 thiserror.workspace = true

@@ -9,8 +9,55 @@
 //! fields that can have a number type in them, and copies all others. The
 //! numbers of the fields come from `onnx.proto`.
 
+use std::fs::File;
+use std::io::Read;
+use std::ops::Deref;
+use std::path::Path;
+
+use memmap2::MmapMut;
+
 const HALF: u64 = 10;
 const FULL: u64 = 1;
+
+/// Memory that comes directly from the system.
+///
+/// macOS keeps a large block for a program after the program frees it. With a
+/// `Vec`, the application holds 440 MB more for its full life.
+pub struct Buffer {
+    map: MmapMut,
+    len: usize,
+}
+
+impl Buffer {
+    pub fn new(size: usize) -> Option<Buffer> {
+        let map = MmapMut::map_anon(size.max(1)).ok()?;
+        Some(Buffer { map, len: 0 })
+    }
+
+    pub fn read(path: &Path) -> Option<Buffer> {
+        let mut file = File::open(path).ok()?;
+        let len = usize::try_from(file.metadata().ok()?.len()).ok()?;
+        let mut buffer = Buffer::new(len)?;
+        file.read_exact(&mut buffer.map[..len]).ok()?;
+        buffer.len = len;
+        Some(buffer)
+    }
+
+    fn add(&mut self, data: &[u8]) -> Option<()> {
+        let end = self.len.checked_add(data.len())?;
+        self.map.get_mut(self.len..end)?.copy_from_slice(data);
+        self.len = end;
+        Some(())
+    }
+}
+
+impl Deref for Buffer {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        &self.map[..self.len]
+    }
+}
 
 enum Value<'a> {
     Number(u64),
@@ -21,8 +68,8 @@ enum Value<'a> {
 
 /// The fp32 form of a model, or `None` if the file has a form that this code
 /// does not know. The caller then uses the file as it is.
-pub fn widen(model: &[u8]) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(model.len() * 2 + (1 << 20));
+pub fn widen(model: &[u8]) -> Option<Buffer> {
+    let mut out = Buffer::new(model.len() * 2 + (1 << 20))?;
     each(model, &mut out, |field, value, out| match (field, value) {
         (7, Value::Bytes(data)) => inside(field, out, |out| graph(data, out)),
         // The nodes of a function.
@@ -37,7 +84,7 @@ pub fn widen(model: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn graph(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
+fn graph(data: &[u8], out: &mut Buffer) -> Option<()> {
     each(data, out, |field, value, out| match (field, value) {
         (1, Value::Bytes(data)) => inside(field, out, |out| node(data, out)),
         (5, Value::Bytes(data)) => inside(field, out, |out| tensor(data, out)),
@@ -46,14 +93,14 @@ fn graph(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
     })
 }
 
-fn node(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
+fn node(data: &[u8], out: &mut Buffer) -> Option<()> {
     each(data, out, |field, value, out| match (field, value) {
         (5, Value::Bytes(data)) => inside(field, out, |out| attribute(data, out)),
         (_, value) => copy(field, &value, out),
     })
 }
 
-fn attribute(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
+fn attribute(data: &[u8], out: &mut Buffer) -> Option<()> {
     let is_type = matches!(find(data, 1)?, Some(Value::Bytes(b"to" | b"dtype")));
     each(data, out, |field, value, out| match (field, value) {
         (3, Value::Number(HALF)) if is_type => copy(field, &Value::Number(FULL), out),
@@ -63,17 +110,17 @@ fn attribute(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
     })
 }
 
-fn tensor(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
+fn tensor(data: &[u8], out: &mut Buffer) -> Option<()> {
     if !matches!(find(data, 2)?, Some(Value::Number(HALF))) {
-        out.extend_from_slice(data);
-        return Some(());
+        return out.add(data);
     }
     each(data, out, |field, value, out| match (field, value) {
         (2, _) => copy(field, &Value::Number(FULL), out),
         (9, Value::Bytes(data)) => inside(field, out, |out| {
             let (numbers, rest) = data.as_chunks::<2>();
-            let numbers = numbers.iter().map(|half| full(u16::from_le_bytes(*half)));
-            out.extend(numbers.flat_map(f32::to_le_bytes));
+            for half in numbers {
+                out.add(&full(u16::from_le_bytes(*half)).to_le_bytes())?;
+            }
             rest.is_empty().then_some(())
         }),
         // The values are in a different field, or in a different file.
@@ -83,7 +130,7 @@ fn tensor(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
 }
 
 /// The name and the type of an input, an output, or a value between.
-fn information(data: &[u8], out: &mut Vec<u8>) -> Option<()> {
+fn information(data: &[u8], out: &mut Buffer) -> Option<()> {
     each(data, out, |field, value, out| match (field, value) {
         (2, Value::Bytes(data)) => inside(field, out, |out| {
             each(data, out, |field, value, out| match (field, value) {
@@ -113,8 +160,8 @@ fn full(half: u16) -> f32 {
 
 fn each(
     mut data: &[u8],
-    out: &mut Vec<u8>,
-    mut read: impl FnMut(u64, Value, &mut Vec<u8>) -> Option<()>,
+    out: &mut Buffer,
+    mut read: impl FnMut(u64, Value, &mut Buffer) -> Option<()>,
 ) -> Option<()> {
     while !data.is_empty() {
         let (field, value) = next(&mut data)?;
@@ -161,47 +208,45 @@ fn number(data: &mut &[u8]) -> Option<u64> {
     None
 }
 
-fn put(mut number: u64, out: &mut Vec<u8>) {
+fn put(mut number: u64, out: &mut Buffer) -> Option<()> {
     while number >= 0x80 {
-        out.push(number as u8 | 0x80);
+        out.add(&[number as u8 | 0x80])?;
         number >>= 7;
     }
-    out.push(number as u8);
+    out.add(&[number as u8])
 }
 
-#[allow(clippy::unnecessary_wraps)]
-fn copy(field: u64, value: &Value, out: &mut Vec<u8>) -> Option<()> {
+fn copy(field: u64, value: &Value, out: &mut Buffer) -> Option<()> {
     match value {
         Value::Number(number) => {
-            put(field << 3, out);
-            put(*number, out);
+            put(field << 3, out)?;
+            put(*number, out)
         }
         Value::Bytes(data) => {
-            put(field << 3 | 2, out);
-            put(data.len() as u64, out);
-            out.extend_from_slice(data);
+            put(field << 3 | 2, out)?;
+            put(data.len() as u64, out)?;
+            out.add(data)
         }
         Value::Fixed(data) => {
-            put(field << 3 | if data.len() == 8 { 1 } else { 5 }, out);
-            out.extend_from_slice(data);
+            put(field << 3 | if data.len() == 8 { 1 } else { 5 }, out)?;
+            out.add(data)
         }
     }
-    Some(())
 }
 
 /// Writes a message in a message. Its length is not known before, so the
 /// length always has five bytes, which the format permits.
 fn inside(
     field: u64,
-    out: &mut Vec<u8>,
-    write: impl FnOnce(&mut Vec<u8>) -> Option<()>,
+    out: &mut Buffer,
+    write: impl FnOnce(&mut Buffer) -> Option<()>,
 ) -> Option<()> {
-    put(field << 3 | 2, out);
-    let start = out.len() + 5;
-    out.extend([0; 5]);
+    put(field << 3 | 2, out)?;
+    let start = out.len + 5;
+    out.add(&[0; 5])?;
     write(out)?;
-    let length = u32::try_from(out.len() - start).ok()?;
-    for (i, byte) in out[start - 5..start].iter_mut().enumerate() {
+    let length = u32::try_from(out.len - start).ok()?;
+    for (i, byte) in out.map[start - 5..start].iter_mut().enumerate() {
         let more = if i < 4 { 0x80 } else { 0 };
         *byte = (length >> (7 * i)) as u8 & 0x7f | more;
     }
@@ -213,15 +258,15 @@ mod tests {
     use super::*;
 
     fn bytes(field: u64, data: &[u8]) -> Vec<u8> {
-        let mut out = Vec::new();
-        copy(field, &Value::Bytes(data), &mut out);
-        out
+        let mut out = Buffer::new(1 << 10).unwrap();
+        copy(field, &Value::Bytes(data), &mut out).unwrap();
+        out.to_vec()
     }
 
     fn value(field: u64, number: u64) -> Vec<u8> {
-        let mut out = Vec::new();
-        copy(field, &Value::Number(number), &mut out);
-        out
+        let mut out = Buffer::new(1 << 10).unwrap();
+        copy(field, &Value::Number(number), &mut out).unwrap();
+        out.to_vec()
     }
 
     /// Goes to a field in a field.
@@ -287,6 +332,17 @@ mod tests {
         let graph = bytes(1, &split);
         let wide = widen(&bytes(7, &graph)).unwrap();
         assert!(matches!(at(&wide, &[7, 1, 5, 3]), Value::Number(HALF)));
+    }
+
+    #[test]
+    fn a_buffer_holds_a_file_and_refuses_more_than_its_size() {
+        let path = std::env::temp_dir().join(format!("imperator-widen-{}", std::process::id()));
+        std::fs::write(&path, b"model").unwrap();
+        let mut buffer = Buffer::read(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(&*buffer, b"model");
+        assert!(buffer.add(&[0; 1 << 20]).is_none());
+        assert_eq!(&*buffer, b"model");
     }
 
     #[test]

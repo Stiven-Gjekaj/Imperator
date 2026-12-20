@@ -38,6 +38,7 @@ device_query = "4.0.1"
 enigo = "0.6.1"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 lru = "0.19"
+memmap2 = "0.9"
 num_cpus = "1.17"
 ort = "=2.0.0-rc.15"
 pgn-reader = "0.29.2"

@@ -3758,6 +3758,7 @@ dependencies = [
  "criterion",
  "imperator-core",
  "lru 0.19.2",
+ "memmap2",
  "ort",
  "serde",
  "serde_json",

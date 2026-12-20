@@ -12,7 +12,7 @@ use shakmaty::Chess;
 
 use crate::MaiaError;
 use crate::encode::{self, CHANNELS, HISTORY, MOVES, SQUARES};
-use crate::widen::widen;
+use crate::widen::{Buffer, widen};
 
 /// The hardware that runs the network.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -93,7 +93,7 @@ impl Network {
             .map_err(ort::Error::from)?;
         let cpu = provider == Provider::Cpu || provider == Provider::Auto && !GPU;
         let half = cpu && path.to_string_lossy().contains(".fp16");
-        let wide = half.then(|| widen(&std::fs::read(path).ok()?)).flatten();
+        let wide = half.then(|| widen(&Buffer::read(path)?)).flatten();
         let session = match &wide {
             Some(model) => builder.commit_from_memory(model)?,
             None => builder.commit_from_file(path)?,
