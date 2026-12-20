@@ -2,6 +2,7 @@
 
 mod actions;
 mod app;
+mod backup;
 mod board;
 mod board_view;
 mod comfort;

@@ -121,6 +121,11 @@ impl App {
         }
     }
 
+    /// A restore calls this before it reads the look again.
+    pub fn forget_look(&self) {
+        self.looks.own.replace(None);
+    }
+
     /// Changes the own look. Its other parts come from the look of now.
     pub fn change_look(&self, change: impl FnOnce(&mut Theme)) {
         let mut theme = match &*self.looks.own.borrow() {

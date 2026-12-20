@@ -62,37 +62,18 @@ impl App {
         data.on_backup(|| {
             let (day, _) = system::local(now_unix());
             let name = format!("imperator {}.imperator", day);
-            pick::save(&name, BACKUP, |app, path| {
-                app.store.ask(
-                    move |library| library.backup(&path),
-                    |app, ()| app.toast(t("The backup is complete.")),
-                );
-            });
+            pick::save(&name, BACKUP, |app, path| app.back_up(path));
         });
         data.on_restore(|| {
             pick::open(BACKUP, |app, path| {
                 app.ask(
                     &t("Restore this backup?"),
-                    &t("The backup replaces all games. The program first makes a copy of them."),
+                    &t("The backup replaces all games, settings, opponents, friends, and boards. The program first makes a copy of them."),
                     &t("Restore"),
                     move |app| app.restore(path),
                 );
             });
         });
-    }
-
-    fn restore(&self, path: PathBuf) {
-        self.store.ask(
-            move |library| library.restore(&path),
-            |app, copy| {
-                app.show_library();
-                let text = t("The backup is in the library.");
-                match copy {
-                    Some(copy) => app.toast_undo(text, move |app| app.restore(copy)),
-                    None => app.toast(text),
-                }
-            },
-        );
     }
 
     /// Reads the list again from its start.

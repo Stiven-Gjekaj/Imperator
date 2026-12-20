@@ -206,8 +206,8 @@ export component LibraryPage inherits Rectangle {
             Btn { icon: @image-url("icons/copy.svg"); hint: @tr("Add a PGN from the clipboard"); clicked => { LibraryData.import-clipboard(); } }
             Btn { icon: @image-url("icons/lichess.svg"); hint: @tr("Add the games of a Lichess user"); clicked => { LibraryData.import-lichess(); } }
             Btn { icon: @image-url("icons/export.svg"); hint: @tr("Save the games of this list as PGN"); enabled: LibraryData.total > 0; clicked => { LibraryData.export-all(); } }
-            Btn { icon: @image-url("icons/save.svg"); text: root.narrow ? "" : @tr("Backup"); hint: @tr("Save a backup of the library"); clicked => { LibraryData.backup(); } }
-            Btn { icon: @image-url("icons/undo.svg"); text: root.narrow ? "" : @tr("Restore"); hint: @tr("Read a backup of the library"); clicked => { LibraryData.restore(); } }
+            Btn { icon: @image-url("icons/save.svg"); text: root.narrow ? "" : @tr("Backup"); hint: @tr("Save all data as one file"); clicked => { LibraryData.backup(); } }
+            Btn { icon: @image-url("icons/undo.svg"); text: root.narrow ? "" : @tr("Restore"); hint: @tr("Read all data from a backup"); clicked => { LibraryData.restore(); } }
         }
         Segments { label: @tr("View"); options: [@tr("Games"), @tr("Statistics")]; current <=> LibraryData.tab; }
         if LibraryData.tab == 0: Games { vertical-stretch: 1; narrow: root.narrow; }
