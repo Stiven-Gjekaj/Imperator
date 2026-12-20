@@ -2,10 +2,12 @@
 
 mod invite;
 mod people;
+mod table;
 mod wire;
 
 pub use invite::{Invite, Purpose};
 pub use people::{Address, Friend, Friends, Identity, Key, NAME_LIMIT, Person};
+pub use table::Score;
 pub use wire::{CHAT_LIMIT, FirstColor, Party, Settings};
 
 #[derive(Debug, thiserror::Error)]
