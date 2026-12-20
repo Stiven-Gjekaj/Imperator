@@ -10,10 +10,12 @@
 mod archive;
 mod disk;
 mod parts;
+mod place;
 #[cfg(test)]
 mod testing;
 
 pub use parts::{Kind, License, Part, all, parts};
+pub use place::{State, missing, ready, state};
 
 use std::path::PathBuf;
 
