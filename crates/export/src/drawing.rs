@@ -123,6 +123,23 @@ pub fn png(pixmap: &Pixmap) -> Result<Vec<u8>, ExportError> {
     pixmap.encode_png().map_err(problem)
 }
 
+/// Reads a PNG file of a person. The size is in the first part of the file, so
+/// a small file with very many pixels needs no memory.
+pub fn read_png(file: &[u8], largest: u32) -> Result<Pixmap, ExportError> {
+    let bad = |problem: &str| ExportError::Png(problem.to_string());
+    let side = |at: usize| {
+        let bytes = file.get(at..at + 4)?.try_into().ok()?;
+        Some(u32::from_be_bytes(bytes))
+    };
+    let (Some(width), Some(height)) = (side(16), side(20)) else {
+        return Err(bad("it is too short"));
+    };
+    if width.max(height) > largest {
+        return Err(bad(&format!("it has more than {largest} pixels on a side")));
+    }
+    Pixmap::decode_png(file).map_err(|error| bad(&error.to_string()))
+}
+
 /// Paints an SVG text as a PNG file with a square box, for example a piece, a
 /// portrait, or the icon.
 pub fn svg_to_png(svg: &str, size: u32) -> Result<Vec<u8>, ExportError> {

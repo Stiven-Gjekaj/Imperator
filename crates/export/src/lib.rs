@@ -5,6 +5,8 @@
 //! - [`Picture`] writes a position as SVG or PNG.
 //! - [`Film`] writes a game as GIF or as a video.
 //! - [`ReviewPage`] writes the review of a game as one HTML file.
+//! - [`Opponent`] has a name, a picture, a level, and a style. It is a file to
+//!   share too.
 //!
 //! Data from a file is never a path, and each part has a size limit.
 
@@ -13,6 +15,7 @@ mod drawing;
 mod error;
 mod film;
 mod mp4;
+mod opponent;
 mod page;
 mod picture;
 mod theme;
@@ -22,6 +25,7 @@ mod wave;
 pub use drawing::svg_to_png;
 pub use error::ExportError;
 pub use film::Film;
+pub use opponent::{Opponent, Portrait, Style};
 pub use page::ReviewPage;
 pub use picture::Picture;
 pub use theme::{Board, Color, Colors, PieceSet, Sound, SoundSet, Theme};

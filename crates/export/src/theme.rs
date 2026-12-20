@@ -230,7 +230,7 @@ fn role_index(role: Role) -> usize {
         .unwrap_or(0)
 }
 
-fn own_name(name: &str) -> Result<String, ExportError> {
+pub fn own_name(name: &str) -> Result<String, ExportError> {
     let name = clean_line(name, NAME);
     if name.is_empty() {
         return Err(ExportError::Value("a name is necessary".to_string()));
