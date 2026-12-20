@@ -187,11 +187,14 @@ mod tests {
         };
         let mut reviewer = Reviewer::new(game.clone(), setup);
         for ply in 0..times.len() * 2 {
-            let best = crate::review::uci(game.moves()[ply]);
-            let mut step = step(&game, ply, &best, [500, 500]);
             let position = &game.positions()[ply];
+            let best = crate::review::uci(position, game.moves()[ply]);
+            let mut step = step(&game, ply, &best, [500, 500]);
             let legal = shakmaty::Position::legal_moves(position);
-            let names: Vec<String> = legal.iter().map(|m| crate::review::uci(*m)).collect();
+            let names: Vec<String> = legal
+                .iter()
+                .map(|m| crate::review::uci(position, *m))
+                .collect();
             let share = if difficult.contains(&ply) {
                 1.0 / names.len() as f32
             } else {

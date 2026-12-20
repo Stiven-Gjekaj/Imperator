@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use shakmaty::{Chess, Position};
 
 use crate::CoachError;
-use crate::review::{Choice, choice, uci};
+use crate::review::{Choice, choice};
 
 /// A position with the moves of the people at a level. Do not show the moves
 /// before the person answers.
@@ -97,10 +97,10 @@ fn spread<T>(all: Vec<T>, count: usize) -> Vec<T> {
 impl Question {
     /// Gives the points for a move in UCI notation.
     pub fn answer(&self, text: &str) -> Result<Guess, CoachError> {
-        // The text can have a different form of castling, so the board reads
-        // it.
-        let played = uci(Game::from_fen(&self.fen)?.play_uci(text)?);
-        let find = |m: &&Choice| m.uci == played;
+        // Compare the moves and not the text, because a castling has two forms.
+        let game = Game::from_fen(&self.fen)?;
+        let played = game.clone().play_uci(text)?;
+        let find = |m: &&Choice| game.clone().play_uci(&m.uci).is_ok_and(|m| m == played);
         let (Some(usual), Some(played)) = (self.moves.first(), self.moves.iter().find(find)) else {
             return Err(CoachError::Puzzle("the question has no such move".into()));
         };
@@ -140,6 +140,16 @@ mod tests {
     fn a_clear_answer_makes_no_question() {
         assert!(ask(&[("e2e4", 0.95)]).is_none());
         assert!(ask(&[("e2e4", 0.2), ("d2d4", 0.2)]).is_none());
+    }
+
+    #[test]
+    fn a_question_can_have_the_castling_of_chess960() {
+        let game = Game::from_fen("4k3/8/8/8/8/8/8/1K5R w H - 0 1").unwrap();
+        let people = people(game.position(), &[("b1h1", 0.5), ("b1b2", 0.3)]);
+        let question = question(&game, 0, 1500, &people).unwrap();
+        let guess = question.answer("b1h1").unwrap();
+        assert_eq!((guess.points, guess.played.san.as_str()), (100, "O-O"));
+        assert_eq!(guess.played.uci, "b1h1");
     }
 
     #[test]

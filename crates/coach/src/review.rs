@@ -9,7 +9,7 @@ use imperator_maia::{Maia, Prediction};
 use imperator_stockfish::{Line, Score, Stockfish};
 use serde::{Deserialize, Serialize};
 use shakmaty::san::SanPlus;
-use shakmaty::{CastlingMode, Chess, Color, Move, Position};
+use shakmaty::{Chess, Color, Move, Position};
 
 use crate::accuracy::{self, Accuracy};
 use crate::explain::{Explanation, explain};
@@ -453,15 +453,17 @@ fn point(ply: usize, score: Score, side: Color) -> Point {
     }
 }
 
-pub(crate) fn uci(m: Move) -> String {
-    m.to_uci(CastlingMode::Standard).to_string()
+/// A move in UCI notation. The position is from the same game, because
+/// Chess960 writes a castling in a different form.
+pub(crate) fn uci(position: &Chess, m: Move) -> String {
+    m.to_uci(position.castles().mode()).to_string()
 }
 
 pub(crate) fn choice(position: &Chess, m: Move, humans: &Prediction) -> Choice {
     let found = humans.moves.iter().find(|(other, _)| *other == m);
     Choice {
         san: SanPlus::from_move(position.clone(), m).to_string(),
-        uci: uci(m),
+        uci: uci(position, m),
         share: found.map_or(0.0, |(_, share)| *share),
     }
 }

@@ -74,7 +74,7 @@ impl Practice {
         let same = played
             .iter()
             .zip(&self.opening.moves)
-            .all(|(m, book)| uci(*m) == *book);
+            .all(|(m, book)| uci(self.game.position(), *m) == *book);
         let next = self.opening.moves.get(played.len())?;
         same.then_some(next.as_str())
     }
@@ -94,7 +94,10 @@ impl Practice {
         Ok(match book {
             Some(book) if book == played.uci => Judgement::Book,
             Some(book) => {
-                let expected = people.moves.iter().find(|(other, _)| uci(*other) == book);
+                let expected = people
+                    .moves
+                    .iter()
+                    .find(|(other, _)| uci(&before, *other) == book);
                 match expected {
                     Some((other, _)) => Judgement::Left {
                         expected: choice(&before, *other, people),
@@ -146,6 +149,7 @@ fn select(people: &Prediction, random: f32) -> Option<Move> {
 mod tests {
     use super::*;
     use crate::testing::people;
+    use shakmaty::Chess;
 
     fn italian(side: Side) -> Practice {
         let opening = Opening {
@@ -170,7 +174,7 @@ mod tests {
         // People play c5 more often here, but the opening has e5.
         let shares = now(&practice, &[("c7c5", 0.9)]);
         let m = practice.answer(&shares, 0.0).unwrap().unwrap();
-        assert_eq!(uci(m), "e7e5");
+        assert_eq!(uci(&Chess::default(), m), "e7e5");
         assert_eq!(practice.book(), Some("g1f3"));
     }
 
@@ -186,7 +190,7 @@ mod tests {
         // After that, the bot plays as people do.
         let shares = now(&practice, &[("g8f6", 0.7), ("d7d5", 0.3)]);
         let m = practice.answer(&shares, 0.9).unwrap().unwrap();
-        assert_eq!(uci(m), "d7d5");
+        assert_eq!(uci(&Chess::default(), m), "d7d5");
         let shares = now(&practice, &[("c2c4", 1.0)]);
         let judged = practice.play("c2c4", &shares).unwrap();
         assert!(matches!(judged, Judgement::After { .. }));
@@ -203,7 +207,10 @@ mod tests {
         for index in 0..1000 {
             let m = select(&shares, index as f32 / 1000.0).unwrap();
             let names = ["e2e4", "d2d4", "c2c4", "h2h4"];
-            counts[names.iter().position(|name| *name == uci(m)).unwrap()] += 1;
+            counts[names
+                .iter()
+                .position(|name| *name == uci(&Chess::default(), m))
+                .unwrap()] += 1;
         }
         assert!((counts[0] - 510i32).abs() <= 2, "{counts:?}");
         assert!((counts[2] - 184i32).abs() <= 2, "{counts:?}");

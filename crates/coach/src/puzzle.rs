@@ -145,7 +145,8 @@ impl Attempt {
             self.done = self.solution.len();
             return Ok(Answer::Solved);
         }
-        if crate::review::uci(m) != *expected {
+        // Compare the moves and not the text, because a castling has two forms.
+        if m != self.game.clone().play_uci(expected)? {
             self.errors += 1;
             return Ok(Answer::Wrong);
         }
@@ -285,6 +286,18 @@ mod tests {
         let fen = "6k1/5ppp/8/8/8/8/5PPP/RR4K1 w - - 0 1";
         let mut attempt = Attempt::new(&puzzle(fen, "a1a8")).unwrap();
         assert_eq!(attempt.play("b1b8").unwrap(), Answer::Solved);
+    }
+
+    #[test]
+    fn each_form_of_castling_is_correct() {
+        // The king is on b1 in Chess960.
+        let chess960 = puzzle("4k3/8/8/8/8/8/8/1K5R w H - 0 1", "b1h1");
+        let mut attempt = Attempt::new(&chess960).unwrap();
+        assert_eq!(attempt.play("b1h1").unwrap(), Answer::Solved);
+        // A game of Chess960 can write a usual castling in this form.
+        let usual = puzzle("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1h1");
+        let mut attempt = Attempt::new(&usual).unwrap();
+        assert_eq!(attempt.play("e1g1").unwrap(), Answer::Solved);
     }
 
     #[test]

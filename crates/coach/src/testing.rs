@@ -5,7 +5,7 @@ use imperator_core::Game;
 use imperator_maia::{Prediction, Value};
 use imperator_stockfish::{Line, Score};
 use shakmaty::uci::UciMove;
-use shakmaty::{CastlingMode, Chess, Move, Position};
+use shakmaty::{Chess, Move, Position};
 
 pub fn game(moves: &str) -> Game {
     play(Game::default(), moves)
@@ -76,7 +76,7 @@ pub fn step(game: &Game, ply: usize, best: &str, white: [i32; 2]) -> Step {
         depth: 10,
         moves: vec![m],
     });
-    let name = |m: Move| m.to_uci(CastlingMode::Standard).to_string();
+    let name = |m: Move| crate::review::uci(position, m);
     let human = |m: Move| HumanMove {
         san: name(m),
         probability: 0.5,
