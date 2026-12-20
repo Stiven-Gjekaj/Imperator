@@ -11,6 +11,7 @@ use slint::{ComponentHandle, ModelRc};
 use crate::app::{App, copy, later, with};
 use crate::commands::{COMMANDS, plain};
 use crate::library_view::model;
+use crate::licenses;
 use crate::looks::{OWN, color_list, to_color};
 use crate::words::{self, t, tf};
 use crate::{log, pick, system, ui, update};
@@ -20,7 +21,6 @@ const PICTURE: pick::Kind = ("Picture", &["png", "jpg", "jpeg", "svg"]);
 const ISSUES: &str = "https://github.com/Stiven-Gjekaj/Imperator/issues";
 /// A picture, a sound, or a theme that is larger is a mistake.
 const LARGEST: u64 = 1 << 26;
-const LICENSES: &str = include_str!("../../../assets/LICENSES.md");
 
 /// Reads a file that the person selected.
 pub fn read(path: &Path) -> Result<Vec<u8>, String> {
@@ -46,7 +46,6 @@ impl App {
         data.set_pieces(ModelRc::from(self.lists.pieces.clone()));
         data.on_language_changed(|| with(|app| app.change_language()));
         data.set_version(env!("CARGO_PKG_VERSION").into());
-        data.set_licenses(LICENSES.into());
         data.set_data_folder(log::scrub(&files::data().display().to_string()).into());
         data.on_changed(|| with(|app| app.read_settings()));
         data.on_section_changed(|| with(|app| app.show_settings()));
@@ -97,6 +96,13 @@ impl App {
                     app.choose(|prefs| prefs.keys = before);
                     app.show_keys();
                 });
+            });
+        });
+        data.on_show_licenses(|| {
+            with(|app| {
+                let lines = licenses::lines().into_iter().map(Into::into);
+                let data = app.window.global::<ui::SettingsData>();
+                data.set_licenses(model(lines.collect()));
             });
         });
         data.on_open_data(|| {
@@ -433,12 +439,11 @@ impl App {
     /// Makes a report that the person reads, and that goes nowhere.
     pub fn open_report(self: &Rc<App>) {
         let text = format!(
-            "Imperator {}\nSystem: {} {}\nProcessor for the models: {}\nModels: {}\n\n\
+            "Imperator {}\nSystem: {} {}\nModels: {}\n\n\
              What did you do?\n\n\nWhat did you expect?\n\n\nMessages of the program:\n{}\n",
             env!("CARGO_PKG_VERSION"),
             std::env::consts::OS,
             std::env::consts::ARCH,
-            self.window.global::<ui::SettingsData>().get_processor(),
             if self.can_play() { "present" } else { "absent" },
             log::last(),
         );

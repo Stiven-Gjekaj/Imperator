@@ -1,7 +1,7 @@
 // The choices of the person. Rust reads each value after `changed` and keeps
 // it, see src/settings_view.rs.
 
-import { ScrollView } from "std-widgets.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Look } from "board.slint";
 import { Btn, Kind, Icon, Card, Caption, Words, Heading, Field, Segments, Toggle, SliderBar, RowArea } from "widgets.slint";
@@ -86,10 +86,10 @@ export global SettingsData {
 
     // The program.
     in property <string> version;
-    in property <string> processor;
     in property <string> data-folder;
-    in property <string> licenses;
-    in-out property <bool> show-licenses;
+    // The lines of the list. It is empty until the person opens it.
+    in-out property <[string]> licenses;
+    callback show-licenses();
     callback open-data();
     callback search-update();
     callback report();
@@ -369,21 +369,22 @@ component ProgramSection inherits VerticalLayout {
     Card {
         title: @tr("Program");
         Words { text: @tr("Imperator {}", SettingsData.version); }
-        if SettingsData.processor != "": Caption { text: SettingsData.processor; }
         Caption { text: @tr("Your data: {}", SettingsData.data-folder); }
         FlexboxLayout {
             spacing: 8px;
             Btn { text: @tr("Open the folder of the data"); clicked => { SettingsData.open-data(); } }
             Btn { text: @tr("Search for a new version"); clicked => { SettingsData.search-update(); } }
             Btn { text: @tr("Report a problem"); clicked => { SettingsData.report(); } }
-            Btn { text: SettingsData.show-licenses ? @tr("Hide the licenses") : @tr("Show the licenses"); clicked => { SettingsData.show-licenses = !SettingsData.show-licenses; } }
+            Btn { text: SettingsData.licenses.length > 0 ? @tr("Hide the licenses") : @tr("Show the licenses"); clicked => { if SettingsData.licenses.length > 0 { SettingsData.licenses = []; } else { SettingsData.show-licenses(); } } }
         }
-        if SettingsData.show-licenses: Rectangle {
+        if SettingsData.licenses.length > 0: Rectangle {
             height: 340px;
             border-radius: Theme.radius;
             background: Theme.back;
-            ScrollView {
-                VerticalLayout { padding: 10px; Text { text: SettingsData.licenses; color: Theme.text; font-size: Theme.small; wrap: word-wrap; } }
+            ListView {
+                x: 10px;
+                width: parent.width - 20px;
+                for line in SettingsData.licenses: Text { width: parent.viewport-width; text: line; color: Theme.text; font-size: Theme.small; wrap: word-wrap; }
             }
         }
     }
