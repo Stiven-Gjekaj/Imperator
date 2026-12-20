@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.stiven_gjekaj.Imperator</id>
+  <name>Imperator</name>
+  <summary>Chess against opponents that play as people do</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.stiven_gjekaj">
+    <name>Stiven Gjekaj</name>
+  </developer>
+  <description>
+    <p>
+      Imperator is a chess game with its own opponents and its own coach. Each
+      opponent plays the moves that people at its level play, and it makes the
+      errors of that level. All work occurs on your computer.
+    </p>
+    <ul>
+      <li>Play at each level from 400 to 3000, with or without a clock.</li>
+      <li>Review a game and see what players at your level and above it do.</li>
+      <li>Train with your own errors, openings, and endgames.</li>
+      <li>Play with a friend, with no account and no server.</li>
+    </ul>
+    <p>
+      At the first start, Imperator downloads the human model Maia-3 and the
+      engine Stockfish.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.stiven_gjekaj.Imperator.desktop</launchable>
+  <url type="homepage">https://github.com/Stiven-Gjekaj/Imperator</url>
+  <url type="bugtracker">https://github.com/Stiven-Gjekaj/Imperator/issues</url>
+  <url type="vcs-browser">https://github.com/Stiven-Gjekaj/Imperator</url>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">mild</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="2.0.0" date="2026-12-20"/>
+  </releases>
+</component>

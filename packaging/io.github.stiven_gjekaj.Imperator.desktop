@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Imperator
+GenericName=Chess
+Comment=Play chess against opponents that play as people do
+Exec=imperator
+Icon=io.github.stiven_gjekaj.Imperator
+Terminal=false
+Categories=Game;BoardGame;
+Keywords=chess;board;coach;puzzle;
+StartupWMClass=io.github.stiven_gjekaj.Imperator

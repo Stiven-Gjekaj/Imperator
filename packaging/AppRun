@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts the program of the AppImage.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/usr/bin/imperator" "$@"

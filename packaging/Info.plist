@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Imperator</string>
+  <key>CFBundleDisplayName</key><string>Imperator</string>
+  <key>CFBundleIdentifier</key><string>io.github.stiven-gjekaj.Imperator</string>
+  <key>CFBundleExecutable</key><string>imperator</string>
+  <key>CFBundleIconFile</key><string>imperator</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>@SYSTEM@</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.board-games</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Stiven Gjekaj. GPL-3.0-or-later.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Imperator connects directly to the computer of a friend for a game.</string>
+</dict>
+</plist>
