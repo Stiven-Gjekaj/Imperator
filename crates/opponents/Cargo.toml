@@ -1,0 +1,17 @@
+[package]
+name = "imperator-opponents"
+description = "Changes the character of an opponent into a way to play."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+imperator-brain.workspace = true
+imperator-core.workspace = true
+imperator-export.workspace = true
+imperator-library.workspace = true
+shakmaty.workspace = true
