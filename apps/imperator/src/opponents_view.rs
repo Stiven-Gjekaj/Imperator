@@ -122,7 +122,8 @@ impl App {
             key: one.key.as_str().into(),
             name: one.opponent.name.as_str().into(),
             level: one.opponent.level as i32,
-            text: one.opponent.text.as_str().into(),
+            // The text of an own opponent has no translation, and stays.
+            text: t(&one.opponent.text).into(),
             portrait: picture(&one.opponent.portrait),
             own: one.own,
         });

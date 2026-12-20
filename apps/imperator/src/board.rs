@@ -8,7 +8,7 @@ use shakmaty::san::SanPlus;
 use shakmaty::uci::UciMove;
 use shakmaty::{Bitboard, ByColor, Chess, Color, File, Move, Piece, Position, Rank, Role, Square};
 
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 
 /// One piece that the board shows. Its place in the list stays the same for
 /// its whole life, so that the window can move it smoothly.
@@ -559,7 +559,12 @@ impl Board {
     /// The text of a square for a screen reader.
     pub fn name(&self, square: Square) -> String {
         match self.position.board().piece_at(square) {
-            Some(piece) => format!("{square} {} {}", piece.color, role_name(piece.role)),
+            Some(piece) => {
+                let text = piece
+                    .color
+                    .fold_wb(mark("{} white {}"), mark("{} black {}"));
+                tf(text, &[&square, &t(role_name(piece.role))])
+            }
             None => square.to_string(),
         }
     }
@@ -599,12 +604,12 @@ fn spoken(play: Move, after: &Chess) -> String {
 
 pub fn role_name(role: Role) -> &'static str {
     match role {
-        Role::Pawn => "pawn",
-        Role::Knight => "knight",
-        Role::Bishop => "bishop",
-        Role::Rook => "rook",
-        Role::Queen => "queen",
-        Role::King => "king",
+        Role::Pawn => mark("pawn"),
+        Role::Knight => mark("knight"),
+        Role::Bishop => mark("bishop"),
+        Role::Rook => mark("rook"),
+        Role::Queen => mark("queen"),
+        Role::King => mark("king"),
     }
 }
 

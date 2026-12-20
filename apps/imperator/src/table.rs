@@ -17,7 +17,7 @@ use shakmaty::{ByColor, Color, KnownOutcome, Position};
 
 use crate::mind::{Question, Thought, Time};
 use crate::tree::Tree;
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 
 /// A bot with no clock thinks as in a game of ten minutes.
 const CALM: Duration = Duration::from_secs(600);
@@ -551,27 +551,27 @@ pub fn adapted(level: u16, score: f32, games: u32) -> u16 {
 }
 
 /// The result in words.
-pub fn result_text(ending: Ending) -> (String, &'static str) {
+pub fn result_text(ending: Ending) -> (&'static str, &'static str) {
     let title = match ending.winner {
-        Some(color) => format!("{} wins", side_name(color)),
-        None => "Draw".to_string(),
+        Some(color) => color.fold_wb(mark("White wins"), mark("Black wins")),
+        None => mark("Draw"),
     };
     let reason = match ending.reason {
-        Reason::Checkmate => "Checkmate",
-        Reason::Stalemate => "Stalemate",
-        Reason::Material => "No side can win",
-        Reason::Repetition => "The same position three times",
-        Reason::FiftyMoves => "Fifty moves with no progress",
-        Reason::Time => "The time is over",
-        Reason::Resignation => "Resignation",
-        Reason::Agreement => "The players agreed",
-        Reason::Abandoned => "One side left the game",
+        Reason::Checkmate => mark("Checkmate"),
+        Reason::Stalemate => mark("Stalemate"),
+        Reason::Material => mark("No side can win"),
+        Reason::Repetition => mark("The same position three times"),
+        Reason::FiftyMoves => mark("Fifty moves with no progress"),
+        Reason::Time => mark("The time is over"),
+        Reason::Resignation => mark("Resignation"),
+        Reason::Agreement => mark("The players agreed"),
+        Reason::Abandoned => mark("One side left the game"),
     };
     (title, reason)
 }
 
 pub fn side_name(color: Color) -> &'static str {
-    color.fold_wb("White", "Black")
+    color.fold_wb(mark("White"), mark("Black"))
 }
 
 /// The captured pieces of each side, and the difference of material for

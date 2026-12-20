@@ -20,7 +20,7 @@ use crate::pick;
 use crate::system;
 use crate::table::{Kept, Place, Seat, Table, now_unix};
 use crate::ui;
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 
 const PGN: pick::Kind = ("PGN", &["pgn", "txt"]);
 const BACKUP: pick::Kind = ("Imperator backup", &["imperator"]);
@@ -628,9 +628,9 @@ fn groups(all: &Statistics) -> Vec<ui::StatGroup> {
         rows: model(rows),
     };
     [
-        group("Color", colors),
-        group("Level of Imperator", levels.collect()),
-        group("Opening", openings.collect()),
+        group(mark("Color"), colors),
+        group(mark("Level of Imperator"), levels.collect()),
+        group(mark("Opening"), openings.collect()),
     ]
     .into_iter()
     .filter(|group| group.rows.row_count() > 0)

@@ -11,20 +11,20 @@ use crate::board_view::update;
 use crate::setup::{self, Odds, Plan, Players};
 use crate::table::Bot;
 use crate::ui;
-use crate::words::t;
+use crate::words::{mark, t};
 
 /// Tells what a level means.
 pub fn level_words(level: i32) -> &'static str {
     match level {
-        ..700 => "Knows the moves",
-        700..1000 => "Beginner",
-        1000..1300 => "Plays sometimes",
-        1300..1600 => "Plays often",
-        1600..1900 => "Club player",
-        1900..2200 => "Strong club player",
-        2200..2500 => "Master",
-        2500..2800 => "Grandmaster",
-        _ => "The strongest humans",
+        ..700 => mark("Knows the moves"),
+        700..1000 => mark("Beginner"),
+        1000..1300 => mark("Plays sometimes"),
+        1300..1600 => mark("Plays often"),
+        1600..1900 => mark("Club player"),
+        1900..2200 => mark("Strong club player"),
+        2200..2500 => mark("Master"),
+        2500..2800 => mark("Grandmaster"),
+        _ => mark("The strongest humans"),
     }
 }
 

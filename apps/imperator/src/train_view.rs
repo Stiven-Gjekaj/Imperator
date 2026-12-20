@@ -34,7 +34,7 @@ use crate::library_view::model;
 use crate::parts_view::size_text;
 use crate::setup;
 use crate::table::{Bot, Seat, Table, now_unix};
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 use crate::{log, mind, system, ui};
 
 /// The version of the documents that this file writes.
@@ -55,24 +55,24 @@ const ANSWER: Duration = Duration::from_millis(450);
 
 /// The themes of Lichess that a person can select.
 const THEMES: [(&str, &str); 18] = [
-    ("mate", "Mate"),
-    ("mateIn1", "Mate in one"),
-    ("mateIn2", "Mate in two"),
-    ("backRankMate", "Back rank"),
-    ("fork", "Fork"),
-    ("pin", "Pin"),
-    ("skewer", "Skewer"),
-    ("discoveredAttack", "Discovered attack"),
-    ("hangingPiece", "Free piece"),
-    ("trappedPiece", "Trapped piece"),
-    ("deflection", "Deflection"),
-    ("sacrifice", "Sacrifice"),
-    ("promotion", "Promotion"),
-    ("quietMove", "Quiet move"),
-    ("defensiveMove", "Defence"),
-    ("opening", "Opening"),
-    ("middlegame", "Middlegame"),
-    ("endgame", "Endgame"),
+    ("mate", mark("Mate")),
+    ("mateIn1", mark("Mate in one")),
+    ("mateIn2", mark("Mate in two")),
+    ("backRankMate", mark("Back rank")),
+    ("fork", mark("Fork")),
+    ("pin", mark("Pin")),
+    ("skewer", mark("Skewer")),
+    ("discoveredAttack", mark("Discovered attack")),
+    ("hangingPiece", mark("Free piece")),
+    ("trappedPiece", mark("Trapped piece")),
+    ("deflection", mark("Deflection")),
+    ("sacrifice", mark("Sacrifice")),
+    ("promotion", mark("Promotion")),
+    ("quietMove", mark("Quiet move")),
+    ("defensiveMove", mark("Defence")),
+    ("opening", mark("Opening")),
+    ("middlegame", mark("Middlegame")),
+    ("endgame", mark("Endgame")),
 ];
 
 /// The plan of one day, and the parts that are complete.
@@ -1604,8 +1604,8 @@ fn people_rows(
 
 fn goal(goal: Goal) -> &'static str {
     match goal {
-        Goal::Win => "Win",
-        Goal::Draw => "Hold the draw",
+        Goal::Win => mark("Win"),
+        Goal::Draw => mark("Hold the draw"),
     }
 }
 

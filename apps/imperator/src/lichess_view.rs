@@ -23,7 +23,7 @@ use crate::mind::Answer;
 use crate::opponents_view;
 use crate::prefs::Prefs;
 use crate::table::{Bot, Place, Seat, Table, now_unix};
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 use crate::{log, system, ui};
 
 /// The lines about challenges that the page keeps.
@@ -784,7 +784,11 @@ fn rival(board: &Board) -> String {
 
 /// The ratings of a bot, with the fast games first.
 fn ratings(bot: &OnlineBot) -> String {
-    let speeds = [("bullet", "Bullet"), ("blitz", "Blitz"), ("rapid", "Rapid")];
+    let speeds = [
+        ("bullet", mark("Bullet")),
+        ("blitz", mark("Blitz")),
+        ("rapid", mark("Rapid")),
+    ];
     let texts = speeds.iter().filter_map(|(id, name)| {
         let rating = bot.rating(id)?;
         Some(format!("{} {rating}", t(name)))
@@ -804,15 +808,15 @@ fn invitation(challenge: &Challenge, refusal: Option<Refusal>) -> String {
         return tf("The bot accepts {}, {}.", &[&from, &control]);
     };
     let reason = match refusal {
-        Refusal::Busy => "the bot has no time for it",
-        Refusal::Rated => "the game is rated",
-        Refusal::Variant => "the game has different rules",
-        Refusal::Control => "the clock is not possible",
-        Refusal::TooFast => "the game is too fast",
-        Refusal::TooSlow => "the game is too slow",
-        Refusal::OnlyPeople => "the other player is a bot",
-        Refusal::OnlyBots => "the other player is a person",
-        Refusal::Rating => "the rating is outside your limits",
+        Refusal::Busy => mark("the bot has no time for it"),
+        Refusal::Rated => mark("the game is rated"),
+        Refusal::Variant => mark("the game has different rules"),
+        Refusal::Control => mark("the clock is not possible"),
+        Refusal::TooFast => mark("the game is too fast"),
+        Refusal::TooSlow => mark("the game is too slow"),
+        Refusal::OnlyPeople => mark("the other player is a bot"),
+        Refusal::OnlyBots => mark("the other player is a person"),
+        Refusal::Rating => mark("the rating is outside your limits"),
     };
     tf(
         "The bot refuses {}, {}: {}.",

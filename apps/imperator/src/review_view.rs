@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use imperator_coach::explain::Explanation;
 use imperator_coach::rating::{Evidence, Rating, rate};
 use imperator_coach::review::{Choice, Evaluation};
 use imperator_coach::time::Pace;
@@ -24,7 +25,7 @@ use crate::library_view::model;
 use crate::table::{Bot, Seat, Table, now_unix};
 use crate::tree::ROOT;
 use crate::voice::Voice;
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 use crate::{log, pick, ui};
 
 /// The version of the documents that this file writes.
@@ -641,11 +642,11 @@ fn numbered(one: &MoveReview) -> String {
 /// The title has the symbol too, so the color is never the only sign.
 fn title(one: &MoveReview) -> String {
     let text = match one.quality {
-        Quality::Good if one.played.uci == one.best.uci => "{} is the best move",
-        Quality::Good => "{} is good",
-        Quality::Inaccuracy => "{}?! is an inaccuracy",
-        Quality::Mistake => "{}? is a mistake",
-        Quality::Blunder => "{}?? is a blunder",
+        Quality::Good if one.played.uci == one.best.uci => mark("{} is the best move"),
+        Quality::Good => mark("{} is good"),
+        Quality::Inaccuracy => mark("{}?! is an inaccuracy"),
+        Quality::Mistake => mark("{}? is a mistake"),
+        Quality::Blunder => mark("{}?? is a blunder"),
     };
     tf(text, &[&numbered(one)])
 }
@@ -666,12 +667,17 @@ fn best(one: &MoveReview) -> String {
     }
 }
 
+/// The reason in the language of the person.
+fn explained(one: &Explanation) -> String {
+    let mut text = t(one.rule.pattern());
+    for (name, value) in &one.parameters {
+        text = text.replace(&format!("{{{name}}}"), &t(value));
+    }
+    text
+}
+
 fn words(one: &MoveReview) -> Vec<String> {
-    let mut list: Vec<String> = one
-        .explanations
-        .iter()
-        .map(|one| one.text.clone())
-        .collect();
+    let mut list: Vec<String> = one.explanations.iter().map(explained).collect();
     if let Some(trap) = &one.trap {
         list.push(tf(
             "The usual trap of this level is {}: {} percent of the players fall into it.",
@@ -691,8 +697,8 @@ fn words(one: &MoveReview) -> Vec<String> {
     }
     if let Some((time, pace)) = one.time.and_then(|time| Some((time, time.pace?))) {
         let text = match pace {
-            Pace::TooFast => "You used only {} seconds in a difficult position.",
-            Pace::TooSlow => "You used {} seconds in an easy position.",
+            Pace::TooFast => mark("You used only {} seconds in a difficult position."),
+            Pace::TooSlow => mark("You used {} seconds in an easy position."),
         };
         list.push(tf(text, &[&format!("{:.0}", time.seconds)]));
     }
@@ -742,10 +748,10 @@ fn facts(review: &Review) -> Vec<ui::Fact> {
     };
     let all = &review.accuracy;
     let rows = [
-        ("All moves", all.white.all, all.black.all),
-        ("Opening", all.white.opening, all.black.opening),
-        ("Middle", all.white.middle, all.black.middle),
-        ("End", all.white.end, all.black.end),
+        (mark("All moves"), all.white.all, all.black.all),
+        (mark("Opening"), all.white.opening, all.black.opening),
+        (mark("Middle"), all.white.middle, all.black.middle),
+        (mark("End"), all.white.end, all.black.end),
     ];
     rows.into_iter()
         .filter(|(_, white, black)| white.is_some() || black.is_some())

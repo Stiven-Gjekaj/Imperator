@@ -8,6 +8,7 @@ use imperator_match::TimeControl;
 use shakmaty::{ByColor, Color, Position, Role};
 
 use crate::table::{Bot, Seat, Table};
+use crate::words::mark;
 
 /// The presets on the page, in minutes and seconds.
 const CLOCKS: [(u32, u32); 5] = [(1, 0), (3, 2), (5, 3), (10, 5), (30, 20)];
@@ -27,12 +28,12 @@ pub enum Odds {
 
 impl Odds {
     pub const ALL: [(Odds, &str); 6] = [
-        (Odds::Nothing, "Nothing"),
-        (Odds::Pawn, "Pawn"),
-        (Odds::Knight, "Knight"),
-        (Odds::Rook, "Rook"),
-        (Odds::Queen, "Queen"),
-        (Odds::Time, "Time"),
+        (Odds::Nothing, mark("Nothing")),
+        (Odds::Pawn, mark("Pawn")),
+        (Odds::Knight, mark("Knight")),
+        (Odds::Rook, mark("Rook")),
+        (Odds::Queen, mark("Queen")),
+        (Odds::Time, mark("Time")),
     ];
 }
 

@@ -9,7 +9,7 @@ use crate::app::{App, with};
 use crate::board_view::update;
 use crate::tree::Tree;
 use crate::ui;
-use crate::words::t;
+use crate::words::{mark, t};
 
 /// When a command operates.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,7 +33,7 @@ macro_rules! commands {
     ($($id:literal, $name:literal, $keys:literal, $place:ident, $run:expr;)*) => {
         &[$(Command {
             id: $id,
-            name: $name,
+            name: mark($name),
             keys: $keys,
             place: Place::$place,
             run: $run,

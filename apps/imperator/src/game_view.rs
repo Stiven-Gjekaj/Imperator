@@ -17,7 +17,7 @@ use crate::board_view::{kind, update};
 use crate::mind::{Answer, Question, Thought};
 use crate::table::{Kept, Place, Seat, Table, adapted, captured, clock_text, result_text};
 use crate::tree::{Cell, ROOT, Row, Tree};
-use crate::words::{t, tf};
+use crate::words::{mark, t, tf};
 use crate::{log, ui};
 use imperator_link::Command;
 
@@ -847,16 +847,13 @@ impl App {
         data.set_friend(table.place == Place::Friend && self.friend_is_there());
         let turn = table.play.turn();
         data.set_can_hint(alone && live && *table.hands().get(turn));
-        let (title, reason) = table
-            .play
-            .ending()
-            .map_or_else(|| (String::new(), ""), result_text);
+        let (title, reason) = table.play.ending().map_or(("", ""), result_text);
         let title = match table.drill_done() {
-            Some(true) => "You did it".to_string(),
-            Some(false) => "Not this time".to_string(),
+            Some(true) => mark("You did it"),
+            Some(false) => mark("Not this time"),
             None => title,
         };
-        data.set_result(t(&title).into());
+        data.set_result(t(title).into());
         data.set_reason(t(reason).into());
         // The bot answers immediately, so this is for a person. A friend
         // answers on the other computer.
