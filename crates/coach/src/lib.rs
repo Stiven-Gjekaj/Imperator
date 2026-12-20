@@ -4,6 +4,7 @@
 //! training from the reviews. No text comes from a language model.
 
 pub mod accuracy;
+pub mod endgame;
 pub mod explain;
 pub mod guess;
 pub mod lichess;
