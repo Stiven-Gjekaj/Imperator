@@ -7,7 +7,11 @@
 //! Each file has a fixed SHA-256 hash. A file gets its final name only after
 //! its hash is correct.
 
+mod archive;
+mod disk;
 mod parts;
+#[cfg(test)]
+mod testing;
 
 pub use parts::{Kind, License, Part, all, parts};
 
