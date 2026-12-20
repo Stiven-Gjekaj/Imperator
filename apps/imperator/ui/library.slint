@@ -1,0 +1,216 @@
+// The page with all games and the statistics of them.
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Card, Caption, Words, Heading, Field, RowArea, Icon } from "widgets.slint";
+
+export struct GameRow {
+    id: int,
+    title: string,
+    // "1-0", "0-1", "½-½", or "*".
+    result: string,
+    // The result of the person: 1 is a win, 0 a draw, -1 a loss, 2 unknown.
+    points: int,
+    opening: string,
+    info: string,
+    tags: string,
+    favorite: bool,
+    hints: bool,
+    running: bool,
+}
+
+export struct StatRow {
+    name: string,
+    games: int,
+    wins: int,
+    draws: int,
+    losses: int,
+    rate: string,
+}
+
+export struct StatGroup { title: string, rows: [StatRow] }
+
+export global LibraryData {
+    in-out property <int> tab;
+    in property <[GameRow]> rows;
+    in property <int> total;
+    in-out property <int> selected: -1;
+    in-out property <string> search;
+    in-out property <int> source;
+    in-out property <int> result;
+    in-out property <int> sort;
+    in-out property <bool> up;
+    in-out property <bool> favorites;
+    in property <string> position;
+    in property <[StatGroup]> statistics;
+    // What the reviews of many games show.
+    in property <[string]> lessons;
+    in property <bool> busy;
+
+    callback changed-by-person();
+    callback more();
+    callback clear-position();
+    callback open(id: int);
+    callback star(id: int, on: bool);
+    callback tag(id: int);
+    callback remove(id: int);
+    callback share(id: int);
+    callback import-file();
+    callback import-clipboard();
+    callback import-lichess();
+    callback export-all();
+    callback backup();
+    callback restore();
+}
+
+component Result inherits Rectangle {
+    in property <GameRow> game;
+    width: 46px * Theme.zoom;
+    height: 24px * Theme.zoom;
+    border-radius: 5px;
+    background: game.running ? Theme.accent-soft : Theme.back;
+    border-width: 1px;
+    border-color: game.points == 1 ? Theme.good : game.points == -1 ? Theme.bad : Theme.line;
+    Text {
+        text: game.running ? "…" : game.result;
+        color: game.points == 1 ? Theme.good : game.points == -1 ? Theme.bad : Theme.text;
+        font-size: Theme.small;
+        font-weight: 700;
+    }
+}
+
+component GameLine inherits RowArea {
+    in property <GameRow> game;
+    height: 56px * Theme.zoom;
+    label: game.title + ", " + (game.running ? @tr("not complete") : game.result) + ", " + game.opening + ", " + game.info;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Result { game: game; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text { text: game.title; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
+            Text { text: game.opening + (game.tags == "" ? "" : "   #" + game.tags); color: Theme.quiet; font-size: Theme.small; overflow: elide; }
+        }
+        if game.hints: VerticalLayout { alignment: center; Icon { source: @image-url("icons/hint.svg"); tint: Theme.quiet; accessible-role: image; accessible-label: @tr("The person used hints"); } }
+        if game.favorite: VerticalLayout { alignment: center; Icon { source: @image-url("icons/star.svg"); tint: Theme.gold; } }
+        Text { text: game.info; color: Theme.quiet; font-size: Theme.small; vertical-alignment: center; horizontal-alignment: right; }
+    }
+}
+
+component Games inherits VerticalLayout {
+    in property <bool> narrow;
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 8px;
+        Field { placeholder: @tr("Find a name, an opening, a tag, or a FEN"); text <=> LibraryData.search; edited => { LibraryData.changed-by-person(); } }
+        Btn { checked: LibraryData.favorites; icon: @image-url("icons/star.svg"); hint: @tr("Only favorites"); clicked => { LibraryData.favorites = !LibraryData.favorites; LibraryData.changed-by-person(); } }
+    }
+    if LibraryData.position != "": HorizontalLayout {
+        spacing: 8px;
+        Words { horizontal-stretch: 1; text: LibraryData.position; vertical-alignment: center; overflow: elide; wrap: no-wrap; }
+        Btn { text: @tr("Show all games"); clicked => { LibraryData.clear-position(); } }
+    }
+    Segments {
+        label: @tr("Source");
+        options: root.narrow ? [@tr("All"), @tr("Bots"), @tr("Friends"), "Lichess", @tr("Files")] : [@tr("All"), @tr("Bots"), @tr("One computer"), @tr("Friends"), "Lichess", @tr("Files")];
+        current: root.narrow && LibraryData.source > 1 ? LibraryData.source - 1 : LibraryData.source;
+        selected(index) => { LibraryData.source = root.narrow && index > 1 ? index + 1 : index; LibraryData.changed-by-person(); }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Segments { horizontal-stretch: 1; label: @tr("Result"); options: [@tr("All"), @tr("Won"), @tr("Drawn"), @tr("Lost")]; current <=> LibraryData.result; selected => { LibraryData.changed-by-person(); } }
+        Segments { horizontal-stretch: 1; label: @tr("Order"); options: [@tr("Date"), @tr("Level"), @tr("Opening"), @tr("Length")]; current <=> LibraryData.sort; selected => { LibraryData.changed-by-person(); } }
+        Btn { text: LibraryData.up ? "↑" : "↓"; hint: LibraryData.up ? @tr("The smallest first") : @tr("The largest first"); clicked => { LibraryData.up = !LibraryData.up; LibraryData.changed-by-person(); } }
+    }
+    if LibraryData.rows.length == 0: VerticalLayout {
+        alignment: center;
+        vertical-stretch: 1;
+        Words { text: LibraryData.busy ? @tr("The library opens.") : @tr("No game is here. Play one, or open a PGN file."); horizontal-alignment: center; color: Theme.quiet; }
+    }
+    if LibraryData.rows.length > 0: ListView {
+        vertical-stretch: 1;
+        for game[index] in LibraryData.rows: VerticalLayout {
+            GameLine {
+                game: game;
+                selected: LibraryData.selected == game.id;
+                clicked => { LibraryData.selected = LibraryData.selected == game.id ? -1 : game.id; }
+                double-clicked => { LibraryData.open(game.id); }
+            }
+            if LibraryData.selected == game.id: HorizontalLayout {
+                padding: 8px;
+                spacing: 6px;
+                alignment: start;
+                Btn { kind: Kind.primary; icon: game.running ? @image-url("icons/start.svg") : @image-url("icons/eye.svg"); text: game.running ? @tr("Continue") : @tr("Open"); clicked => { LibraryData.open(game.id); } }
+                Btn { checked: game.favorite; icon: @image-url("icons/star.svg"); hint: @tr("Favorite"); clicked => { LibraryData.star(game.id, !game.favorite); } }
+                Btn { icon: @image-url("icons/edit.svg"); text: root.narrow ? "" : @tr("Tags"); hint: @tr("Tags"); clicked => { LibraryData.tag(game.id); } }
+                Btn { icon: @image-url("icons/export.svg"); text: root.narrow ? "" : "PGN"; hint: @tr("Save as PGN"); clicked => { LibraryData.share(game.id); } }
+                Btn { kind: Kind.danger; icon: @image-url("icons/trash.svg"); hint: @tr("Delete this game"); clicked => { LibraryData.remove(game.id); } }
+            }
+        }
+    }
+    if LibraryData.rows.length < LibraryData.total: Btn { text: @tr("Show more games"); clicked => { LibraryData.more(); } }
+    Caption { text: @tr("{n} game" | "{n} games" % LibraryData.total); }
+}
+
+component Bar inherits Rectangle {
+    in property <StatRow> stat;
+    height: 10px * Theme.zoom;
+    min-width: 80px;
+    border-radius: 3px;
+    clip: true;
+    background: Theme.line;
+    property <float> all: max(1, stat.games);
+    Rectangle { x: 0; width: parent.width * stat.wins / root.all; background: Theme.good; }
+    Rectangle { x: parent.width * stat.wins / root.all; width: parent.width * stat.draws / root.all; background: Theme.quiet; }
+    Rectangle { x: parent.width * (stat.wins + stat.draws) / root.all; width: parent.width * stat.losses / root.all; background: Theme.bad; }
+}
+
+component Statistics inherits ScrollView {
+    content-width: self.visible-width;
+    VerticalLayout {
+        alignment: start;
+        spacing: 14px;
+        if LibraryData.statistics.length == 0: Words { text: @tr("The statistics need a game that you played."); color: Theme.quiet; }
+        if LibraryData.lessons.length > 0: Card {
+            title: @tr("What your reviews show");
+            for text in LibraryData.lessons: Words { text: text; }
+        }
+        for group in LibraryData.statistics: Card {
+            title: group.title;
+            for row in group.rows: HorizontalLayout {
+                spacing: 12px;
+                accessible-role: text;
+                accessible-label: @tr("{}: {} games, {} won, {} drawn, {} lost", row.name, row.games, row.wins, row.draws, row.losses);
+                Text { width: 34%; text: row.name; color: Theme.text; font-size: Theme.body; overflow: elide; }
+                VerticalLayout { horizontal-stretch: 1; alignment: center; Bar { stat: row; } }
+                Text { width: 110px * Theme.zoom; text: row.wins + " / " + row.draws + " / " + row.losses; color: Theme.quiet; font-size: Theme.small; horizontal-alignment: right; vertical-alignment: center; }
+                Text { width: 48px * Theme.zoom; text: row.rate; color: Theme.text; font-size: Theme.body; font-weight: 600; horizontal-alignment: right; }
+            }
+        }
+    }
+}
+
+export component LibraryPage inherits Rectangle {
+    property <bool> narrow: root.width < 760px * Theme.zoom;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 6px;
+            Heading { horizontal-stretch: 1; text: @tr("Library"); overflow: elide; wrap: no-wrap; }
+            Btn { icon: @image-url("icons/import.svg"); text: root.narrow ? "" : @tr("Open PGN"); hint: @tr("Open a PGN file"); clicked => { LibraryData.import-file(); } }
+            Btn { icon: @image-url("icons/copy.svg"); hint: @tr("Add a PGN from the clipboard"); clicked => { LibraryData.import-clipboard(); } }
+            Btn { icon: @image-url("icons/lichess.svg"); hint: @tr("Add the games of a Lichess user"); clicked => { LibraryData.import-lichess(); } }
+            Btn { icon: @image-url("icons/export.svg"); hint: @tr("Save the games of this list as PGN"); enabled: LibraryData.total > 0; clicked => { LibraryData.export-all(); } }
+            Btn { text: @tr("Backup"); clicked => { LibraryData.backup(); } }
+            Btn { text: @tr("Restore"); clicked => { LibraryData.restore(); } }
+        }
+        Segments { label: @tr("View"); options: [@tr("Games"), @tr("Statistics")]; current <=> LibraryData.tab; }
+        if LibraryData.tab == 0: Games { vertical-stretch: 1; narrow: root.narrow; }
+        if LibraryData.tab == 1: Statistics { vertical-stretch: 1; }
+    }
+}
