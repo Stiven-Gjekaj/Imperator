@@ -18,6 +18,7 @@ pub mod speech;
 #[cfg(test)]
 mod testing;
 pub mod time;
+pub mod trends;
 
 pub use imperator_analysis::{AnalysisError, Cancel, Quality};
 pub use puzzle::Puzzle;
