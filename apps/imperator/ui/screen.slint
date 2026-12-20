@@ -1,0 +1,225 @@
+// The page for the player that uses the mouse on a different board.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, Icon } from "widgets.slint";
+import { ThemeRow } from "train.slint";
+
+// The steps that teach the pieces of a board.
+export enum Learn { none, prepare, waits, look, name }
+
+export global ScreenData {
+    // This system can read the screen and move the mouse.
+    in property <bool> possible: true;
+    in property <bool> can-see;
+    in property <bool> can-move;
+
+    in property <[ThemeRow]> themes;
+    // The program came with this theme, so nobody can delete it.
+    in property <bool> fixed: true;
+    in property <[string]> screens;
+    in-out property <int> screen;
+    // White, Black, or the two sides.
+    in-out property <int> side;
+    in-out property <float> white: 1500;
+    in-out property <float> black: 1500;
+    in-out property <int> clock: 3;
+    in-out property <bool> clicks;
+    in-out property <float> speed: 1;
+    in-out property <string> fen;
+    in-out property <bool> agreed;
+
+    in property <bool> runs;
+    in property <bool> paused;
+    // The program waits for the next game.
+    in property <bool> over;
+    // Escape operates in each window.
+    in property <bool> keys;
+    in property <[string]> notes;
+
+    in property <Learn> step;
+    in property <int> seconds;
+    in property <image> seen;
+    in property <image> understood;
+    in property <string> problem;
+    in-out property <string> name;
+
+    callback permit-seeing();
+    callback permit-moving();
+    callback check-again();
+    callback theme(index: int);
+    callback remove-theme();
+    callback changed();
+    callback learn();
+    callback take();
+    callback accept();
+    callback save();
+    callback cancel();
+    callback start();
+    callback pause();
+    callback stop();
+}
+
+component Permission inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> there;
+    callback open();
+    spacing: 10px;
+    VerticalLayout {
+        alignment: center;
+        Icon { source: root.there ? @image-url("icons/check.svg") : @image-url("icons/close.svg"); tint: root.there ? Theme.good : Theme.bad; }
+    }
+    Words { horizontal-stretch: 1; text: root.text; vertical-alignment: center; }
+    if root.there: Caption { text: @tr("Permitted"); vertical-alignment: center; }
+    if !root.there: Btn { text: @tr("Open the settings"); hint: @tr("Open the settings: {}", root.text); clicked => { root.open(); } }
+}
+
+component Level inherits HorizontalLayout {
+    in property <string> text;
+    in-out property <float> value;
+    spacing: 12px;
+    Text { width: 130px * Theme.zoom; text: root.text; color: Theme.quiet; font-size: Theme.body; vertical-alignment: center; }
+    SliderBar { horizontal-stretch: 1; label: root.text; minimum: 400; maximum: 3000; step: 50; value <=> root.value; changed-by-person => { ScreenData.changed(); } }
+    Words { width: 44px * Theme.zoom; text: round(root.value); vertical-alignment: center; horizontal-alignment: right; }
+}
+
+component Now inherits Card {
+    title: ScreenData.paused ? @tr("The screen player has a pause") : ScreenData.over ? @tr("The game is over. The program waits for the next game.") : @tr("Imperator controls the mouse");
+    border-color: ScreenData.paused || ScreenData.over ? Theme.line : Theme.bad;
+    border-width: 2px;
+    Words { text: ScreenData.keys ? @tr("Press Escape in each window for a pause. Shift and Escape stop it.") : @tr("The program cannot read the keys. Use the buttons here."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Btn { kind: Kind.primary; icon: ScreenData.paused ? @image-url("icons/play.svg") : @image-url("icons/pause.svg"); text: ScreenData.paused ? @tr("Continue") : @tr("Pause"); clicked => { ScreenData.pause(); } }
+        Btn { text: @tr("Stop"); clicked => { ScreenData.stop(); } }
+    }
+    for note in ScreenData.notes: Caption { text: note; }
+}
+
+component Pieces inherits Card {
+    title: @tr("Which board");
+    if ScreenData.themes.length == 0: Words { text: @tr("The program must learn the pieces of your board first."); }
+    FlexboxLayout {
+        spacing: 6px;
+        for one[index] in ScreenData.themes: Btn { text: one.name; checked: one.on; clicked => { ScreenData.theme(index); } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        Btn { icon: @image-url("icons/plus.svg"); text: @tr("Learn a different board"); clicked => { ScreenData.learn(); } }
+        if !ScreenData.fixed: Btn { kind: Kind.quiet; icon: @image-url("icons/trash.svg"); text: @tr("Delete this board"); clicked => { ScreenData.remove-theme(); } }
+    }
+    if ScreenData.screens.length > 1: Segments { label: @tr("Screen"); options: ScreenData.screens; current <=> ScreenData.screen; selected => { ScreenData.changed(); } }
+}
+
+component Teach inherits Card {
+    title: ScreenData.step == Learn.prepare ? @tr("Step 1 of 4: show the board")
+        : ScreenData.step == Learn.waits ? @tr("Step 2 of 4: the picture")
+        : ScreenData.step == Learn.look ? @tr("Step 3 of 4: what the program sees")
+        : @tr("Step 4 of 4: the name");
+    if ScreenData.step == Learn.prepare: Words { text: @tr("Open the board in its own program. Put the pieces on the first position of a game. The full board must be visible, with no arrow and no mark on it."); }
+    if ScreenData.step == Learn.waits: Words { text: ScreenData.seconds > 0 ? @tr("Show the board now. The program takes the picture in {} seconds.", ScreenData.seconds) : @tr("The program looks at the screen."); }
+    if ScreenData.step == Learn.look && ScreenData.problem != "": Words { text: ScreenData.problem; color: Theme.bad; }
+    if ScreenData.step == Learn.look && ScreenData.problem == "": Words { text: @tr("The lines must be on the edges of the squares, and the two boards must be equal."); }
+    if ScreenData.step == Learn.look: HorizontalLayout {
+        spacing: 12px;
+        height: 280px * Theme.zoom;
+        Image { horizontal-stretch: 1; source: ScreenData.seen; image-fit: contain; accessible-role: image; accessible-label: @tr("The picture of the screen"); }
+        if ScreenData.problem == "": Image { horizontal-stretch: 1; source: ScreenData.understood; image-fit: contain; accessible-role: image; accessible-label: @tr("The board that the program understands"); }
+    }
+    if ScreenData.step == Learn.name: Field { label: @tr("The name of the board"); placeholder: @tr("The name of the board"); text <=> ScreenData.name; accepted => { ScreenData.save(); } init => { self.take-focus(); } }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if ScreenData.step == Learn.prepare: Btn { kind: Kind.primary; text: @tr("Take the picture"); clicked => { ScreenData.take(); } }
+        if ScreenData.step == Learn.look && ScreenData.problem == "": Btn { kind: Kind.primary; text: @tr("The boards are equal"); clicked => { ScreenData.accept(); } }
+        if ScreenData.step == Learn.look: Btn { text: @tr("Try again"); clicked => { ScreenData.learn(); } }
+        if ScreenData.step == Learn.name: Btn { kind: Kind.primary; enabled: ScreenData.name != ""; text: @tr("Save"); clicked => { ScreenData.save(); } }
+        if ScreenData.step != Learn.waits: Btn { kind: Kind.quiet; text: @tr("Cancel"); clicked => { ScreenData.cancel(); } }
+    }
+}
+
+component Play inherits Card {
+    title: @tr("How it plays");
+    Segments { label: @tr("The program plays"); options: [@tr("White"), @tr("Black"), @tr("The two sides")]; current <=> ScreenData.side; selected => { ScreenData.changed(); } }
+    if ScreenData.side != 1: Level { text: @tr("Level of White"); value <=> ScreenData.white; }
+    if ScreenData.side != 0: Level { text: @tr("Level of Black"); value <=> ScreenData.black; }
+    Caption { text: @tr("The clock of the board. The program cannot read it, so it counts its own time."); }
+    Segments { label: @tr("Clock"); options: [@tr("Immediately"), "1+0", "3+2", "5+3", "10+5", "30+20"]; current <=> ScreenData.clock; selected => { ScreenData.changed(); } }
+    Toggle { text: @tr("Click on the two squares"); note: @tr("The program does not drag the piece."); checked <=> ScreenData.clicks; toggled => { ScreenData.changed(); } }
+    HorizontalLayout {
+        spacing: 12px;
+        Text { width: 130px * Theme.zoom; text: @tr("Speed of the mouse"); color: Theme.quiet; font-size: Theme.body; vertical-alignment: center; }
+        SliderBar { horizontal-stretch: 1; label: @tr("Speed of the mouse"); minimum: 0.5; maximum: 5; step: 0.5; value <=> ScreenData.speed; changed-by-person => { ScreenData.changed(); } }
+        Words { width: 44px * Theme.zoom; text: ScreenData.speed; vertical-alignment: center; horizontal-alignment: right; }
+    }
+    Field { label: @tr("FEN of the position on the board"); placeholder: @tr("FEN, if it is not the first position of a game"); text <=> ScreenData.fen; }
+    Toggle { text: @tr("Each player at this board knows that a program plays"); checked <=> ScreenData.agreed; }
+    HorizontalLayout {
+        alignment: start;
+        Btn { kind: Kind.primary; enabled: ScreenData.agreed && ScreenData.can-see && ScreenData.can-move && ScreenData.themes.length > 0; icon: @image-url("icons/play.svg"); text: @tr("Start"); clicked => { ScreenData.start(); } }
+    }
+}
+
+export component ScreenPage inherits Rectangle {
+    ScrollView {
+        mouse-drag-pan-enabled: true;
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 720px * Theme.zoom);
+                alignment: start;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                Heading { text: @tr("Screen player"); }
+                Words { text: @tr("Imperator looks at a board in a different program and moves the pieces with the mouse. Use it only for a local board. Do not use it on a chess site: that is cheating, and the site closes the account."); }
+                if !ScreenData.possible: Card { Words { text: @tr("The screen player operates on macOS and on Windows only."); } }
+                if ScreenData.possible && ScreenData.runs: Now { }
+                if ScreenData.possible && !ScreenData.runs && !(ScreenData.can-see && ScreenData.can-move): Card {
+                    title: @tr("Permissions of macOS");
+                    Permission { text: @tr("See the screen"); there: ScreenData.can-see; open => { ScreenData.permit-seeing(); } }
+                    Permission { text: @tr("Move the mouse and read Escape"); there: ScreenData.can-move; open => { ScreenData.permit-moving(); } }
+                    Caption { text: @tr("Permit Imperator in the two lists. macOS can ask you to start Imperator again."); }
+                    HorizontalLayout { alignment: start; Btn { text: @tr("Check again"); clicked => { ScreenData.check-again(); } } }
+                }
+                if ScreenData.possible && !ScreenData.runs && ScreenData.step != Learn.none: Teach { }
+                if ScreenData.possible && !ScreenData.runs && ScreenData.step == Learn.none: Pieces { }
+                if ScreenData.possible && !ScreenData.runs && ScreenData.step == Learn.none: Play { }
+                if !ScreenData.runs && ScreenData.notes.length > 0: Card {
+                    title: @tr("The last game");
+                    for note in ScreenData.notes: Caption { text: note; }
+                }
+            }
+        }
+    }
+}
+
+// A small window above all other windows. It tells who has the mouse.
+export component MouseSign inherits Window {
+    in property <bool> paused;
+    // The program waits for the next game.
+    in property <bool> over;
+    in property <bool> dark;
+    callback pause();
+    callback stop();
+    title: "Imperator";
+    always-on-top: true;
+    resize-border-width: 0px;
+    width: 330px;
+    height: 96px;
+    background: root.paused || root.over ? #2c2331 : #b3301f;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Text { text: root.paused ? @tr("Pause. You have the mouse.") : root.over ? @tr("The game is over.") : @tr("Imperator controls the mouse"); color: #ffffff; font-size: 16px; font-weight: 700; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Btn { text: root.paused ? @tr("Continue") : @tr("Pause"); clicked => { root.pause(); } }
+            Btn { text: @tr("Stop"); clicked => { root.stop(); } }
+        }
+    }
+}
