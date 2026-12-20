@@ -10,7 +10,6 @@ use std::thread;
 use std::time::Duration;
 
 use crossbeam_channel::Sender;
-use imperator_export::Sound;
 use imperator_link::{
     Address, Board, Closed, Command, Config, Event, FirstColor, Friends, Identity, Invite, Key,
     Link, Network, Person, Purpose, SavedLink, Score, Settings, Start,

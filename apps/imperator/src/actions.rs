@@ -98,8 +98,11 @@ impl App {
         });
     }
 
-    /// Takes a FEN or a PGN from the clipboard.
+    /// Takes a FEN, a PGN, or an invite from the clipboard.
     pub fn paste(self: &Rc<App>) {
+        if self.paste_invite() {
+            return;
+        }
         let Some(text) = paste() else {
             return self.toast(t("The clipboard has no text."));
         };
