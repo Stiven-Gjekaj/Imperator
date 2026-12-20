@@ -3,6 +3,63 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use imperator_core::Game;
+use imperator_match::{Reason, Saved};
+use shakmaty::Color;
+
+use crate::{Library, NewGame, Source};
+
+pub fn library() -> Library {
+    Library::in_memory().unwrap()
+}
+
+/// A game with no clocks and no ending.
+pub fn saved(moves: &str) -> Saved {
+    let moves: Vec<String> = moves.split_whitespace().map(String::from).collect();
+    Saved {
+        fen: Game::default().fen(),
+        controls: [None, None],
+        clocks: vec![None; moves.len()],
+        moves,
+        left: [None, None],
+        ending: None,
+    }
+}
+
+pub fn new(side: Color, level: Option<u16>) -> NewGame {
+    let (white, black) = match side {
+        Color::White => ("Ana", "Imperator"),
+        Color::Black => ("Imperator", "Ana"),
+    };
+    NewGame {
+        source: Source::Imperator,
+        white: white.into(),
+        black: black.into(),
+        side: Some(side),
+        level,
+        date: 1000,
+        setup: None,
+    }
+}
+
+pub fn running(library: &mut Library, moves: &str) -> i64 {
+    let new = new(Color::White, Some(1500));
+    library.start(&new, &saved(moves)).unwrap()
+}
+
+/// `winner` is as in [`Saved::ending`].
+pub fn finished(
+    library: &mut Library,
+    side: Color,
+    level: Option<u16>,
+    winner: &str,
+    moves: &str,
+) -> i64 {
+    let mut state = saved(moves);
+    state.ending = Some((winner.into(), Reason::Resignation));
+    library.start(&new(side, level), &state).unwrap()
+}
+
 /// A folder that removes itself.
 pub struct Folder(PathBuf);
 

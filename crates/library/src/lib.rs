@@ -6,11 +6,13 @@
 //! The crate does not read a clock. Each time is in seconds after 1970 in UTC,
 //! and the caller gives it.
 
+mod games;
 pub mod openings;
 mod schema;
 #[cfg(test)]
 mod testing;
 
+pub use games::{NewGame, Points, Running, Source, Summary};
 
 use std::path::{Path, PathBuf};
 
