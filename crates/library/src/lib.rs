@@ -7,9 +7,12 @@
 //! and the caller gives it.
 
 mod cards;
+mod date;
 mod documents;
 mod games;
+mod import;
 pub mod openings;
+mod record;
 mod schema;
 #[cfg(test)]
 mod testing;
@@ -17,6 +20,7 @@ mod testing;
 pub use cards::{Card, NewCard, STEPS};
 pub use documents::Document;
 pub use games::{NewGame, Points, Running, Source, Summary};
+pub use import::Import;
 
 use std::path::{Path, PathBuf};
 
