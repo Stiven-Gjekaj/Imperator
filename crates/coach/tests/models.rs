@@ -93,7 +93,7 @@ fn the_review_finds_the_blunder_and_its_reason() {
     for puzzle in &puzzles {
         assert!(puzzle::Attempt::new(puzzle).is_ok());
     }
-    println!("{}", speech::of_review(&review, Side::Black));
+    println!("{}", speech::of_review(&review, Some(Side::Black)));
 }
 
 #[test]

@@ -141,27 +141,35 @@ pub fn of_move(review: &MoveReview) -> String {
     parts.join(" ")
 }
 
-/// The text for a review, from the view of one player. The moments come in
-/// the order of the game.
-pub fn of_review(review: &Review, side: Side) -> String {
+/// The text for a review. With a side, it speaks to the player of that side.
+/// The moments come in the order of the game.
+pub fn of_review(review: &Review, side: Option<Side>) -> String {
     let mut parts = Vec::new();
-    if let Some(accuracy) = review.accuracy.get(side).all {
-        parts.push(format!("Your accuracy is {accuracy:.0} percent."));
+    let sides = match side {
+        Some(side) => vec![(side, "Your accuracy".to_string(), "You")],
+        None => [Side::White, Side::Black]
+            .map(|side| (side, format!("The accuracy of {}", name(side)), name(side)))
+            .into(),
+    };
+    for (side, accuracy, player) in sides {
+        if let Some(value) = review.accuracy.get(side).all {
+            parts.push(format!("{accuracy} is {value:.0} percent."));
+        }
+        let count = |quality| {
+            let same = |m: &&MoveReview| m.side == side && m.quality == quality;
+            review.moves.iter().filter(same).count()
+        };
+        let number = |count: usize, one: &str| match count {
+            0 => format!("no {one}"),
+            1 => format!("one {one}"),
+            more => format!("{more} {one}s"),
+        };
+        parts.push(format!(
+            "{player} made {} and {}.",
+            number(count(Quality::Blunder), "blunder"),
+            number(count(Quality::Mistake), "mistake")
+        ));
     }
-    let count = |quality| {
-        let same = |m: &&MoveReview| m.side == side && m.quality == quality;
-        review.moves.iter().filter(same).count()
-    };
-    let number = |count: usize, one: &str| match count {
-        0 => format!("no {one}"),
-        1 => format!("one {one}"),
-        more => format!("{more} {one}s"),
-    };
-    parts.push(format!(
-        "You made {} and {}.",
-        number(count(Quality::Blunder), "blunder"),
-        number(count(Quality::Mistake), "mistake")
-    ));
     let mut plies: Vec<usize> = review.moments.iter().map(|moment| moment.ply).collect();
     plies.sort_unstable();
     let moments: Vec<&MoveReview> = plies
@@ -252,7 +260,7 @@ mod tests {
     #[test]
     fn reads_the_review_of_one_player() {
         let review = lost_queen();
-        let text = of_review(&review, Side::White);
+        let text = of_review(&review, Some(Side::White));
         assert!(
             text.contains("You made one blunder and no mistake."),
             "{text}"
@@ -261,7 +269,13 @@ mod tests {
             text.contains("One moment decided the game. Move 3."),
             "{text}"
         );
-        let text = of_review(&review, Side::Black);
+        let text = of_review(&review, Some(Side::Black));
         assert!(text.contains("You made no blunder and no mistake."));
+        let text = of_review(&review, None);
+        assert!(
+            text.contains("White made one blunder and no mistake. The accuracy of Black"),
+            "{text}"
+        );
+        assert!(!text.contains("You"), "{text}");
     }
 }

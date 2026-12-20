@@ -464,14 +464,14 @@ impl App {
             }
         }
         let side = match &*self.table.borrow() {
-            Some(table) => table.person().unwrap_or(Color::White),
-            None => Color::White,
+            Some(table) => table.person(),
+            None => None,
         };
         let theme = self.theme();
         let mut page = ReviewPage::new(&record, &theme);
-        page.side = side;
+        page.side = side.unwrap_or(Color::White);
         page.summary = [
-            speech::of_review(&review, side.into()),
+            speech::of_review(&review, side.map(Into::into)),
             self.review.rating.borrow().clone(),
         ]
         .join(" ");
