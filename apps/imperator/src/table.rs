@@ -15,6 +15,7 @@ use shakmaty::{ByColor, Color, KnownOutcome, Position};
 
 use crate::mind::{Question, Thought, Time};
 use crate::tree::Tree;
+use crate::words::{t, tf};
 
 /// A bot with no clock thinks as in a game of ten minutes.
 const CALM: Duration = Duration::from_secs(600);
@@ -474,6 +475,22 @@ pub fn captured(position: &shakmaty::Chess) -> (ByColor<Vec<shakmaty::Role>>, i3
             .sum::<i32>()
     };
     (lost, value(Color::White) - value(Color::Black))
+}
+
+/// The two clocks as a person says them, or nothing without a clock.
+pub fn clock_words(table: &Table, now: Duration) -> Option<String> {
+    let one = |color: Color| {
+        let seconds = table.play.left(color, now)?.as_secs();
+        let (minutes, seconds) = (seconds / 60, seconds % 60);
+        let time = if minutes == 0 {
+            tf("{} seconds", &[&seconds])
+        } else {
+            tf("{} minutes {} seconds", &[&minutes, &seconds])
+        };
+        Some(format!("{}: {time}", t(side_name(color))))
+    };
+    let clocks: Vec<String> = Color::ALL.into_iter().filter_map(one).collect();
+    (!clocks.is_empty()).then(|| format!("{}.", clocks.join(". ")))
 }
 
 /// The time on a clock, as the window shows it.
