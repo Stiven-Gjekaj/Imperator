@@ -115,6 +115,7 @@ impl App {
         // After the moves, the coach measures the level of each player.
         let mut left: Option<Vec<Side>> = None;
         let store = self.store.clone();
+        let age = store.age();
         self.mind.work(Box::new(move |brain, cancel| {
             let (maia, stockfish) = match brain.engines() {
                 Ok(engines) => engines,
@@ -156,6 +157,9 @@ impl App {
                     }
                 }
                 return true;
+            }
+            if store.age() != age {
+                return false;
             }
             let review = reviewer.clone().finish();
             let slot = slot.clone();

@@ -139,6 +139,8 @@ impl App {
     }
 
     pub fn restore(&self, path: PathBuf) {
+        self.part_from_library();
+        self.store.next_age();
         let files = self.own_files();
         self.store.ask(
             move |library| restore(library, &files, &path),
@@ -156,6 +158,23 @@ impl App {
                 }
             },
         );
+    }
+
+    /// The numbers of the games are different in a different library. A game
+    /// that runs stays on the board, and the new library gets it as a new
+    /// game. All other games leave the board.
+    fn part_from_library(&self) {
+        let over = match &*self.table.borrow() {
+            Some(table) => table.over(),
+            None => return,
+        };
+        if over {
+            return self.leave_game();
+        }
+        self.store_table();
+        if let Some(table) = &mut *self.table.borrow_mut() {
+            table.id = Default::default();
+        }
     }
 
     fn replace_files(self: &Rc<Self>, files: &Files) {

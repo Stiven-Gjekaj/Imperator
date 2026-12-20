@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 
 use crossbeam_channel::{Sender, unbounded};
@@ -14,6 +16,9 @@ type Job = Box<dyn FnOnce(&mut Library) + Send>;
 #[derive(Clone)]
 pub struct Store {
     jobs: Sender<Job>,
+    /// This changes when a backup replaces the library. The number of a game
+    /// is correct only in the library that gave it.
+    age: Arc<AtomicU64>,
 }
 
 impl Store {
@@ -37,7 +42,10 @@ impl Store {
                 }
             })
             .expect("the system starts a thread");
-        Store { jobs }
+        Store {
+            jobs,
+            age: Arc::default(),
+        }
     }
 
     /// Does a work with the library and gives the answer to the window. An
@@ -55,6 +63,15 @@ impl Store {
             }
         });
         let _ = self.jobs.send(job);
+    }
+
+    pub fn age(&self) -> u64 {
+        self.age.load(Ordering::Relaxed)
+    }
+
+    /// Call this before the work that replaces the library.
+    pub fn next_age(&self) {
+        self.age.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Does a work that has no answer.
@@ -85,4 +102,22 @@ fn start(path: &Path) -> Result<Library, LibraryError> {
         })?;
     }
     Library::open(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_review_from_before_a_restore_knows_that_its_number_is_old() {
+        let path = std::env::temp_dir().join(format!("imperator-age-{}.db", std::process::id()));
+        let store = Store::open(path.clone());
+        let review = store.clone();
+        let age = review.age();
+        assert_eq!(age, store.age());
+        store.next_age();
+        assert_ne!(age, review.age());
+        store.finish();
+        let _ = std::fs::remove_file(path);
+    }
 }
