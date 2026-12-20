@@ -59,6 +59,12 @@ export global GameData {
     in property <string> offer;
     in property <string> note;
     in-out property <bool> focus-view;
+    // The place of the panel: 0 is right, 1 is left, and 2 is below.
+    in property <int> panel;
+    in property <bool> show-moves: true;
+    in property <bool> show-captured: true;
+    in property <bool> show-opening: true;
+    in property <bool> show-portraits: true;
     in property <string> hint-text;
 
     callback go(node: int);
@@ -87,7 +93,7 @@ component PlayerBar inherits Rectangle {
     height: 44px * Theme.zoom;
     HorizontalLayout {
         spacing: 10px;
-        if player.portrait.width > 0: VerticalLayout {
+        if player.portrait.width > 0 && GameData.show-portraits: VerticalLayout {
             alignment: center;
             Image { source: player.portrait; width: 36px * Theme.zoom; height: self.width; }
         }
@@ -105,7 +111,7 @@ component PlayerBar inherits Rectangle {
             HorizontalLayout {
                 alignment: start;
                 height: 17px * Theme.zoom;
-                if player.captured.length > 0: Rectangle {
+                if player.captured.length > 0 && GameData.show-captured: Rectangle {
                     border-radius: 4px;
                     background: Theme.dark ? #ffffff60 : transparent;
                     HorizontalLayout {
@@ -117,7 +123,7 @@ component PlayerBar inherits Rectangle {
                         }
                     }
                 }
-                if player.ahead != "": Text {
+                if player.ahead != "" && GameData.show-captured: Text {
                     text: "  " + player.ahead;
                     color: Theme.quiet;
                     font-size: Theme.small;
@@ -186,6 +192,7 @@ component Cell inherits Rectangle {
             MenuItem { title: @tr("Make this the main line"); activated => { GameData.menu(cell.node, "promote"); } }
             MenuItem { title: @tr("Delete from here"); activated => { GameData.menu(cell.node, "delete"); } }
             MenuItem { title: @tr("Add a note"); activated => { GameData.menu(cell.node, "note"); } }
+            MenuItem { title: @tr("Find the position of the board in the library"); activated => { GameData.menu(cell.node, "find"); } }
             MenuItem { title: @tr("Play from this position"); activated => { GameData.menu(cell.node, "play"); } }
         }
         touch := TouchArea {
@@ -197,7 +204,7 @@ component Cell inherits Rectangle {
 
 export component MoveList inherits Rectangle {
     vertical-stretch: 1;
-    min-height: 90px;
+    min-height: 28px;
     clip: true;
     accessible-role: AccessibleRole.list;
     accessible-label: @tr("Moves");
@@ -234,7 +241,10 @@ export component MoveList inherits Rectangle {
     // The list follows the game.
     property <length> line: 28px * Theme.zoom;
     function follow() {
-        if GameData.here-row * root.line + list.content-y < 0 {
+        // A comment is higher than a line, so the last move goes to the end.
+        if GameData.here-row > 0 && GameData.here-row == GameData.rows.length - 1 {
+            list.content-y = min(0px, list.visible-height - list.content-height);
+        } else if GameData.here-row * root.line + list.content-y < 0 {
             list.content-y = -GameData.here-row * root.line;
         } else if (GameData.here-row + 1) * root.line + list.content-y > list.visible-height {
             list.content-y = min(0px, list.visible-height - (GameData.here-row + 1) * root.line);
@@ -264,14 +274,30 @@ component Offer inherits Card {
 }
 
 component Result inherits Card {
-    title: GameData.result;
-    Caption { text: GameData.reason; }
+    // A low panel has the result and the buttons in one line.
+    in property <bool> flat;
+    title: root.flat ? "" : GameData.result;
+    if !root.flat: Caption { text: GameData.reason; }
     HorizontalLayout {
         spacing: 8px;
+        if root.flat: VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: GameData.result; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
+            Caption { text: GameData.reason; wrap: no-wrap; overflow: elide; }
+        }
         if GameData.can-review: Btn { horizontal-stretch: 1; kind: Kind.primary; icon: @image-url("icons/coach.svg"); text: @tr("Review"); clicked => { SideData.tab = 1; SideData.review(); } }
         Btn { horizontal-stretch: 1; text: @tr("Play again"); clicked => { GameData.again(); } }
         Btn { text: @tr("New"); clicked => { GameData.leave(); } }
     }
+}
+
+component After inherits HorizontalLayout {
+    spacing: 4px;
+    Btn { horizontal-stretch: 1; icon: @image-url("icons/flip.svg"); hint: @tr("Turn the board"); clicked => { GameData.flip(); } }
+    Btn { horizontal-stretch: 1; icon: @image-url("icons/copy.svg"); hint: @tr("Copy the game as PGN"); clicked => { GameData.copy-pgn(); } }
+    Btn { horizontal-stretch: 1; icon: @image-url("icons/export.svg"); hint: @tr("Export"); clicked => { GameData.menu(0, "export"); } }
+    Btn { horizontal-stretch: 1; icon: @image-url("icons/close.svg"); hint: @tr("Close this game"); clicked => { GameData.leave(); } }
 }
 
 component Asks inherits HorizontalLayout {
@@ -292,17 +318,22 @@ export global SideData {
 
 export component GamePage inherits Rectangle {
     // A narrow window has the list of moves below the board.
-    property <bool> narrow: root.width < 760px * Theme.zoom;
+    property <bool> narrow: root.width < 760px * Theme.zoom || GameData.panel == 2;
     property <bool> alone: GameData.focus-view;
     property <length> bars: 2 * 44px * Theme.zoom + 2 * 6px;
     property <length> pad: 14px;
     property <length> side: root.alone ? 0px : root.narrow ? 0px : clamp(root.width * 0.34, 290px * Theme.zoom, 420px * Theme.zoom);
-    property <length> below: root.narrow && !root.alone ? max(170px * Theme.zoom, root.height * 0.28) : 0px;
+    property <length> below: root.narrow && !root.alone ? clamp(root.height * 0.38, 210px * Theme.zoom, 330px * Theme.zoom) : 0px;
+    // A low and wide panel has the moves next to the buttons.
+    property <bool> beside: root.narrow && root.width >= 700px * Theme.zoom;
+    property <bool> flat: root.narrow && !root.beside;
     property <length> board: max(160px, min(root.width - root.side - 2 * pad - (root.side > 0px ? pad : 0px), root.height - root.bars - 2 * pad - root.below));
     in property <bool> board-active: true;
 
+    property <bool> left: GameData.panel == 1;
     table := Rectangle {
         x: root.narrow || root.alone ? (root.width - self.width) / 2
+            : root.left ? max(root.side + 2 * pad, (root.width + root.side + pad - self.width) / 2)
             : max(pad, (root.width - root.side - pad - self.width) / 2);
         y: root.narrow ? pad : max(pad, (root.height - self.height) / 2);
         width: root.board;
@@ -319,7 +350,7 @@ export component GamePage inherits Rectangle {
 
     panel := Rectangle {
         visible: !root.alone;
-        x: root.narrow ? pad : root.width - root.side - pad;
+        x: root.narrow || root.left ? pad : root.width - root.side - pad;
         y: root.narrow ? table.y + table.height + 6px : pad;
         width: root.narrow ? root.width - 2 * pad : root.side;
         height: root.height - self.y - pad;
@@ -327,23 +358,42 @@ export component GamePage inherits Rectangle {
         border-radius: 12px;
         border-width: 1px;
         border-color: Theme.line;
-        VerticalLayout {
-            padding: 12px;
+        property <length> line: root.beside ? (self.width - 36px) * 0.45 : self.width - 24px;
+        head := VerticalLayout {
+            x: 12px;
+            y: 12px;
+            width: panel.line;
+            height: self.preferred-height;
             spacing: 10px;
             if GameData.paused: Btn { kind: Kind.primary; icon: @image-url("icons/start.svg"); text: @tr("Continue the game"); clicked => { GameData.pause(); } }
             if GameData.offer != "": Offer { }
-            if GameData.over && GameData.result != "": Result { }
+            if GameData.over && GameData.result != "": Result { flat: root.flat; }
             if GameData.note != "": Words { text: GameData.note; }
-            if GameData.opening != "": Caption { text: GameData.opening; overflow: elide; wrap: no-wrap; }
+            if GameData.opening != "" && GameData.show-opening && !root.flat: Caption { text: GameData.opening; overflow: elide; wrap: no-wrap; }
+        }
+        VerticalLayout {
+            property <length> begin: head.height > 0px && !root.beside ? head.y + head.height + 10px : 12px;
+            x: root.beside ? panel.line + 24px : 12px;
+            y: self.begin;
+            width: panel.width - self.x - 12px;
+            height: max(0px, (root.beside ? panel.height - 12px : foot.y - 10px) - self.begin);
+            spacing: 10px;
             @children
-            Steps { }
-            if GameData.running: Asks { }
-            if !GameData.running: HorizontalLayout {
+        }
+        foot := VerticalLayout {
+            x: 12px;
+            y: panel.height - self.height - 12px;
+            width: panel.line;
+            height: self.preferred-height;
+            spacing: 10px;
+            if !root.flat: Steps { }
+            if !root.flat && GameData.running: Asks { }
+            if !root.flat && !GameData.running: After { }
+            if root.flat: HorizontalLayout {
                 spacing: 4px;
-                Btn { horizontal-stretch: 1; icon: @image-url("icons/flip.svg"); hint: @tr("Turn the board"); clicked => { GameData.flip(); } }
-                Btn { horizontal-stretch: 1; icon: @image-url("icons/copy.svg"); hint: @tr("Copy the game as PGN"); clicked => { GameData.copy-pgn(); } }
-                Btn { horizontal-stretch: 1; icon: @image-url("icons/export.svg"); hint: @tr("Export"); clicked => { GameData.menu(0, "export"); } }
-                Btn { horizontal-stretch: 1; icon: @image-url("icons/close.svg"); hint: @tr("Close this game"); clicked => { GameData.leave(); } }
+                Steps { }
+                if GameData.running: Asks { }
+                if !GameData.running: After { }
             }
         }
     }
