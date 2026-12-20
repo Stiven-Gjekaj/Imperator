@@ -18,6 +18,7 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
   <a href="#what-it-does"><b>Features</b></a> |
   <a href="#use-it-in-a-chess-gui"><b>Use</b></a> |
   <a href="#fair-play"><b>Fair play</b></a> |
+  <a href="#install"><b>Install</b></a> |
   <a href="#build-from-source"><b>Build</b></a> |
   <a href="PROGRESS.md"><b>Roadmap</b></a> |
   <a href="docs/decisions.md"><b>Decisions</b></a>
@@ -28,10 +29,9 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
 ---
 
 > [!NOTE]
-> **Version 1.0.0 is not ready.** Each part of the plan operates on macOS.
-> Nobody tested the play on the screen on Windows, and the speed on an NVIDIA
-> card is not known. [PROGRESS.md](PROGRESS.md) shows the evidence and what is
-> next.
+> Nobody tested a full game on a real screen with the real mouse, and the speed
+> on an NVIDIA card is not known. [PROGRESS.md](PROGRESS.md) shows the evidence
+> for each part.
 
 ---
 
@@ -60,6 +60,28 @@ Do not use Imperator in a game against another person who does not know about
 it. Chess sites do not permit this. To play online, use the
 [Lichess Bot API](https://lichess.org/api#tag/Bot) with a registered bot
 account.
+
+## Install
+
+1. Download the archive for your system from the
+   [latest release](https://github.com/Stiven-Gjekaj/Imperator/releases/latest),
+   and extract it. There are archives for macOS on Apple silicon, Windows on
+   x86-64, and Linux on x86-64 and arm64.
+2. Download Maia-3 and Stockfish into the same folder. This needs Python 3.11
+   or later, and approximately 700 MB. On Windows, write `python` and not
+   `python3`.
+
+   ```bash
+   python3 scripts/fetch_models.py
+   ```
+
+3. Add `imperator-uci` to your chess GUI.
+
+The programs do not have a signature from Apple or Microsoft, so the system
+can show a warning at the first start. `SHA256SUMS` has the hash of each
+archive. In an archive, the programs are in the top folder, and not in
+`target/release`. On Linux, the programs cannot read the screen or move the
+mouse.
 
 ## Build from source
 
