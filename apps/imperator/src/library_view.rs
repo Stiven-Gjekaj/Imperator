@@ -17,7 +17,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::app::{App, later, paste, with};
 use crate::board_view::update;
 use crate::pick;
-use crate::table::{Kept, Seat, Table, now_unix};
+use crate::table::{Kept, Place, Seat, Table, now_unix};
 use crate::ui;
 use crate::words::{t, tf};
 
@@ -541,6 +541,7 @@ fn put_study(library: &mut Library, id: i64, text: String) -> Result<(), Library
 
 fn source(table: &Table) -> Source {
     match (&table.seats.white, &table.seats.black) {
+        _ if table.place == Place::Lichess => Source::Lichess,
         (Seat::Bot(_), Seat::Bot(_)) => Source::Watch,
         (Seat::Person(_), Seat::Person(_)) => Source::Local,
         (Seat::Remote(_), _) | (_, Seat::Remote(_)) => Source::Friend,

@@ -98,6 +98,16 @@ pub struct Study {
     pub side: Option<Color>,
 }
 
+/// Where the game runs. A different program has the last word about a game
+/// with a friend or on Lichess.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Place {
+    #[default]
+    Here,
+    Friend,
+    Lichess,
+}
+
 /// What a bot thinks about its game.
 #[derive(Clone, Copy, Debug, Default)]
 struct Mood {
@@ -119,6 +129,7 @@ pub struct Table {
     pub id: Arc<OnceLock<i64>>,
     pub date: i64,
     pub study: Option<Study>,
+    pub place: Place,
     /// The styles of the two bots. The disk does not keep them.
     pub tastes: ByColor<Arc<Taste>>,
     moods: ByColor<Mood>,
@@ -135,6 +146,7 @@ impl Table {
             id: Arc::default(),
             date: now_unix(),
             study: None,
+            place: Place::Here,
             tastes: ByColor::default(),
             moods: ByColor::default(),
         }
@@ -244,6 +256,7 @@ impl Table {
             id: slot(kept.id),
             date: kept.date,
             study: None,
+            place: Place::Here,
             tastes: ByColor::default(),
             moods: ByColor::default(),
         })
@@ -297,6 +310,74 @@ impl Table {
             self.follow(*event);
         }
         Ok(events)
+    }
+
+    /// Takes the game of the other program: the moves, the clocks, and the
+    /// result. The offers stay, because a saved game does not have them.
+    pub fn sync(&mut self, game: &Saved, runs: bool, now: Duration) -> Result<(), MatchError> {
+        let mut play = Match::open(game)?;
+        let before = self.play.game().moves();
+        let after = play.game().moves().to_vec();
+        let longer = after.len() > before.len();
+        // A takeback removes all offers.
+        let shorter = after.len() < before.len();
+        if after.starts_with(before) {
+            let clocks = play.clocks();
+            let watches = self.live();
+            for (place, one) in after.iter().enumerate().skip(before.len()) {
+                if let Some(new) = self.tree.extend(*one) {
+                    self.tree.node_mut(new).clock = clocks.get(place).copied().flatten();
+                    if watches {
+                        self.tree.go(new);
+                    }
+                }
+            }
+        } else {
+            self.tree = Tree::from_game(play.game());
+        }
+        if play.ending().is_none() && !shorter {
+            let turn = play.turn();
+            // A move is the answer to an offer of the other side.
+            let offers = [
+                (self.play.draw_offer(), Action::OfferDraw),
+                (
+                    self.play.takeback_offer().filter(|_| !longer),
+                    Action::AskTakeback,
+                ),
+            ];
+            for (side, action) in offers {
+                if let Some(side) = side.filter(|side| !longer || *side != turn) {
+                    let _ = play.act(side, action, now);
+                }
+            }
+        }
+        if runs {
+            play.resume(now);
+        }
+        self.play = play;
+        Ok(())
+    }
+
+    /// Ends a game that has no result. Afterwards a person can look at it.
+    pub fn stop(&mut self) {
+        self.study = Some(Study {
+            record: self.record(),
+            side: self.person(),
+        });
+        self.place = Place::Here;
+    }
+
+    /// Keeps an offer, or the answer to it, that the other program reports.
+    /// All other events come with the next [`Table::sync`].
+    pub fn hear(&mut self, event: Event, now: Duration) {
+        let (side, action) = match event {
+            Event::DrawOffered(side) => (side, Action::OfferDraw),
+            Event::DrawDeclined(side) => (side, Action::AnswerDraw(false)),
+            Event::TakebackAsked(side) => (side, Action::AskTakeback),
+            Event::TakebackDeclined(side) => (side, Action::AnswerTakeback(false)),
+            _ => return,
+        };
+        let _ = self.play.act(side, action, now);
     }
 
     /// Goes back so that the side can select another move. The caller has the
@@ -567,6 +648,42 @@ mod tests {
         assert_eq!(question.pace.unwrap().start, Duration::from_secs(300));
         table.act(Color::White, Action::Resign, NOW).unwrap();
         assert!(table.question(NOW).is_none());
+    }
+
+    #[test]
+    fn follows_the_game_of_another_program() {
+        let remote = || Seat::Remote("Bo".to_string());
+        let mut host = table(person(), remote());
+        let mut mine = table(remote(), person());
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        play(&mut host, "e2e4 e7e5");
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        assert_eq!(mine.play.save(NOW), host.play.save(NOW));
+        assert!(mine.live());
+
+        // The own move is on the board before the host answers.
+        play(&mut mine, "g1f3");
+        play(&mut host, "g1f3");
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        assert_eq!(mine.tree.rows().len(), 2);
+
+        // An offer stays until the other side moves.
+        mine.hear(Event::DrawOffered(Color::White), NOW);
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        assert_eq!(mine.play.draw_offer(), Some(Color::White));
+        play(&mut host, "b8c6");
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        assert_eq!(mine.play.draw_offer(), None);
+
+        // A takeback, and a move that the host does not have.
+        mine.hear(Event::TakebackAsked(Color::Black), NOW);
+        assert_eq!(mine.play.takeback_offer(), Some(Color::Black));
+        host.take_back(Color::Black, NOW);
+        mine.sync(&host.play.save(NOW), true, NOW).unwrap();
+        assert_eq!(mine.play.game().moves().len(), 3);
+        assert_eq!(mine.play.takeback_offer(), None);
+        let later = Duration::from_secs(5);
+        assert!(mine.play.left(Color::Black, later) < mine.play.left(Color::Black, NOW));
     }
 
     #[test]
