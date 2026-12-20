@@ -1,0 +1,132 @@
+// The page where a person makes an opponent.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, SliderBar, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
+
+export global MakerData {
+    in-out property <bool> open;
+    in-out property <string> name;
+    in-out property <string> text;
+    in-out property <int> level: 1200;
+    in property <string> level-text;
+    in-out property <int> attack;
+    in-out property <int> exchange;
+    in-out property <int> speed;
+    in property <[image]> portraits;
+    in-out property <int> portrait;
+    in property <[string]> openings;
+    in-out property <string> search;
+    in property <[string]> found;
+    // What the opponent learned from the games of a person.
+    in property <string> learned;
+    in property <string> error;
+
+    callback level-changed();
+    callback find(text: string);
+    callback add-opening(index: int);
+    callback drop-opening(index: int);
+    callback own-picture();
+    callback learn();
+    callback save();
+    callback close();
+}
+
+component Balance inherits VerticalLayout {
+    in property <string> low;
+    in property <string> high;
+    in-out property <int> value;
+    spacing: 2px;
+    HorizontalLayout {
+        alignment: space-between;
+        Caption { text: root.low; }
+        Caption { text: root.high; }
+    }
+    SliderBar {
+        label: root.low + " / " + root.high;
+        minimum: -100; maximum: 100; step: 10;
+        value: root.value;
+        changed-by-person(value) => { root.value = value; }
+    }
+}
+
+export component MakerPage inherits Rectangle {
+    ScrollView {
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 720px * Theme.zoom);
+                alignment: start;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Btn { kind: Kind.quiet; icon: @image-url("icons/back.svg"); hint: @tr("Back"); clicked => { MakerData.close(); } }
+                    Heading { horizontal-stretch: 1; text: @tr("Make an opponent"); }
+                }
+                Card {
+                    Field { placeholder: @tr("Name"); text <=> MakerData.name; }
+                    Field { many: true; placeholder: @tr("Some words about the opponent"); text <=> MakerData.text; }
+                    Caption { text: @tr("Picture"); }
+                    FlexboxLayout {
+                        spacing: 8px;
+                        for picture[index] in MakerData.portraits: RowArea {
+                            width: 64px * Theme.zoom;
+                            height: self.width;
+                            label: @tr("Picture {}", index + 1);
+                            selected: MakerData.portrait == index;
+                            border-width: self.selected ? 2px : 1px;
+                            border-color: self.selected ? Theme.accent : Theme.line;
+                            clicked => { MakerData.portrait = index; }
+                            Image { source: picture; width: parent.width - 8px; height: parent.height - 8px; image-fit: contain; }
+                        }
+                        Btn { height: 64px * Theme.zoom; icon: @image-url("icons/import.svg"); text: @tr("Own picture"); clicked => { MakerData.own-picture(); } }
+                    }
+                }
+                Card {
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: @tr("Level {}, approximately", MakerData.level); color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                        Caption { text: MakerData.level-text; vertical-alignment: center; }
+                    }
+                    SliderBar {
+                        label: @tr("Level");
+                        minimum: 400; maximum: 3000; step: 50;
+                        value: MakerData.level;
+                        changed-by-person(value) => { MakerData.level = value; MakerData.level-changed(); }
+                    }
+                    Balance { low: @tr("Defends"); high: @tr("Attacks"); value <=> MakerData.attack; }
+                    Balance { low: @tr("Keeps the pieces"); high: @tr("Exchanges the pieces"); value <=> MakerData.exchange; }
+                    Balance { low: @tr("Slow"); high: @tr("Fast"); value <=> MakerData.speed; }
+                    Caption { text: @tr("The style can change the strength, and nobody measured this opponent."); }
+                }
+                Card {
+                    title: @tr("Openings");
+                    for name[index] in MakerData.openings: HorizontalLayout {
+                        spacing: 8px;
+                        Words { horizontal-stretch: 1; text: name; vertical-alignment: center; }
+                        Btn { kind: Kind.quiet; icon: @image-url("icons/close.svg"); hint: @tr("Remove {}", name); clicked => { MakerData.drop-opening(index); } }
+                    }
+                    Field { placeholder: @tr("Find an opening to add"); text <=> MakerData.search; edited(text) => { MakerData.find(text); } }
+                    if MakerData.search != "": VerticalLayout {
+                        for name[index] in MakerData.found: RowArea {
+                            height: 32px * Theme.zoom;
+                            label: name;
+                            clicked => { MakerData.add-opening(index); }
+                            Text { x: 10px; text: name; color: Theme.text; font-size: Theme.body; width: parent.width - 20px; overflow: elide; }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn { icon: @image-url("icons/import.svg"); text: @tr("Learn from a PGN file"); clicked => { MakerData.learn(); } }
+                    }
+                    Caption { text: MakerData.learned == "" ? @tr("The opponent then prefers the openings of the player who is in most of the games.") : MakerData.learned; }
+                }
+                if MakerData.error != "": Words { text: MakerData.error; color: Theme.bad; }
+                Btn { min-height: 48px * Theme.zoom; kind: Kind.primary; text: @tr("Save"); clicked => { MakerData.save(); } }
+            }
+        }
+    }
+}
