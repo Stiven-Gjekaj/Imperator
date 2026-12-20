@@ -1,6 +1,6 @@
 # Imperator 2: Specification
 
-Status: a proposal. The author did not approve it yet.
+Status: built. [PROGRESS.md](../PROGRESS.md) tells which items are tested.
 
 Imperator 1 is an engine for people who have a chess GUI and a terminal.
 Imperator 2 is a chess game with its own opponent and its own coach.
