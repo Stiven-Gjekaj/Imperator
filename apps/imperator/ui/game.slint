@@ -325,17 +325,22 @@ export global SideData {
 }
 
 export component GamePage inherits Rectangle {
-    // A narrow window has the list of moves below the board.
-    property <bool> narrow: root.width < 760px * Theme.zoom || GameData.panel == 2;
+    // The list of moves is next to the board or below it: the place that gives
+    // the larger board.
+    property <length> beside-width: clamp(root.width * 0.34, 290px * Theme.zoom, 420px * Theme.zoom);
+    property <length> below-height: clamp(root.height * 0.38, 210px * Theme.zoom, 330px * Theme.zoom);
+    property <length> space: root.height - root.bars - 2 * root.pad;
+    property <bool> narrow: GameData.panel == 2
+        || min(root.width - root.beside-width - 3 * root.pad, root.space) < min(root.width - 2 * root.pad, root.space - root.below-height);
     property <bool> alone: GameData.focus-view;
     property <length> bars: 2 * 44px * Theme.zoom + 2 * 6px;
     property <length> pad: 14px;
-    property <length> side: root.alone ? 0px : root.narrow ? 0px : clamp(root.width * 0.34, 290px * Theme.zoom, 420px * Theme.zoom);
-    property <length> below: root.narrow && !root.alone ? clamp(root.height * 0.38, 210px * Theme.zoom, 330px * Theme.zoom) : 0px;
+    property <length> side: root.alone ? 0px : root.narrow ? 0px : root.beside-width;
+    property <length> below: root.narrow && !root.alone ? root.below-height : 0px;
     // A low and wide panel has the moves next to the buttons.
     property <bool> beside: root.narrow && root.width >= 700px * Theme.zoom;
     property <bool> flat: root.narrow && !root.beside;
-    property <length> board: max(160px, min(root.width - root.side - 2 * pad - (root.side > 0px ? pad : 0px), root.height - root.bars - 2 * pad - root.below));
+    property <length> board: max(160px, min(root.width - root.side - 2 * pad - (root.side > 0px ? pad : 0px), root.space - root.below));
     in property <bool> board-active: true;
 
     property <bool> left: GameData.panel == 1;
