@@ -1160,6 +1160,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "imperator-match"
+version = "1.0.0"
+dependencies = [
+ "imperator-core",
+ "serde",
+ "serde_json",
+ "shakmaty",
+ "thiserror",
+]
+
+[[package]]
 name = "imperator-otb"
 version = "1.0.0"
 dependencies = [

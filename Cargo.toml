@@ -16,6 +16,7 @@ imperator-analysis = { path = "crates/analysis" }
 imperator-brain = { path = "crates/brain" }
 imperator-control = { path = "crates/control" }
 imperator-maia = { path = "crates/maia" }
+imperator-match = { path = "crates/match" }
 imperator-protocol = { path = "crates/uci" }
 imperator-stockfish = { path = "crates/stockfish" }
 imperator-timing = { path = "crates/timing" }
