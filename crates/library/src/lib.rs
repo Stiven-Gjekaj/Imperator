@@ -15,6 +15,7 @@ pub mod openings;
 mod record;
 mod schema;
 mod search;
+mod statistics;
 #[cfg(test)]
 mod testing;
 
@@ -23,6 +24,7 @@ pub use documents::Document;
 pub use games::{NewGame, Points, Running, Source, Summary};
 pub use import::Import;
 pub use search::{Filter, Page, Query, Sort};
+pub use statistics::{Score, Statistics};
 
 use std::path::{Path, PathBuf};
 
