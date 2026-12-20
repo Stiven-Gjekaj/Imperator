@@ -1,0 +1,294 @@
+// The page for the training: the plan of the day, and the lesson with a board.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Board } from "board.slint";
+import { Btn, Kind, Icon, Card, Caption, Words, Heading, Field, Segments, SliderBar, RowArea } from "widgets.slint";
+import { People, PeopleList, Tone } from "review.slint";
+
+export struct TaskRow { title: string, time: string, done: bool }
+export struct ThemeRow { name: string, on: bool }
+export struct DrillRow { name: string, goal: string, done: bool }
+
+export global TrainData {
+    in property <[TaskRow]> plan;
+    in property <string> plan-text;
+
+    // The own errors.
+    in property <int> due;
+    in property <string> due-text;
+
+    // The puzzles of Lichess. 0: absent, 1: on their way, 2: there.
+    in property <int> puzzles;
+    in property <float> part;
+    in property <string> part-text;
+    in property <[ThemeRow]> themes;
+    in-out property <float> rating: 1200;
+
+    in-out property <string> search;
+    in property <[string]> openings;
+    in-out property <int> opening: -1;
+    in-out property <int> side;
+    // The level of the people in the openings and in the guesses.
+    in-out property <float> level: 1200;
+    in property <bool> ready;
+
+    in property <[DrillRow]> drills;
+
+    // The lesson.
+    in property <bool> open;
+    in property <string> title;
+    in property <string> step;
+    in property <string> note;
+    in property <int> tone;
+    in property <[string]> words;
+    in property <[People]> people;
+    in property <string> people-title;
+    in property <bool> busy;
+    in property <bool> can-hint;
+    in property <bool> can-next;
+    /// All parts of the lesson are behind the person.
+    in property <bool> complete;
+    in property <bool> can-again;
+    in property <bool> can-play;
+    in property <bool> can-game;
+    in property <string> link;
+
+    callback task(index: int);
+    callback own();
+    callback lichess();
+    callback theme(index: int);
+    callback download();
+    callback cancel();
+    callback remove();
+    callback find(text: string);
+    callback start-opening();
+    callback drill(index: int);
+    callback guess();
+    callback changed();
+
+    callback hint();
+    callback solve();
+    callback next();
+    callback again();
+    callback play();
+    callback game();
+    callback open-link();
+    callback leave();
+}
+
+component Plan inherits Card {
+    title: @tr("Ten minutes for today");
+    Caption { text: TrainData.plan-text; }
+    VerticalLayout {
+        spacing: 2px;
+        for task[index] in TrainData.plan: RowArea {
+            height: 42px * Theme.zoom;
+            label: task.title + ", " + (task.done ? @tr("complete") : task.time);
+            clicked => { TrainData.task(index); }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 20px * Theme.zoom;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        border-width: task.done ? 0px : 2px;
+                        border-color: Theme.quiet;
+                        background: task.done ? Theme.good : transparent;
+                        if task.done: Icon { width: 14px * Theme.zoom; height: self.width; source: @image-url("icons/check.svg"); tint: Theme.panel; }
+                    }
+                }
+                Text { horizontal-stretch: 1; text: task.title; color: task.done ? Theme.quiet : Theme.text; font-size: Theme.body; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                Text { text: task.done ? @tr("complete") : task.time; color: Theme.quiet; font-size: Theme.small; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
+component Own inherits Card {
+    title: @tr("Your errors");
+    Words { text: TrainData.due-text; }
+    if TrainData.due > 0: Btn { kind: Kind.primary; text: @tr("Solve {n} puzzle" | "Solve {n} puzzles" % TrainData.due); clicked => { TrainData.own(); } }
+    Caption { text: @tr("The coach makes a puzzle from each clear error. It comes back after one day, three days, one week, and one month."); }
+}
+
+component Lichess inherits Card {
+    title: @tr("Puzzles from Lichess");
+    if TrainData.puzzles == 0: Words { text: @tr("Millions of puzzles from real games, free for all uses. The download has a size of 311 MB."); }
+    if TrainData.puzzles == 0: HorizontalLayout { alignment: start; Btn { kind: Kind.primary; icon: @image-url("icons/import.svg"); text: @tr("Download the puzzles"); clicked => { TrainData.download(); } } }
+    if TrainData.puzzles == 1: VerticalLayout {
+        spacing: 8px;
+        Rectangle {
+            height: 5px;
+            border-radius: 2.5px;
+            background: Theme.line;
+            accessible-role: progress-indicator;
+            accessible-label: @tr("The download of the puzzles");
+            accessible-value: round(TrainData.part * 100) + "%";
+            Rectangle { x: 0; width: parent.width * TrainData.part; border-radius: 2.5px; background: Theme.accent; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Words { horizontal-stretch: 1; text: TrainData.part-text; vertical-alignment: center; }
+            Btn { text: @tr("Stop the download"); clicked => { TrainData.cancel(); } }
+        }
+    }
+    if TrainData.puzzles == 2: VerticalLayout {
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 12px;
+            Words { text: @tr("Rating"); vertical-alignment: center; }
+            SliderBar { horizontal-stretch: 1; label: @tr("Rating"); minimum: 600; maximum: 2800; step: 50; value <=> TrainData.rating; changed-by-person => { TrainData.changed(); } }
+            Words { width: 44px * Theme.zoom; text: round(TrainData.rating); vertical-alignment: center; horizontal-alignment: right; }
+        }
+        FlexboxLayout {
+            spacing: 6px;
+            for theme[index] in TrainData.themes: Btn { text: theme.name; checked: theme.on; clicked => { TrainData.theme(index); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Btn { horizontal-stretch: 1; kind: Kind.primary; text: @tr("Solve ten puzzles"); clicked => { TrainData.lichess(); } }
+            Btn { icon: @image-url("icons/trash.svg"); hint: @tr("Delete the puzzle file"); clicked => { TrainData.remove(); } }
+        }
+    }
+}
+
+component Level inherits HorizontalLayout {
+    spacing: 12px;
+    Words { text: @tr("Level"); vertical-alignment: center; }
+    SliderBar { horizontal-stretch: 1; label: @tr("Level of the people"); minimum: 600; maximum: 2600; step: 100; value <=> TrainData.level; changed-by-person => { TrainData.changed(); } }
+    Words { width: 44px * Theme.zoom; text: round(TrainData.level); vertical-alignment: center; horizontal-alignment: right; }
+}
+
+component Opening inherits Card {
+    title: @tr("An opening against people");
+    Words { text: @tr("The bot answers with the moves that people at this level really play."); }
+    Field { placeholder: @tr("Find an opening, for example Sicilian"); text <=> TrainData.search; edited(text) => { TrainData.find(text); } }
+    VerticalLayout {
+        for name[index] in TrainData.openings: RowArea {
+            height: 32px * Theme.zoom;
+            label: name;
+            selected: TrainData.opening == index;
+            clicked => { TrainData.opening = index; }
+            Text { x: 10px; text: name; color: Theme.text; font-size: Theme.body; width: parent.width - 20px; overflow: elide; }
+        }
+    }
+    Segments { label: @tr("Your side"); options: [@tr("White"), @tr("Black")]; current <=> TrainData.side; }
+    Level { }
+    Btn { kind: Kind.primary; enabled: TrainData.ready && TrainData.opening >= 0; text: @tr("Practise the opening"); clicked => { TrainData.start-opening(); } }
+}
+
+component Guess inherits Card {
+    title: @tr("Guess the human move");
+    Words { text: @tr("Find the move that most people at this level play. It is not always the best move."); }
+    Level { }
+    Btn { kind: Kind.primary; enabled: TrainData.ready; text: @tr("Guess five moves"); clicked => { TrainData.guess(); } }
+}
+
+component Drills inherits Card {
+    title: @tr("Endgames against the bot");
+    VerticalLayout {
+        for drill[index] in TrainData.drills: RowArea {
+            height: 36px * Theme.zoom;
+            label: drill.name + ", " + drill.goal + (drill.done ? ", " + @tr("complete") : "");
+            clicked => { TrainData.drill(index); }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 10px;
+                Text { horizontal-stretch: 1; text: drill.name; color: Theme.text; font-size: Theme.body; vertical-alignment: center; overflow: elide; }
+                if drill.done: VerticalLayout { alignment: center; Icon { source: @image-url("icons/check.svg"); tint: Theme.good; } }
+                Text { text: drill.goal; color: Theme.quiet; font-size: Theme.small; vertical-alignment: center; }
+            }
+        }
+    }
+}
+
+component Home inherits ScrollView {
+    property <bool> wide: self.visible-width > 820px * Theme.zoom;
+    content-width: self.visible-width;
+    VerticalLayout {
+        alignment: start;
+        padding: 18px;
+        spacing: 14px;
+        Heading { text: @tr("Training"); }
+        if TrainData.plan.length > 0: Plan { }
+        if root.wide: HorizontalLayout {
+            spacing: 14px;
+            VerticalLayout { width: (root.visible-width - 50px) / 2; alignment: start; spacing: 14px; Own { } Lichess { } Drills { } }
+            VerticalLayout { width: (root.visible-width - 50px) / 2; alignment: start; spacing: 14px; Opening { } Guess { } }
+        }
+        if !root.wide: VerticalLayout { spacing: 14px; Own { } Lichess { } Opening { } Guess { } Drills { } }
+    }
+}
+
+component Lesson inherits Rectangle {
+    property <bool> narrow: root.width < 760px * Theme.zoom;
+    property <length> pad: 14px;
+    property <length> side: root.narrow ? 0px : clamp(root.width * 0.34, 290px * Theme.zoom, 420px * Theme.zoom);
+    property <length> below: root.narrow ? clamp(root.height * 0.4, 230px * Theme.zoom, 360px * Theme.zoom) : 0px;
+    property <length> size: max(160px, min(root.width - root.side - 2 * pad - (root.side > 0px ? pad : 0px), root.height - 2 * pad - root.below));
+    board := Board {
+        x: root.narrow ? (root.width - self.width) / 2 : max(pad, (root.width - root.side - pad - self.width) / 2);
+        y: root.narrow ? pad : max(pad, (root.height - self.height) / 2);
+        width: root.size;
+        height: root.size;
+    }
+    Rectangle {
+        x: root.narrow ? pad : root.width - root.side - pad;
+        y: root.narrow ? board.y + board.height + 8px : pad;
+        width: root.narrow ? root.width - 2 * pad : root.side;
+        height: root.height - self.y - pad;
+        background: Theme.panel;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.line;
+        VerticalLayout {
+            padding: 14px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text { text: TrainData.title; color: Theme.text; font-size: Theme.large; font-weight: 700; wrap: word-wrap; accessible-role: text; }
+                    if TrainData.step != "": Caption { text: TrainData.step; }
+                }
+                VerticalLayout { alignment: start; Btn { kind: Kind.quiet; icon: @image-url("icons/close.svg"); hint: @tr("Stop the lesson"); clicked => { TrainData.leave(); } } }
+            }
+            ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 12px;
+                    padding-right: 10px;
+                    Tone { text: TrainData.note; tone: TrainData.tone; font-size: Theme.body; font-weight: 600; wrap: word-wrap; accessible-role: text; accessible-label: self.text; }
+                    for text in TrainData.words: Words { text: text; }
+                    if TrainData.people.length > 0: Caption { text: TrainData.people-title; }
+                    if TrainData.people.length > 0: PeopleList { people: TrainData.people; }
+                    if TrainData.can-game: HorizontalLayout { alignment: start; Btn { icon: @image-url("icons/eye.svg"); text: @tr("Open the game"); clicked => { TrainData.game(); } } }
+                    if TrainData.link != "": HorizontalLayout { alignment: start; Btn { icon: @image-url("icons/link.svg"); text: @tr("The game on Lichess"); clicked => { TrainData.open-link(); } } }
+                }
+            }
+            if TrainData.can-hint: HorizontalLayout {
+                spacing: 8px;
+                Btn { horizontal-stretch: 1; icon: @image-url("icons/hint.svg"); text: @tr("Hint"); clicked => { TrainData.hint(); } }
+                Btn { horizontal-stretch: 1; text: @tr("Show the move"); clicked => { TrainData.solve(); } }
+            }
+            if TrainData.can-play: Btn { text: @tr("Play on against the bot"); clicked => { TrainData.play(); } }
+            if TrainData.can-again: Btn { text: @tr("From the start"); clicked => { TrainData.again(); } }
+            if TrainData.complete: Btn { kind: Kind.primary; text: @tr("Finish"); clicked => { TrainData.leave(); } }
+            if TrainData.can-next: Btn { kind: Kind.primary; text: @tr("Next"); clicked => { TrainData.next(); } }
+        }
+    }
+}
+
+export component TrainPage inherits Rectangle {
+    if !TrainData.open: Home { width: 100%; height: 100%; }
+    if TrainData.open: Lesson { width: 100%; height: 100%; }
+}
