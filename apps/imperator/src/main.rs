@@ -29,6 +29,7 @@ mod table;
 mod tree;
 mod update;
 mod voice;
+mod welcome;
 mod words;
 
 /// The code that Slint generates from the `.slint` files.

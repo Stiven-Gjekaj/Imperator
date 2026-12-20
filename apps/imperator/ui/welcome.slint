@@ -1,0 +1,86 @@
+// The first start: the level of the person, the models, and the network.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Toggle, Card, Caption, Words, Heading, Field } from "widgets.slint";
+import { PartsCard, PartsData } from "parts.slint";
+
+export global WelcomeData {
+    in property <bool> open;
+    in-out property <string> name;
+    // 0: the person knows the rating, 1: plays sometimes, 2: is new.
+    in-out property <int> skill: 1;
+    in-out property <string> rating;
+    in-out property <bool> search-update;
+    in property <string> level;
+    in property <bool> wrong;
+    callback changed();
+    callback done();
+}
+
+export component WelcomePage inherits Rectangle {
+    background: Theme.back;
+    TouchArea { }
+    ScrollView {
+        mouse-drag-pan-enabled: true;
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 620px * Theme.zoom);
+                alignment: start;
+                padding-top: 32px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                HorizontalLayout {
+                    spacing: 16px;
+                    alignment: start;
+                    Image { source: @image-url("../../../assets/logo.svg"); width: 56px * Theme.zoom; height: self.width; }
+                    VerticalLayout {
+                        alignment: center;
+                        Heading { text: @tr("Welcome to Imperator"); }
+                        Words { text: @tr("Opponents that play as people do, and a coach. All on this computer."); color: Theme.quiet; }
+                    }
+                }
+                Card {
+                    title: @tr("How do you play?");
+                    Segments {
+                        label: @tr("How do you play?");
+                        options: [@tr("I know my rating"), @tr("I play sometimes"), @tr("I am new")];
+                        current <=> WelcomeData.skill;
+                        selected => { WelcomeData.changed(); }
+                    }
+                    if WelcomeData.skill == 0: Field {
+                        placeholder: @tr("Your blitz rating on Lichess, or the nearest that you know");
+                        text <=> WelcomeData.rating;
+                        edited => { WelcomeData.changed(); }
+                    }
+                    if WelcomeData.skill == 0 && WelcomeData.wrong: Words { text: @tr("Write a number from 400 to 3000."); color: Theme.bad; }
+                    Caption { text: @tr("Your first opponent has level {}. After each game, the level moves toward an even result.", WelcomeData.level); }
+                    Field { placeholder: @tr("Your name for the games"); text <=> WelcomeData.name; }
+                }
+                PartsCard { }
+                Card {
+                    title: @tr("The network");
+                    Words { text: @tr("Imperator has no account and collects no data. Each use of the network has a switch in the settings."); }
+                    Toggle {
+                        text: @tr("Look for a newer version at each start");
+                        note: @tr("This asks GitHub for a number.");
+                        checked <=> WelcomeData.search-update;
+                    }
+                }
+                Btn {
+                    min-height: 48px * Theme.zoom;
+                    kind: Kind.primary;
+                    enabled: !WelcomeData.wrong;
+                    text: @tr("Start");
+                    clicked => { WelcomeData.done(); }
+                }
+                if !PartsData.complete: Caption {
+                    text: @tr("A download continues while you look around. Two people can play with no models.");
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

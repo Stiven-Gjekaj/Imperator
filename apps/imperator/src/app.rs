@@ -161,6 +161,7 @@ impl App {
         app.load_look();
         app.show_looks();
         app.connect_settings();
+        app.connect_welcome();
         app.load_models();
         app.resume();
         app.search_update(false);
@@ -274,6 +275,11 @@ impl App {
     pub fn load_models(self: &Rc<App>) {
         let setup = self.window.global::<ui::SetupData>();
         setup.set_ready(false);
+        setup.set_absent(!self.can_play());
+        if !self.can_play() {
+            setup.set_status(t("The bots need the models.").into());
+            return;
+        }
         setup.set_status(t("The models start.").into());
         self.mind.load(files::models(), |answer| {
             later(move |app| {

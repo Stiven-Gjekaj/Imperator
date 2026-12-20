@@ -2,6 +2,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
+import { PartsCard } from "parts.slint";
 import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
 
 export struct Opponent {
@@ -44,6 +45,8 @@ export global SetupData {
     in-out property <bool> ladder;
     in property <int> ladder-level;
     in property <bool> ready: true;
+    // The models are not on the disk.
+    in property <bool> absent;
     in property <string> status;
     in-out property <bool> more;
 
@@ -101,6 +104,7 @@ export component SetupPage inherits Rectangle {
                 padding-bottom: 32px;
                 spacing: 16px;
                 Heading { text: @tr("New game"); }
+                if SetupData.absent: PartsCard { }
                 Segments {
                     label: @tr("Who plays");
                     options: [@tr("Play a bot"), @tr("Two people"), @tr("Watch bots")];
@@ -240,7 +244,8 @@ export component SetupPage inherits Rectangle {
                 Btn {
                     min-height: 48px * Theme.zoom;
                     kind: Kind.primary;
-                    enabled: SetupData.ready;
+                    // Two people need no models.
+                    enabled: SetupData.ready || SetupData.mode == 1;
                     text: SetupData.mode == 2 ? @tr("Start") : @tr("Play");
                     clicked => { SetupData.play(); }
                 }

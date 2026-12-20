@@ -10,9 +10,10 @@ import { ReviewPanel, ReviewData } from "review.slint";
 import { SettingsPage, SettingsData } from "settings.slint";
 import { Commands, CommandData } from "commands.slint";
 import { PartsData } from "parts.slint";
+import { WelcomePage, WelcomeData } from "welcome.slint";
 import { ExportDialog, ExportData, ReportDialog, ReportData } from "export.slint";
 
-export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, ExportData, ReportData }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, WelcomeData, ExportData, ReportData }
 
 export enum Page { play, library, train, friend, lichess, screen, settings }
 
@@ -157,6 +158,7 @@ export component MainWindow inherits Window {
         if ExportData.open: ExportDialog { }
         if ReportData.open: ReportDialog { }
         if CommandData.open: Commands { }
+        if WelcomeData.open: WelcomePage { }
 
         if Shell.toast != "": Rectangle {
             y: parent.height - self.height - 20px;
