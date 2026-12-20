@@ -41,6 +41,30 @@ Lichess does not make Imperator and does not approve it.
 | `boards/` | `public/images/board` | The authors of lila and [pirouetti](https://lichess.org/@/pirouetti) | [AGPL-3.0-or-later](licenses/AGPL-3.0.txt) | `newspaper` is a PNG picture of the SVG file. The boards `blue`, `brown`, `green`, `ic`, `purple`, and `ncf-board` are only two colors in `boards.json`. The other pictures have no change. |
 | `sounds/futuristic`, `sounds/nes`, `sounds/piano`, `sounds/sfx` | `public/sound` | [Enigmahack](https://github.com/Enigmahack) | [AGPL-3.0-or-later](licenses/AGPL-3.0.txt) | The sounds are WAV files with one channel and less volume. The script removes the silence at the end. |
 
+## The programs, the models, and the data
+
+Imperator downloads Maia-3, Stockfish, and the puzzles only after the person
+agrees. They are not in the package.
+
+| Part | Source | License |
+|---|---|---|
+| Maia-3 | [CSSLab](https://github.com/CSSLab/maia3) | [AGPL-3.0](licenses/AGPL-3.0.txt) |
+| Stockfish | [The Stockfish developers](https://github.com/official-stockfish/Stockfish) | GPL-3.0-or-later |
+| ONNX Runtime | [Microsoft](https://github.com/microsoft/onnxruntime). It is in the program. | MIT |
+| The names of the openings | [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) | [CC0-1.0](licenses/CC0-1.0.txt) |
+| The puzzles | [The Lichess puzzle database](https://database.lichess.org/#puzzles) | [CC0-1.0](licenses/CC0-1.0.txt) |
+
+## The crates
+
+The file [CRATES.txt](CRATES.txt) has each crate in the program with its
+license. `scripts/licenses.py` writes it.
+Slint has the GPL-3.0-only as one of its licenses, and Imperator uses that one.
+Thus the complete program is under the GPL version 3.
+The program makes videos with OpenH264. Its license is for the code only. In
+some countries a company needs a separate license for the patents of H.264.
+
+## The texts of the licenses
+
 The text of the GPL is in the file [LICENSE](../LICENSE) of the repository.
 
 The files with the AGPL stay under the AGPL.
