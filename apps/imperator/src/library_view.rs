@@ -225,7 +225,7 @@ impl App {
         let table = self.table.borrow();
         let Some(table) = &*table else { return };
         let slot = table.id.clone();
-        let study = table.changed_text();
+        let study = table.text_to_store();
         if table.study.is_some() {
             if let Some(text) = study {
                 self.store.tell(move |library| match slot.get() {

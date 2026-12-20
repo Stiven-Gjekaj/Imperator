@@ -3,6 +3,7 @@
 //! This file has no window and no thread. It tells who must do something
 //! next, and the caller does it.
 
+use std::cell::Cell;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -136,6 +137,8 @@ pub struct Table {
     pub id: Arc<OnceLock<i64>>,
     pub date: i64,
     pub study: Option<Study>,
+    /// The library has a text of the moves that this window wrote.
+    wrote: Cell<bool>,
     pub place: Place,
     /// The address of a game that runs on a site.
     pub site: Option<String>,
@@ -156,6 +159,7 @@ impl Table {
             id: Arc::default(),
             date: now_unix(),
             study: None,
+            wrote: Cell::new(false),
             place: Place::Here,
             site: None,
             tastes: ByColor::default(),
@@ -229,6 +233,14 @@ impl Table {
         (now != before).then_some(now)
     }
 
+    /// The text that the library needs now. It also needs the plain text after
+    /// the person took back each change, because it still has the older text.
+    pub fn text_to_store(&self) -> Option<String> {
+        let text = self.changed_text();
+        let older = self.wrote.replace(text.is_some());
+        text.or_else(|| older.then(|| self.record().to_string()))
+    }
+
     fn plain_record(&self) -> Record {
         let mut record = Record::default();
         let (day, time) = imperator_library::moment(self.date);
@@ -271,6 +283,7 @@ impl Table {
             id: slot(kept.id),
             date: kept.date,
             study: None,
+            wrote: Cell::new(false),
             place: Place::Here,
             site: None,
             tastes: ByColor::default(),
@@ -689,6 +702,22 @@ mod tests {
         assert_eq!(question.pace.unwrap().start, Duration::from_secs(300));
         table.act(Color::White, Action::Resign, NOW).unwrap();
         assert!(table.question(NOW).is_none());
+    }
+
+    /// The library still has the older text after the person takes back a
+    /// change, so it needs the plain text one time.
+    #[test]
+    fn a_taken_back_note_also_goes_to_the_library() {
+        let mut table = table(person(), bot(1500));
+        let play = table.play.game().clone().play_uci("e2e4").unwrap();
+        table.act(Color::White, Action::Play(play), NOW).unwrap();
+        assert_eq!(table.text_to_store(), None);
+        table.tree.node_mut(1).note.comment = "Good".to_string();
+        assert!(table.text_to_store().unwrap().contains("Good"));
+        table.tree.node_mut(1).note.comment.clear();
+        let text = table.text_to_store().unwrap();
+        assert!(text.contains("e4") && !text.contains("Good"));
+        assert_eq!(table.text_to_store(), None);
     }
 
     #[test]
