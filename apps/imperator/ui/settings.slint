@@ -213,7 +213,7 @@ component LookSection inherits VerticalLayout {
             value: round(SettingsData.zoom) + "%";
             SliderBar { label: @tr("Size of the text"); minimum: 80; maximum: 200; step: 10; value <=> SettingsData.zoom; changed-by-person => { SettingsData.changed(); } }
         }
-        Toggle { text: @tr("Reduce motion"); note: @tr("This stops all animations."); checked <=> SettingsData.reduce-motion; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Reduce motion"); note: @tr("This stops all animations. The setting of the system does the same."); checked <=> SettingsData.reduce-motion; toggled => { SettingsData.changed(); } }
     }
     Card {
         title: @tr("Board");

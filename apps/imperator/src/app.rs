@@ -186,6 +186,16 @@ impl App {
         app.connect_parts();
         app.load_look();
         app.show_looks();
+        app.read_comfort();
+        // A test selects the size of the window, for example "480x640".
+        #[cfg(debug_assertions)]
+        if let Ok(size) = std::env::var("IMPERATOR_SIZE")
+            && let Some((width, height)) = size.split_once('x')
+            && let (Ok(width), Ok(height)) = (width.parse(), height.parse())
+        {
+            let size = slint::LogicalSize::new(width, height);
+            app.window.window().set_size(size);
+        }
         app.connect_settings();
         app.connect_welcome();
         app.connect_friend();
@@ -383,7 +393,10 @@ impl App {
         match page {
             ui::Page::Train => self.show_training(),
             ui::Page::Library => self.show_library(),
-            ui::Page::Settings => self.show_settings(),
+            ui::Page::Settings => {
+                self.read_comfort();
+                self.show_settings();
+            }
             ui::Page::Friend => self.show_friend(),
             ui::Page::Screen => self.show_screen(),
             ui::Page::Lichess => self.show_lichess(),

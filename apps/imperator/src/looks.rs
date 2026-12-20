@@ -10,6 +10,7 @@ use shakmaty::Role;
 use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 
 use crate::app::{App, later};
+use crate::comfort::{self, Comfort};
 use crate::words::t;
 use crate::{log, ui};
 
@@ -30,6 +31,8 @@ pub struct Looks {
     /// decode the same file again.
     picture: RefCell<Option<BoardPicture>>,
     samples: std::cell::Cell<bool>,
+    /// What the person selected for the full system.
+    comfort: std::cell::Cell<Comfort>,
 }
 
 pub fn color(color: Color) -> slint::Color {
@@ -163,6 +166,18 @@ impl App {
         theme
     }
 
+    /// Asks the system for the size of the text and for the motion.
+    pub fn read_comfort(&self) {
+        std::thread::spawn(|| {
+            let comfort = comfort::read();
+            later(move |app| {
+                if app.looks.comfort.replace(comfort) != comfort {
+                    app.show_looks();
+                }
+            });
+        });
+    }
+
     /// Applies all choices about the look of the window.
     pub fn show_looks(&self) {
         let prefs = self.prefs.borrow().clone();
@@ -172,8 +187,10 @@ impl App {
             2 => ui::Scheme::Dark,
             _ => ui::Scheme::System,
         });
-        window.set_zoom(prefs.zoom.clamp(0.8, 2.0));
-        window.set_motion(!prefs.reduce_motion);
+        let comfort = self.looks.comfort.get();
+        let still = prefs.reduce_motion || comfort.still;
+        window.set_zoom((prefs.zoom * comfort.scale).clamp(0.8, 2.0));
+        window.set_motion(!still);
 
         let look = self.window.global::<ui::Look>();
         let theme = self.theme();
@@ -199,7 +216,7 @@ impl App {
         look.set_show_targets(prefs.show_targets);
         look.set_show_last(prefs.show_last);
         look.set_show_check(prefs.show_check);
-        let slide = if prefs.reduce_motion { 0 } else { prefs.slide };
+        let slide = if still { 0 } else { prefs.slide };
         look.set_slide(i64::from(slide));
         let game = self.window.global::<ui::GameData>();
         game.set_panel(prefs.panel);

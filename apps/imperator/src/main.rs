@@ -4,6 +4,7 @@ mod actions;
 mod app;
 mod board;
 mod board_view;
+mod comfort;
 mod commands;
 mod disk;
 mod editor_view;
