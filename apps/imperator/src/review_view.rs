@@ -12,7 +12,7 @@ use imperator_coach::review::{Choice, Evaluation};
 use imperator_coach::time::Pace;
 use imperator_coach::{MoveReview, Quality, Review, Reviewer, Setup, Side, puzzle, speech};
 use imperator_core::Elo;
-use imperator_core::pgn::{Arrow, Brush, Eval, Record, Score};
+use imperator_core::pgn::{Arrow, Brush, Eval, Note, Record, Score};
 use imperator_export::ReviewPage;
 use imperator_library::{Document, Library, LibraryError, NewCard, openings};
 use serde::{Deserialize, Serialize};
@@ -422,13 +422,7 @@ impl App {
             let Some(note) = record.notes.get_mut(one.ply) else {
                 break;
             };
-            note.eval.get_or_insert(Eval {
-                score: match one.after {
-                    Evaluation::Centipawns(cp) => Score::Centipawns(cp),
-                    Evaluation::Mate(moves) => Score::Mate(moves),
-                },
-                depth: None,
-            });
+            note.eval.get_or_insert(eval(one.after));
             if one.quality == Quality::Good {
                 continue;
             }
@@ -450,6 +444,9 @@ impl App {
             return;
         };
         for one in &review.moves {
+            if let Some(note) = record.notes.get_mut(one.ply) {
+                judge(note, one.quality, one.after);
+            }
             // The best move is an arrow at the position before the error.
             if one.quality == Quality::Good {
                 continue;
@@ -579,6 +576,24 @@ fn rating(rating: &Rating, games: usize) -> String {
         ),
         Rating::NotEnough { .. } => String::new(),
     }
+}
+
+fn eval(evaluation: Evaluation) -> Eval {
+    Eval {
+        score: match evaluation {
+            Evaluation::Centipawns(cp) => Score::Centipawns(cp),
+            Evaluation::Mate(moves) => Score::Mate(moves),
+        },
+        depth: None,
+    }
+}
+
+/// Gives a move the sign and the evaluation of the review. A file can have the
+/// signs of a different program, and the page must agree with its own text.
+fn judge(note: &mut Note, quality: Quality, after: Evaluation) {
+    note.nags.retain(|nag| !matches!(nag, 2 | 4 | 6));
+    note.nags.extend(nag(quality));
+    note.eval = Some(eval(after));
 }
 
 fn nag(quality: Quality) -> Option<u8> {
@@ -807,6 +822,19 @@ mod tests {
         assert_eq!(evaluation(Evaluation::Mate(3)), "#3");
         assert_eq!(evaluation(Evaluation::Mate(-2)), "-#2");
         assert!(height(Evaluation::Mate(-2)) < height(Evaluation::Centipawns(0)));
+    }
+
+    #[test]
+    fn the_page_has_the_signs_of_the_review() {
+        let mut note = Note {
+            nags: vec![2, 10],
+            ..Note::default()
+        };
+        judge(&mut note, Quality::Blunder, Evaluation::Mate(-2));
+        assert_eq!(note.nags, [10, 4]);
+        assert_eq!(note.eval.unwrap().score, Score::Mate(-2));
+        judge(&mut note, Quality::Good, Evaluation::Centipawns(0));
+        assert_eq!(note.nags, [10]);
     }
 
     #[test]
