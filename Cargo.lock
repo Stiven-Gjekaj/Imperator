@@ -3606,6 +3606,7 @@ dependencies = [
 name = "imperator-lichess"
 version = "1.0.0"
 dependencies = [
+ "crossbeam-channel",
  "keyring",
  "reqwest",
  "serde",

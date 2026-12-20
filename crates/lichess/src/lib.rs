@@ -5,6 +5,7 @@
 
 mod account;
 mod error;
+mod games;
 mod http;
 #[cfg(test)]
 mod testing;
@@ -12,5 +13,6 @@ mod token;
 
 pub use account::{Account, Check, OnlineBot, PROFILE, TOKEN_PAGE, check, online_bots, upgrade};
 pub use error::LichessError;
+pub use games::{GAMES_LIMIT, Games, Import, games_of};
 pub use http::Site;
 pub use token::{MemoryStore, SystemStore, Token, TokenStore};
