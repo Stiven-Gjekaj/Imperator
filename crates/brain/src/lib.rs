@@ -151,6 +151,11 @@ impl Brain {
         Ok(self.stockfish.as_mut().expect("the process is there"))
     }
 
+    /// The human model alone, for a training with no Stockfish.
+    pub fn maia(&mut self) -> &mut Maia {
+        &mut self.maia
+    }
+
     /// The two engines together, for the analysis of a game.
     pub fn engines(&mut self) -> Result<(&mut Maia, &mut Stockfish), BrainError> {
         self.stockfish()?;
