@@ -1,15 +1,138 @@
 # Progress
 
-This file is the plan to version 1.0.0.
-It records what is done, what is next, and the evidence for each item.
+This file records what is done, what is not done, and the evidence for each
+item. Version 2 is first. Version 1 is below it.
 The choices are in [docs/decisions.md](docs/decisions.md).
+The items of version 2 are in [docs/SPEC.md](docs/SPEC.md).
 
+## Version 2
+
+### Evidence
+
+On 2026-12-20, on macOS arm64 (Apple M5, 16 GB) with Rust 1.100:
+
+- `cargo test --workspace`: 565 passed, 0 failed, 31 ignored.
+- `cargo clippy --workspace --all-targets` with warnings as errors, and
+  `cargo fmt --check`: no problems.
+- `python3 -m unittest discover scripts`: 16 passed.
+- `scripts/texts.py --check`: each of the 916 texts is in the translation
+  file. `scripts/licenses.py --check`: the list has each of the 673 crates.
+- The ignored tests that need the models or Stockfish: all passed.
+- `cargo check` for `x86_64-pc-windows-msvc`, `x86_64-unknown-linux-gnu`, and
+  `aarch64-unknown-linux-gnu`: no problems.
+- `scripts/package.py aarch64-apple-darwin --try`: the disk image opens, and
+  the engine archive plays a move at 1500 and at 2800.
+- The window: a script clicks through the real application with the Slint
+  test interface. It played or opened each of these: a game of two people, a
+  promotion, a turn of the board, a draw offer, a premove, a resignation,
+  blindfold, Chess960, odds, the ladder, a start from an opening, a takeback,
+  a restart and a continue after a stop, "play again", each export, the
+  endgame practice, "guess the move", the opening practice, a game only with
+  the keyboard, a Tab through each control, the scale 1.6, a window of 480
+  pixels, the dark theme, own pieces and own colors, a theme file, a change of
+  a key, a backup and a restore, a game with a friend between two
+  applications on this computer, and a Lichess bot against a local server.
+
+### The levels
+
+The same seed gives the same moves in version 1 and version 2. On 200
+positions at each of the levels 500, 1000, 1500, 2000, 2400, and 2800:
+
+| Model | Same move |
+|---|---|
+| 79M fp32 with history | 1,200 of 1,200 |
+| 79M fp16 with history | 1,183 of 1,200 |
+
+Version 2 keeps an fp16 model as fp32 numbers in the memory. This is the
+cause of the 17 different moves. The model still agrees with the original
+Maia-3 on 998 of 1,000 first moves.
+
+Each built-in opponent in 200 games, at most 75 moves each:
+
+| Character | Opponent | Games | Measured | Error | Standard error |
+|---|---|---|---|---|---|
+| pip (500) | Imperator 700 | 200 | 513 | +13 | 22 |
+| tulla (800) | Imperator 1000 | 200 | 761 | -39 | 27 |
+| bruno (1100) | Stockfish 1320 | 200 | 1153 | +53 | 25 |
+| vesna (1400) | Stockfish 1400 | 200 | 1346 | -54 | 23 |
+| marek (1700) | Stockfish 1700 | 200 | 1728 | +28 | 23 |
+| sabira (2000) | Stockfish 2000 | 200 | 1958 | -42 | 23 |
+| corvin (2400) | Stockfish 2400 | 200 | 2407 | +7 | 22 |
+| noctara (2800) | Stockfish 2800 | 200 | 2809 | +9 | 19 |
+
+Each one is within 75 Elo of its label. Stockfish has no level below 1320, so
+the two lowest characters play against a lower level of Imperator.
+
+### The budgets
+
+A release build with the 79M fp16 model, on an Apple M5:
+
+| What | Target | Measured |
+|---|---|---|
+| Start until the board is there | below 1 s | 0.11 to 0.12 s. The first start after the build took 1.32 s. |
+| A click until the piece moves | below 16 ms | about 3 ms, and 8 ms for the picture |
+| A bot move, without the human delay | below 50 ms | 12.7 ms at 1500 and 2000, 37.2 ms at 2400 (p95 39.9 ms), 34.7 ms at 2800 |
+| Memory during a game | below 1 GB | 449 MB. At 2800: 450 MB and 158 MB for Stockfish. 738 MB for a moment while the model loads. |
+| Processor when nobody plays | below 1 percent | 0.0 percent. 0.2 percent while a person thinks in a game. |
+| The download without models | below 60 MB | 22.2 MB for the disk image |
+| Search in 10,000 games | below 100 ms | below 100 ms |
+
+A review of 40 moves shows its first results before 0.5 s and is complete
+after 3.48 s.
+
+The time of one prediction, with no cache:
+
+| Model | Version 1 | Version 2 |
+|---|---|---|
+| 79M fp16 with history | 29.0 ms | 12.9 ms |
+| 79M fp32 with history | 12.7 ms | 12.5 ms |
+| 79M fp16 | 31.0 ms | 13.8 ms |
+| 79M fp32 | 15.1 ms | 14.1 ms |
+| 5M fp32 | 3.9 ms | 3.5 ms |
+
+### The items
+
+Each item of [docs/SPEC.md](docs/SPEC.md) has code and tests, except where the
+table says something different. "Window" means that a script also used the
+item in the real application.
+
+| Items | State |
+|---|---|
+| F1 to F6 | Done. The download of the real files was tested with the addresses of the release. |
+| B1 to B11 | Done, window. |
+| P1 to P16 | Done, window. Nobody saw the message of the adaptive level (P11) in the window. |
+| O1 to O5 | Done. The table above measures O1. |
+| C1 to C13 | Done, window. Nobody heard the voice of C13. |
+| T1 to T6 | Done, window. The download of the puzzle database (311 MB) was not tested in the application. |
+| L1 to L6 | Done, window. |
+| E1 to E8 | Done, window. Nobody dragged a real file onto the window for E1. |
+| U1 to U7 | Done, window. Nobody heard the sounds of U3. |
+| N1 to N9 | Done between two applications on one computer. The test in two homes is not done. |
+| I1 to I6 | Done against a local server. No game on Lichess, because that needs a bot account of the author. |
+| S1 to S3 | Done. S4 is not done: it needs a real screen and a real mouse. |
+| A1 to A9 | Done, window. Nobody used a screen reader for A6. A7 has English only. |
+| K1, K2 | Done for macOS. The Windows installer and the AppImage are built only by the release workflow, which did not run yet. |
+| K3 | Not done. A signature needs a certificate that costs money. `CODESIGN_IDENTITY` in `scripts/package.py` is the place for it. |
+| K4 | Done. |
+| K5 | The files for Homebrew, winget, and Flathub are in `packaging/stores`. Nobody sent them to the stores. |
+
+### Not tested
+
+- A game in two homes over the internet.
+- A bot account on Lichess with 50 casual games.
+- The screen player on a real screen with the real mouse.
+- Five people who do not know the project.
+- The Windows installer and the AppImage on a real computer.
+- The sound, the voice, the system key store, and a screen reader.
+
+## Version 1
+
+This part is the plan to version 1.0.0.
 A box with an `x` is done.
 A box without an `x` is not done.
-Each phase ends with something that runs.
-A human examines each phase before the next phase starts.
+Each phase ended with something that runs.
 
-## Evidence
+### Evidence
 
 On 2026-12-19 and 2026-12-20, on macOS arm64 (Apple M5) with Rust 1.100:
 
@@ -63,7 +186,7 @@ The time of one prediction on the CPU of an Apple M5, with no cache, from
 | 79M fp16 with history | 29.0 ms |
 | 79M fp16 | 31.0 ms |
 
-## The design
+### The design
 
 ```text
  FEN or PGN file      UCI from a GUI      screen reader
@@ -90,7 +213,7 @@ Bounded channels connect them.
 The brain answers immediately.
 Then the timing model waits, so the delay is never part of the computation.
 
-## Phase 0: The repository
+### Phase 0: The repository
 
 - [x] Add the workspace with one crate for each part.
 - [x] Send the log to the standard error with `tracing`.
@@ -98,7 +221,7 @@ Then the timing model waits, so the delay is never part of the computation.
 - [x] Add `scripts/fetch_models.py` for Maia-3 (fp16 and fp32) and Stockfish.
 - [x] **Done when:** `cargo build --release` passes and the models are present.
 
-## Phase 1: Maia-3
+### Phase 1: Maia-3
 
 - [x] Encode a position and the two Elo values into the input tensors.
 - [x] Decode the move logits, keep the legal moves, and apply a softmax with a
@@ -111,7 +234,7 @@ Then the timing model waits, so the delay is never part of the computation.
       1,000 test positions.
 - [ ] The p50 time is below 5 ms on an RTX 5060. This needs that machine.
 
-## Phase 2: The UCI engine and the brain
+### Phase 2: The UCI engine and the brain
 
 - [x] Add `uci`, `isready`, `position`, `go`, `stop`, and `setoption` with
       `UCI_Elo`, `Temperature`, and `HumanTiming`.
@@ -121,7 +244,7 @@ Then the timing model waits, so the delay is never part of the computation.
 - [x] **Done when:** 200 games at 800, 1500, and 2400 have no illegal move and
       no crash. fastchess played them, not Cute Chess.
 
-## Phase 3: Calibration
+### Phase 3: Calibration
 
 - [x] Add `imperator-cli calibrate`. It plays matches with fastchess against
       Stockfish at known `UCI_Elo` levels.
@@ -179,7 +302,7 @@ How to read this table:
 - The scale is the scale of Stockfish. Nobody measured the levels against
   humans.
 
-## Phase 4: Timing
+### Phase 4: Timing
 
 - [x] Calculate the think time from the policy entropy, the number of legal
       moves, the change of the evaluation, the clock, and the move number.
@@ -187,7 +310,7 @@ How to read this table:
 - [x] **Done when:** a histogram of the times looks like human games at a
       similar Elo.
 
-## Phase 5: Vision
+### Phase 5: Vision
 
 - [x] Capture only the board, approximately 25 times each second.
 - [x] Find the grid one time, then lock it. Find it again if the window moves.
@@ -201,7 +324,7 @@ How to read this table:
 - [x] **Done when:** all of 200 screenshots in 3 or more themes give the
       correct FEN, and a full board takes less than 5 ms.
 
-## Phase 6: The mouse
+### Phase 6: The mouse
 
 - [x] Convert a square to a point on the screen.
 - [x] Drag a piece on a curved path. Use two clicks if a drag fails.
@@ -210,7 +333,7 @@ How to read this table:
 - [x] Add a key that pauses or stops at any time.
 - [x] **Done when:** 20 full games on the local board have no wrong click.
 
-## Phase 7: Play on the screen
+### Phase 7: Play on the screen
 
 - [x] Connect the vision, the brain, the timing, and the mouse.
 - [x] Let the user choose the sides and the Elo of each side.
@@ -218,7 +341,7 @@ How to read this table:
       a window.
 - [ ] The same game runs on a real screen with the real mouse.
 
-## Phase 8: Analysis
+### Phase 8: Analysis
 
 - [x] Read a PGN file or one position.
 - [x] Show the human probability of each move next to the Stockfish evaluation
@@ -228,7 +351,7 @@ How to read this table:
 - [x] **Done when:** a PGN file with 40 moves takes less than 2 seconds. It
       took between 1.35 and 1.65 seconds in 5 runs, with the fp32 model.
 
-## The time budget
+### The time budget
 
 | Stage | Target (p50) | Measured |
 |---|---|---|
@@ -248,7 +371,7 @@ nodes, and the level is then not correct.
 Measure with `tracing` spans first.
 Do not make code faster without a benchmark that shows the gain.
 
-## Tests
+### Tests
 
 - Unit tests: the encoding, the decoding, the legal moves, the Elo policy, and
   the conversion of squares to points.
@@ -258,7 +381,7 @@ Do not make code faster without a benchmark that shows the gain.
 - End-to-end tests: full games on the local board in a browser.
 - Perft: the standard positions.
 
-## Risks
+### Risks
 
 | Risk | Answer |
 |---|---|
