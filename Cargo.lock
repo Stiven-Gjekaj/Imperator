@@ -3607,10 +3607,13 @@ name = "imperator-lichess"
 version = "1.0.0"
 dependencies = [
  "crossbeam-channel",
+ "imperator-core",
+ "imperator-match",
  "keyring",
  "reqwest",
  "serde",
  "serde_json",
+ "shakmaty",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

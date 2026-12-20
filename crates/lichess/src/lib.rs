@@ -4,6 +4,7 @@
 //! facts about the interface of Lichess are in `docs/lichess.md`.
 
 mod account;
+mod challenge;
 mod error;
 mod games;
 mod http;
@@ -12,6 +13,7 @@ mod testing;
 mod token;
 
 pub use account::{Account, Check, OnlineBot, PROFILE, TOKEN_PAGE, check, online_bots, upgrade};
+pub use challenge::{Challenge, Filter, Offer, Refusal, Rival};
 pub use error::LichessError;
 pub use games::{GAMES_LIMIT, Games, Import, games_of};
 pub use http::Site;
