@@ -1,0 +1,251 @@
+// The page that starts a new game.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
+
+export struct Opponent {
+    key: string,
+    name: string,
+    level: int,
+    text: string,
+    portrait: image,
+    // A person made this opponent, so nobody measured its level.
+    own: bool,
+}
+
+export global SetupData {
+    in property <[Opponent]> opponents;
+    // The place in the list of opponents. -1 is a level with no character.
+    in-out property <int> opponent: -1;
+    // 0: Imperator, 1: two people here, 2: watch two levels.
+    in-out property <int> mode;
+    in-out property <int> level: 1500;
+    in-out property <int> other-level: 1500;
+    in property <string> level-text;
+    in property <string> other-level-text;
+    in-out property <int> side: 2;
+    in-out property <int> clock: 0;
+    in-out property <float> minutes: 10;
+    in-out property <float> increment: 5;
+    in-out property <bool> human-time: true;
+    in-out property <bool> adaptive;
+    in-out property <bool> blind;
+    // 0: usual, 1: a position, 2: an opening, 3: Chess960.
+    in-out property <int> start;
+    in-out property <string> fen;
+    in property <string> fen-error;
+    in-out property <string> opening-search;
+    in property <[string]> openings;
+    in-out property <int> opening: -1;
+    in-out property <int> odds;
+    in property <[string]> odds-names;
+    in property <bool> ladder-open: true;
+    in-out property <bool> ladder;
+    in property <int> ladder-level;
+    in property <bool> ready: true;
+    in property <string> status;
+    in-out property <bool> more;
+
+    callback play();
+    callback level-changed();
+    callback clock-changed();
+    callback search-opening(text: string);
+    callback edit-position();
+    callback make-opponent();
+    callback import-opponent();
+    callback remove-opponent(index: int);
+    callback share-opponent(index: int);
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 12px;
+    Text {
+        width: 104px * Theme.zoom;
+        text: root.text;
+        color: Theme.quiet;
+        font-size: Theme.body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+component Face inherits RowArea {
+    in property <Opponent> who;
+    width: 104px * Theme.zoom;
+    height: 132px * Theme.zoom;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.accent : Theme.line;
+    label: who.name + ", " + who.level;
+    VerticalLayout {
+        padding: 8px;
+        spacing: 3px;
+        Image { source: who.portrait; height: 72px * Theme.zoom; image-fit: contain; }
+        Text { text: who.name; horizontal-alignment: center; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
+        Text { text: (who.own ? "~" : "") + who.level; horizontal-alignment: center; color: Theme.quiet; font-size: Theme.small; }
+    }
+}
+
+export component SetupPage inherits Rectangle {
+    ScrollView {
+        mouse-drag-pan-enabled: true;
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 720px * Theme.zoom);
+                alignment: start;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                Heading { text: @tr("New game"); }
+                Segments {
+                    label: @tr("Who plays");
+                    options: [@tr("Play a bot"), @tr("Two people"), @tr("Watch bots")];
+                    current <=> SetupData.mode;
+                }
+                if SetupData.mode != 1: Card {
+                    title: SetupData.mode == 0 ? @tr("Opponent") : @tr("White");
+                    if SetupData.mode == 0: FlexboxLayout {
+                        spacing: 8px;
+                        for who[index] in SetupData.opponents: Face {
+                            who: who;
+                            selected: SetupData.opponent == index;
+                            clicked => {
+                                SetupData.opponent = SetupData.opponent == index ? -1 : index;
+                                SetupData.level-changed();
+                            }
+                        }
+                    }
+                    if SetupData.mode == 0 && SetupData.opponent >= 0: Words { text: SetupData.opponents[SetupData.opponent].text; }
+                    if SetupData.mode == 0: HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        Btn { kind: Kind.quiet; icon: @image-url("icons/plus.svg"); text: @tr("Make your own"); clicked => { SetupData.make-opponent(); } }
+                        Btn { kind: Kind.quiet; icon: @image-url("icons/import.svg"); text: @tr("Open a file"); clicked => { SetupData.import-opponent(); } }
+                        if SetupData.opponent >= 0: Btn { kind: Kind.quiet; icon: @image-url("icons/export.svg"); hint: @tr("Share this opponent"); clicked => { SetupData.share-opponent(SetupData.opponent); } }
+                        if SetupData.opponent >= 0 && SetupData.opponents[SetupData.opponent].own: Btn { kind: Kind.quiet; icon: @image-url("icons/trash.svg"); hint: @tr("Delete this opponent"); clicked => { SetupData.remove-opponent(SetupData.opponent); } }
+                    }
+                    if SetupData.opponent < 0 || SetupData.mode == 2: VerticalLayout {
+                        spacing: 4px;
+                        HorizontalLayout {
+                            alignment: space-between;
+                            Text { text: @tr("Level {}", SetupData.level); color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                            Caption { text: SetupData.level-text; vertical-alignment: center; }
+                        }
+                        SliderBar {
+                            label: @tr("Level");
+                            enabled: !SetupData.ladder;
+                            minimum: 400; maximum: 3000; step: 50;
+                            value: SetupData.level;
+                            changed-by-person(value) => { SetupData.level = value; SetupData.level-changed(); }
+                        }
+                    }
+                }
+                if SetupData.mode == 2: Card {
+                    title: @tr("Black");
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: @tr("Level {}", SetupData.other-level); color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                        Caption { text: SetupData.other-level-text; vertical-alignment: center; }
+                    }
+                    SliderBar {
+                        label: @tr("Level of Black");
+                        minimum: 400; maximum: 3000; step: 50;
+                        value: SetupData.other-level;
+                        changed-by-person(value) => { SetupData.other-level = value; SetupData.level-changed(); }
+                    }
+                }
+                Card {
+                    if SetupData.mode == 0: Line {
+                        text: @tr("You play");
+                        Segments { label: @tr("You play"); options: [@tr("White"), @tr("Black"), @tr("Random")]; current <=> SetupData.side; }
+                    }
+                    Line {
+                        text: @tr("Clock");
+                        Segments {
+                            label: @tr("Clock");
+                            options: [@tr("None"), "1+0", "3+2", "5+3", "10+5", "30+20", @tr("Own")];
+                            current <=> SetupData.clock;
+                            selected => { SetupData.clock-changed(); }
+                        }
+                    }
+                    if SetupData.clock == 6: Line {
+                        text: @tr("{} minutes", SetupData.minutes);
+                        SliderBar { label: @tr("Minutes"); minimum: 1; maximum: 120; value <=> SetupData.minutes; }
+                    }
+                    if SetupData.clock == 6: Line {
+                        text: @tr("{} s per move", SetupData.increment);
+                        SliderBar { label: @tr("Seconds for each move"); minimum: 0; maximum: 60; value <=> SetupData.increment; }
+                    }
+                    if SetupData.mode != 1: Toggle {
+                        text: @tr("The bot thinks as long as a human");
+                        checked <=> SetupData.human-time;
+                    }
+                    Btn {
+                        kind: Kind.quiet;
+                        text: SetupData.more ? @tr("Fewer choices") : @tr("More choices");
+                        clicked => { SetupData.more = !SetupData.more; }
+                    }
+                }
+                if SetupData.more: Card {
+                    Line {
+                        text: @tr("Start from");
+                        Segments {
+                            label: @tr("Start from");
+                            options: [@tr("Usual"), @tr("Position"), @tr("Opening"), "Chess960"];
+                            current <=> SetupData.start;
+                        }
+                    }
+                    if SetupData.start == 1: HorizontalLayout {
+                        spacing: 8px;
+                        Field { placeholder: @tr("Paste a FEN"); text <=> SetupData.fen; }
+                        Btn { icon: @image-url("icons/edit.svg"); text: @tr("Editor"); clicked => { SetupData.edit-position(); } }
+                    }
+                    if SetupData.start == 1 && SetupData.fen-error != "": Text { text: SetupData.fen-error; color: Theme.bad; font-size: Theme.small; wrap: word-wrap; }
+                    if SetupData.start == 2: Field { placeholder: @tr("Find an opening, for example Sicilian"); text <=> SetupData.opening-search; edited(text) => { SetupData.search-opening(text); } }
+                    if SetupData.start == 2: VerticalLayout {
+                        for name[index] in SetupData.openings: RowArea {
+                            height: 32px * Theme.zoom;
+                            label: name;
+                            selected: SetupData.opening == index;
+                            clicked => { SetupData.opening = index; }
+                            Text { x: 10px; text: name; color: Theme.text; font-size: Theme.body; width: parent.width - 20px; overflow: elide; }
+                        }
+                    }
+                    if SetupData.start == 3: Caption { text: @tr("The models learned from standard chess. The levels are not true here."); }
+                    if SetupData.mode == 0: Line {
+                        text: @tr("The bot gives");
+                        Segments { label: @tr("The bot gives"); options: SetupData.odds-names; current <=> SetupData.odds; }
+                    }
+                    if SetupData.mode == 0: Toggle {
+                        text: @tr("Adapt the level to my results");
+                        note: @tr("After each game, the level moves toward an even result.");
+                        checked <=> SetupData.adaptive;
+                    }
+                    if SetupData.mode == 0: Toggle {
+                        text: @tr("Ladder: level {}", SetupData.ladder-level);
+                        note: @tr("Beat this level to open the next one. Hints and takebacks are off.");
+                        checked <=> SetupData.ladder;
+                        toggled => { SetupData.level-changed(); }
+                    }
+                    Toggle {
+                        text: @tr("Blindfold");
+                        note: @tr("The board does not show the pieces.");
+                        checked <=> SetupData.blind;
+                    }
+                }
+                Btn {
+                    min-height: 48px * Theme.zoom;
+                    kind: Kind.primary;
+                    enabled: SetupData.ready;
+                    text: SetupData.mode == 2 ? @tr("Start") : @tr("Play");
+                    clicked => { SetupData.play(); }
+                }
+                if SetupData.status != "": Caption { text: SetupData.status; horizontal-alignment: center; }
+            }
+        }
+    }
+}
