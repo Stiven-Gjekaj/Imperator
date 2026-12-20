@@ -1,5 +1,8 @@
 //! Imperator: a chess game with its own opponent and its own coach.
 
+// Windows opens no console for the program of a release.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod actions;
 mod app;
 mod backup;
@@ -50,8 +53,14 @@ mod ui {
 use slint::ComponentHandle;
 
 fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("imperator {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     log::start(&imperator_core::files::data().join("imperator.log"));
     let window = ui::MainWindow::new()?;
+    // Linux finds the icon and the name of the window with this text.
+    slint::set_xdg_app_id("io.github.stiven_gjekaj.Imperator")?;
     let app = app::App::start(window);
     app.window.run()?;
     app.stop();
