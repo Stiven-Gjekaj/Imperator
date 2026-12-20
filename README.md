@@ -2,9 +2,9 @@
 
 ![Imperator](assets/banner.svg)
 
-### A chess bot that plays like a human at your level
+### A chess game with an opponent that plays like a human at your level
 
-_Maia-3 predicts the move of a human. Stockfish adds the strength._
+_Play somebody at your level, then learn what players at your level do wrong._
 
 ![Rust](https://img.shields.io/badge/rust-66bb6a?style=for-the-badge&logo=rust&logoColor=0f1115)
 ![Windows](https://img.shields.io/badge/windows-81a4f0?style=for-the-badge&logo=windows&logoColor=0f1115)
@@ -29,15 +29,17 @@ _Maia-3 predicts the move of a human. Stockfish adds the strength._
 ---
 
 > [!NOTE]
-> Nobody tested a full game on a real screen with the real mouse, and the speed
-> on an NVIDIA card is not known. [PROGRESS.md](PROGRESS.md) shows the evidence
-> for each part.
+> Nobody tested a game in two homes, a bot account on Lichess, or the screen
+> player with the real mouse. [PROGRESS.md](PROGRESS.md) shows the evidence for
+> each part.
 
 ---
 
 ## Overview
 
-**Imperator** is a chess bot for each Elo level from 400 to 3000.
+**Imperator** is a chess game with its own opponent and its own coach, for
+each Elo level from 400 to 3000. All of it operates on your computer, with no
+account and no network after the first start.
 
 A usual engine at a low level plays strong moves and then makes a strange
 error. Imperator asks a different question: what does a human at this level
@@ -47,6 +49,16 @@ weak moves.
 
 ## What it does
 
+- **Plays against you** in its own window. Eight opponents from 500 to 2800
+  have a name and a style, and you can make your own.
+- **Reviews your games.** It shows the three moments that decided a game, the
+  move that players 200 Elo higher find, and an explanation in words. Your
+  errors return as puzzles.
+- **Keeps a library** of your games, with search, statistics, a backup, and
+  exports to PGN, PNG, SVG, GIF, video, and HTML.
+- **Plays a friend** over the internet with an invite as text. The two programs
+  connect directly, with no server of ours.
+- **Plays on Lichess** as a bot account, through the Bot API.
 - **Plays as a UCI engine** in a chess GUI, at the Elo that you set.
 - **Analyses your games.** It shows what a human at your level plays next to
   the best move of Stockfish, and it marks the positions where humans at that
@@ -59,9 +71,31 @@ weak moves.
 Do not use Imperator in a game against another person who does not know about
 it. Chess sites do not permit this. To play online, use the
 [Lichess Bot API](https://lichess.org/api#tag/Bot) with a registered bot
-account.
+account. The application plays on Lichess only with such an account, and it
+gives no help during a game against a friend.
 
 ## Install
+
+Download the application for your system from the
+[latest release](https://github.com/Stiven-Gjekaj/Imperator/releases/latest):
+
+| System | File |
+|---|---|
+| macOS on Apple silicon | `Imperator-<version>-macos-aarch64.dmg` |
+| Windows on x86-64 | `Imperator-<version>-windows-x86_64.exe`, an installer |
+| Linux on x86-64 and arm64 | `Imperator-<version>-linux-<processor>.AppImage` |
+
+At the first start, the application downloads Maia-3 and Stockfish. It shows
+the size and the license of each file first. The small model arrives first, so
+you can play soon. The large model continues in the background.
+
+The packages do not have a signature from Apple or Microsoft, so the system
+can show a warning at the first start. `SHA256SUMS` has the hash of each file.
+
+### The engine only
+
+The archives `imperator-engine-...` have the three programs with no window,
+for a chess GUI and the terminal.
 
 1. Download the archive for your system from the
    [latest release](https://github.com/Stiven-Gjekaj/Imperator/releases/latest),
@@ -77,9 +111,7 @@ account.
 
 3. Add `imperator-uci` to your chess GUI.
 
-The programs do not have a signature from Apple or Microsoft, so the system
-can show a warning at the first start. `SHA256SUMS` has the hash of each
-archive. In an archive, the programs are in the top folder, and not in
+In an archive, the programs are in the top folder, and not in
 `target/release`. On Linux, the programs cannot read the screen or move the
 mouse.
 
@@ -92,9 +124,10 @@ git clone https://github.com/Stiven-Gjekaj/Imperator
 cd Imperator
 python3 scripts/fetch_models.py
 cargo build --release
+cargo run --release -p imperator
 ```
 
-The script downloads the 79M models (624 MB) and Stockfish 19 (approximately
+The last command starts the application. The script downloads the 79M models (624 MB) and Stockfish 19 (approximately
 80 MB) into `models/`. To get a smaller model, use `--size 23m`
 or `--size 5m`.
 
@@ -214,10 +247,20 @@ target/release/imperator-cli calibrate --verify --games 200
 | `crates/control` | The mouse. |
 | `crates/uci` | The UCI protocol. |
 | `crates/analysis` | The reports. |
+| `crates/match` | The rules of one game: the clocks, the offers, and the result. |
+| `crates/opponents` | The characters and their styles. |
+| `crates/models` | The download of the models. |
+| `crates/coach` | The review, the explanations, and the training. |
+| `crates/library` | The games and the other data, in SQLite. |
+| `crates/export` | PGN, PNG, SVG, GIF, video, and HTML. |
+| `crates/link` | The game with a friend over the network. |
+| `crates/lichess` | The Lichess Bot API. |
+| `apps/imperator` | The application with a window. |
 | `apps/imperator-uci` | The UCI engine. |
 | `apps/imperator-otb` | The play on the screen. |
 | `apps/imperator-cli` | The analysis, the calibration, and the tools. |
-| `scripts` | The scripts that download the models and make the data. |
+| `scripts` | The scripts that download the models, make the data, and make the packages. |
+| `packaging` | The files for the installer, the AppImage, and the stores. |
 | `tests/board` | The local board for the tests. |
 | `tests/fixtures` | The screenshots of the board, with the correct positions. |
 | `assets` | The banner, the logo, and the pictures of the pieces. |
@@ -226,7 +269,10 @@ target/release/imperator-cli calibrate --verify --games 200
 ## License
 
 Imperator is free software under the
-[GNU General Public License, version 3 or later](LICENSE).
+[GNU General Public License, version 3 or later](LICENSE). The application
+uses Slint under the GPL version 3 only, so the application is under that
+version. [assets/LICENSES.md](assets/LICENSES.md) has the source and the
+license of each picture, sound, and crate.
 
 Imperator does not contain Maia-3 or Stockfish. The script downloads them.
 Maia-3 has the AGPL-3.0 license. Stockfish has the GPL-3.0 license.
