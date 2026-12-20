@@ -1,0 +1,531 @@
+//! One game at the table: the two players, the game, and the list of moves.
+//!
+//! This file has no window and no thread. It tells who must do something
+//! next, and the caller does it.
+
+use std::time::Duration;
+
+use imperator_core::{Elo, Game};
+use imperator_match::{Action, Ending, Event, Match, MatchError, Reason, Saved, TimeControl};
+use serde::{Deserialize, Serialize};
+use shakmaty::{ByColor, Color, Position};
+
+use crate::mind::{Question, Thought, Time};
+use crate::tree::Tree;
+
+/// A bot with no clock thinks as in a game of ten minutes.
+const CALM: Duration = Duration::from_secs(600);
+
+/// A bot as it sits at the table.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bot {
+    pub name: String,
+    pub elo: u16,
+    /// The key of the opponent in the list, or an empty text.
+    #[serde(default)]
+    pub key: String,
+    /// It waits as long as a human before it moves.
+    pub human_time: bool,
+    /// Multiplies the time of a human.
+    #[serde(default = "one")]
+    pub slow: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Seat {
+    /// A person at this computer.
+    Person(String),
+    Bot(Bot),
+    /// A person or a bot that plays through the network.
+    Remote(String),
+}
+
+impl Seat {
+    pub fn name(&self) -> &str {
+        match self {
+            Seat::Person(name) | Seat::Remote(name) => name,
+            Seat::Bot(bot) => &bot.name,
+        }
+    }
+
+    pub fn bot(&self) -> Option<&Bot> {
+        match self {
+            Seat::Bot(bot) => Some(bot),
+            _ => None,
+        }
+    }
+
+    pub fn is_person(&self) -> bool {
+        matches!(self, Seat::Person(_))
+    }
+}
+
+/// All that the disk keeps of a game that runs.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Kept {
+    pub play: Saved,
+    pub white: Seat,
+    pub black: Seat,
+    pub hints: u32,
+    /// A game of the ladder, see P15.
+    #[serde(default)]
+    pub ladder: bool,
+}
+
+/// What a bot thinks about its game.
+#[derive(Clone, Copy, Debug, Default)]
+struct Mood {
+    points: Option<f32>,
+    draw: f32,
+    /// The moves in a row with almost no hope.
+    hopeless: u8,
+}
+
+pub struct Table {
+    pub play: Match,
+    pub seats: ByColor<Seat>,
+    pub tree: Tree,
+    /// The number of hints that the person used.
+    pub hints: u32,
+    pub ladder: bool,
+    moods: ByColor<Mood>,
+}
+
+impl Table {
+    pub fn new(start: Game, seats: ByColor<Seat>, controls: ByColor<Option<TimeControl>>) -> Table {
+        Table {
+            tree: Tree::from_game(&start),
+            play: Match::new(start, controls),
+            seats,
+            hints: 0,
+            ladder: false,
+            moods: ByColor::default(),
+        }
+    }
+
+    pub fn keep(&self, now: Duration) -> Kept {
+        Kept {
+            play: self.play.save(now),
+            white: self.seats.white.clone(),
+            black: self.seats.black.clone(),
+            hints: self.hints,
+            ladder: self.ladder,
+        }
+    }
+
+    /// Opens a game from the disk. The clocks stop until the game resumes.
+    pub fn open(kept: Kept) -> Result<Table, MatchError> {
+        let play = Match::open(&kept.play)?;
+        Ok(Table {
+            tree: Tree::from_game(play.game()),
+            play,
+            seats: ByColor {
+                white: kept.white,
+                black: kept.black,
+            },
+            hints: kept.hints,
+            ladder: kept.ladder,
+            moods: ByColor::default(),
+        })
+    }
+
+    pub fn over(&self) -> bool {
+        self.play.ending().is_some()
+    }
+
+    /// The sides that the people at this computer move.
+    pub fn hands(&self) -> ByColor<bool> {
+        self.seats.as_ref().map(Seat::is_person)
+    }
+
+    /// The side that sits at the bottom of the board.
+    pub fn bottom(&self) -> Color {
+        if self.seats.black.is_person() && !self.seats.white.is_person() {
+            Color::Black
+        } else {
+            Color::White
+        }
+    }
+
+    /// The side of the only person at this computer.
+    pub fn person(&self) -> Option<Color> {
+        let hands = self.hands();
+        (hands.white != hands.black).then(|| hands.find(|hand| *hand).expect("one is true"))
+    }
+
+    /// True if one of the two players is somebody in the network.
+    pub fn remote(&self) -> bool {
+        self.seats
+            .iter()
+            .any(|seat| matches!(seat, Seat::Remote(_)))
+    }
+
+    pub fn act(
+        &mut self,
+        side: Color,
+        action: Action,
+        now: Duration,
+    ) -> Result<Vec<Event>, MatchError> {
+        let events = self.play.act(side, action, now)?;
+        for event in &events {
+            self.follow(*event);
+        }
+        Ok(events)
+    }
+
+    /// Goes back so that the side can select another move. The caller has the
+    /// permission.
+    pub fn take_back(&mut self, side: Color, now: Duration) -> Option<Event> {
+        let moves = self.play.before_last_move_of(side)?;
+        let event = self.play.take_back_to(moves, now);
+        self.follow(event);
+        Some(event)
+    }
+
+    /// Changes the list of moves as the game changes.
+    pub fn follow(&mut self, event: Event) {
+        match event {
+            Event::Played { play, .. } => {
+                let last = self.tree.last();
+                let watches = self.tree.at() == last;
+                if let Some(new) = self.tree.extend(play) {
+                    self.tree.node_mut(new).clock = self.play.clocks().last().copied().flatten();
+                    if watches {
+                        self.tree.go(new);
+                    }
+                }
+            }
+            Event::TakenBack(_) => self.tree = Tree::from_game(self.play.game()),
+            _ => {}
+        }
+    }
+
+    /// The board shows the position of the game, and not an older one.
+    pub fn live(&self) -> bool {
+        self.tree.at() == self.tree.last()
+    }
+
+    /// The question for a bot that must move now.
+    pub fn question(&self, now: Duration) -> Option<Question> {
+        let side = self.play.turn();
+        let bot = self.seats.get(side).bot()?;
+        if self.over() {
+            return None;
+        }
+        let control = *self.play.controls().get(side);
+        let time = match (control, self.play.left(side, now)) {
+            (Some(control), Some(left)) => Time {
+                start: control.start,
+                increment: control.increment,
+                left,
+            },
+            _ => Time {
+                start: CALM,
+                increment: Duration::ZERO,
+                left: CALM,
+            },
+        };
+        let elo = Elo::nearest(bot.elo.into());
+        let other = self.seats.get(!side).bot();
+        Some(Question {
+            game: self.play.game().clone(),
+            elo,
+            opponent: other.map_or(elo, |bot| Elo::nearest(bot.elo.into())),
+            temperature: 1.0,
+            pace: bot.human_time.then_some(time),
+            slow: bot.slow,
+            before: self.moods.get(side).points,
+        })
+    }
+
+    /// What a bot does with its thought: it plays, or it has no hope and
+    /// resigns. `luck` is a number from 0 to 1.
+    ///
+    /// The hope comes from Maia-3 for the level of the bot. A beginner can
+    /// still win a game with a queen less, so a beginner plays on. P9 of the
+    /// specification asks for this, and not for a fixed evaluation.
+    pub fn decide(&mut self, side: Color, thought: &Thought, luck: f32) -> Action {
+        let mood = self.moods.get_mut(side);
+        mood.points = Some(thought.points);
+        mood.draw = thought.draw;
+        mood.hopeless = if thought.points < 0.035 {
+            mood.hopeless + 1
+        } else {
+            0
+        };
+        let against_person = !matches!(self.seats.get(!side), Seat::Bot(_));
+        if against_person && mood.hopeless >= 3 && luck < 0.4 {
+            Action::Resign
+        } else {
+            Action::Play(thought.play)
+        }
+    }
+
+    /// A bot accepts a draw when it does not expect more from the game.
+    pub fn accepts_draw(&self, side: Color) -> bool {
+        let mood = self.moods.get(side);
+        let moves = self.play.game().moves().len();
+        match mood.points {
+            // Nobody agrees to a draw in the first moves.
+            Some(_) if moves < 20 => false,
+            Some(points) => points < 0.42 || (points < 0.55 && mood.draw > 0.35),
+            None => false,
+        }
+    }
+
+    /// The points of the side at the bottom, for the level that adapts.
+    pub fn score_of(&self, side: Color) -> Option<f32> {
+        Some(match self.play.ending()?.winner {
+            Some(winner) if winner == side => 1.0,
+            Some(_) => 0.0,
+            None => 0.5,
+        })
+    }
+}
+
+/// The level after a game, so that the next result is nearer to even. The
+/// step gets smaller with each game.
+pub fn adapted(level: u16, score: f32, games: u32) -> u16 {
+    let step = (160.0 * 0.85f32.powi(games.min(40) as i32)).max(30.0);
+    let level = f32::from(level) + step * (score - 0.5) * 2.0;
+    Elo::nearest(level.round() as i64).get()
+}
+
+/// The result in words.
+pub fn result_text(ending: Ending) -> (String, &'static str) {
+    let title = match ending.winner {
+        Some(color) => format!("{} wins", side_name(color)),
+        None => "Draw".to_string(),
+    };
+    let reason = match ending.reason {
+        Reason::Checkmate => "Checkmate",
+        Reason::Stalemate => "Stalemate",
+        Reason::Material => "No side can win",
+        Reason::Repetition => "The same position three times",
+        Reason::FiftyMoves => "Fifty moves with no progress",
+        Reason::Time => "The time is over",
+        Reason::Resignation => "Resignation",
+        Reason::Agreement => "The players agreed",
+        Reason::Abandoned => "One side left the game",
+    };
+    (title, reason)
+}
+
+pub fn side_name(color: Color) -> &'static str {
+    color.fold_wb("White", "Black")
+}
+
+/// The captured pieces of each side, and the difference of material for
+/// White. A promotion can make the numbers unusual, so a number never goes
+/// below zero.
+pub fn captured(position: &shakmaty::Chess) -> (ByColor<Vec<shakmaty::Role>>, i32) {
+    use shakmaty::Role;
+    let full = [
+        (Role::Pawn, 8, 1),
+        (Role::Knight, 2, 3),
+        (Role::Bishop, 2, 3),
+        (Role::Rook, 2, 5),
+        (Role::Queen, 1, 9),
+    ];
+    let board = position.board();
+    let count = |color: Color, role: Role| board.by_piece(role.of(color)).count();
+    let lost = ByColor::new_with(|color| {
+        full.iter()
+            .flat_map(|(role, all, _)| {
+                std::iter::repeat_n(*role, usize::saturating_sub(*all, count(color, *role)))
+            })
+            .collect()
+    });
+    let value = |color| {
+        full.iter()
+            .map(|(role, _, value)| count(color, *role) as i32 * value)
+            .sum::<i32>()
+    };
+    (lost, value(Color::White) - value(Color::Black))
+}
+
+/// The time on a clock, as the window shows it.
+pub fn clock_text(left: Duration) -> String {
+    let tenths = left.as_millis().div_ceil(100);
+    let seconds = left.as_millis().div_ceil(1000);
+    if left < Duration::from_secs(20) {
+        format!("{}:{:02}.{}", tenths / 600, tenths / 10 % 60, tenths % 10)
+    } else if seconds >= 3600 {
+        format!(
+            "{}:{:02}:{:02}",
+            seconds / 3600,
+            seconds / 60 % 60,
+            seconds % 60
+        )
+    } else {
+        format!("{}:{:02}", seconds / 60, seconds % 60)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const NOW: Duration = Duration::ZERO;
+
+    fn bot(elo: u16) -> Seat {
+        Seat::Bot(Bot {
+            name: "Test".to_string(),
+            elo,
+            key: String::new(),
+            human_time: true,
+            slow: 1.0,
+        })
+    }
+
+    fn person() -> Seat {
+        Seat::Person("You".to_string())
+    }
+
+    fn table(white: Seat, black: Seat) -> Table {
+        Table::new(
+            Game::default(),
+            ByColor { white, black },
+            ByColor::new_with(|_| Some("300+3".parse().unwrap())),
+        )
+    }
+
+    fn play(table: &mut Table, moves: &str) {
+        for text in moves.split_whitespace() {
+            let side = table.play.turn();
+            let play = table.play.game().clone().play_uci(text).unwrap();
+            table.act(side, Action::Play(play), NOW).unwrap();
+        }
+    }
+
+    fn thought(table: &Table, points: f32) -> Thought {
+        Thought {
+            play: table.play.game().position().legal_moves()[0],
+            wait: NOW,
+            points,
+            draw: 0.1,
+        }
+    }
+
+    #[test]
+    fn asks_only_a_bot_that_must_move() {
+        let mut table = table(person(), bot(1500));
+        assert!(table.question(NOW).is_none());
+        play(&mut table, "e2e4");
+        let question = table.question(NOW).unwrap();
+        assert_eq!(question.elo.get(), 1500);
+        assert_eq!(question.game.moves().len(), 1);
+        assert_eq!(question.pace.unwrap().start, Duration::from_secs(300));
+        table.act(Color::White, Action::Resign, NOW).unwrap();
+        assert!(table.question(NOW).is_none());
+    }
+
+    #[test]
+    fn a_saved_game_continues_with_the_same_players() {
+        let mut first = table(person(), bot(900));
+        play(&mut first, "e2e4 e7e5");
+        first.hints = 2;
+        let text = serde_json::to_string(&first.keep(NOW)).unwrap();
+        let second = Table::open(serde_json::from_str(&text).unwrap()).unwrap();
+        assert_eq!(second.keep(NOW), first.keep(NOW));
+        assert_eq!(second.tree.main().len(), 2);
+    }
+
+    #[test]
+    fn a_bot_resigns_only_after_some_moves_with_no_hope() {
+        let mut table = table(person(), bot(1500));
+        let lost = thought(&table, 0.01);
+        let resigns =
+            |table: &mut Table, luck| table.decide(Color::Black, &lost, luck) == Action::Resign;
+        assert!(!resigns(&mut table, 0.0));
+        assert!(!resigns(&mut table, 0.0));
+        assert!(!resigns(&mut table, 0.9));
+        assert!(resigns(&mut table, 0.0));
+        let hope = thought(&table, 0.2);
+        table.decide(Color::Black, &hope, 0.0);
+        assert!(!resigns(&mut table, 0.0));
+    }
+
+    #[test]
+    fn a_bot_takes_a_draw_when_it_stands_worse() {
+        let mut table = table(person(), bot(1500));
+        let bad = thought(&table, 0.2);
+        table.decide(Color::Black, &bad, 1.0);
+        assert!(!table.accepts_draw(Color::Black), "the game is too short");
+        let long = Game::from_fen("4k3/8/8/8/8/8/8/R3K3 w - - 0 1").unwrap();
+        let mut table = Table::new(
+            long,
+            ByColor {
+                white: person(),
+                black: bot(1500),
+            },
+            ByColor::new_with(|_| None),
+        );
+        play(
+            &mut table,
+            "a1a2 e8e7 a2a3 e7e6 a3a4 e6e5 a4b4 e5d5 b4b5 d5c4 b5b6 c4c5 b6a6 c5b5 a6a1 b5b4 a1b1 b4c3 b1c1 c3b2",
+        );
+        let bad = thought(&table, 0.2);
+        table.decide(Color::Black, &bad, 1.0);
+        assert!(table.accepts_draw(Color::Black));
+        let good = thought(&table, 0.7);
+        table.decide(Color::Black, &good, 1.0);
+        assert!(!table.accepts_draw(Color::Black));
+    }
+
+    #[test]
+    fn a_person_who_looks_back_stays_there() {
+        let mut table = table(person(), bot(1500));
+        play(&mut table, "e2e4");
+        table.tree.back();
+        play(&mut table, "e7e5");
+        assert!(!table.live());
+        table.tree.end();
+        assert!(table.live());
+    }
+
+    #[test]
+    fn a_takeback_goes_to_the_own_move() {
+        let mut table = table(person(), bot(1500));
+        play(&mut table, "e2e4 e7e5");
+        table.take_back(Color::White, NOW);
+        assert_eq!(table.play.turn(), Color::White);
+        assert_eq!(table.tree.main().len(), 0);
+        play(&mut table, "e2e4");
+        table.take_back(Color::White, NOW);
+        assert_eq!(table.tree.main().len(), 0);
+    }
+
+    #[test]
+    fn the_level_follows_the_results() {
+        assert!(adapted(1500, 1.0, 0) > 1600);
+        assert!(adapted(1500, 0.0, 0) < 1400);
+        assert_eq!(adapted(1500, 0.5, 3), 1500);
+        assert_eq!(adapted(1500, 1.0, 100), 1530);
+        assert_eq!(adapted(3000, 1.0, 0), 3000);
+    }
+
+    #[test]
+    fn counts_the_captured_pieces() {
+        let mut table = table(person(), person());
+        play(&mut table, "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5");
+        let (lost, difference) = captured(table.play.game().position());
+        assert_eq!(lost.white, [shakmaty::Role::Pawn]);
+        assert_eq!(lost.black, [shakmaty::Role::Pawn]);
+        assert_eq!(difference, 0);
+    }
+
+    #[test]
+    fn writes_the_clock() {
+        let text = |millis| clock_text(Duration::from_millis(millis));
+        assert_eq!(text(300_000), "5:00");
+        assert_eq!(text(299_001), "5:00");
+        assert_eq!(text(3_600_000), "1:00:00");
+        assert_eq!(text(9_950), "0:10.0");
+        assert_eq!(text(0), "0:00.0");
+    }
+}
