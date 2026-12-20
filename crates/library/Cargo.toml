@@ -10,3 +10,10 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+imperator-core.workspace = true
+imperator-match.workspace = true
+rusqlite = { version = "0.44.0", default-features = false, features = ["backup", "bundled", "cache", "fallible_uint"] }
+serde_json.workspace = true
+shakmaty.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
