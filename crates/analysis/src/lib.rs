@@ -1,15 +1,17 @@
 //! Compares the moves of a game with the moves of humans and of Stockfish.
 
 mod damage;
+mod stream;
 
 use imperator_core::Game;
 use imperator_maia::{Maia, MaiaError, Prediction};
-use imperator_stockfish::{Limit, Line, Score, Stockfish, StockfishError};
-use serde::{Serialize, Serializer};
+use imperator_stockfish::{Line, Score, Stockfish, StockfishError};
+use serde::{Deserialize, Serialize, Serializer};
 use shakmaty::san::SanPlus;
-use shakmaty::{Chess, Color, Move, Position};
+use shakmaty::{Color, Move, Position};
 
 pub use damage::{Damage, Material};
+pub use stream::{Cancel, Request, Step, stream};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AnalysisError {
@@ -35,7 +37,7 @@ impl Options {
 }
 
 /// How bad a move is, from the points that it costs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Quality {
     Good,
@@ -120,75 +122,18 @@ pub fn game(
     game: &Game,
     options: Options,
 ) -> Result<Vec<Report>, AnalysisError> {
-    let positions: Vec<Game> = (0..=game.moves().len())
-        .map(|ply| game.at(ply))
-        .filter(|game| !game.position_is_final())
-        .collect();
-    let requests: Vec<(&[Chess], u16, u16)> = positions
-        .iter()
-        .map(|game| {
-            let (own, other) = options.ratings(game.position().turn());
-            (game.positions(), own, other)
-        })
-        .collect();
-    let limit = Limit::nodes(options.nodes);
-    // Maia-3 and Stockfish do not need each other for these two steps.
-    let (predictions, lines) = std::thread::scope(|scope| {
-        let lines = scope.spawn(|| {
-            let first = |position| Ok(stockfish.analyse(position, 1, limit)?.into_iter().next());
-            positions
-                .iter()
-                .map(first)
-                .collect::<Result<Vec<_>, StockfishError>>()
-        });
-        let predictions = maia.predict_all(&requests);
-        (
-            predictions,
-            lines.join().expect("the thread does not panic"),
-        )
-    });
-    let (predictions, lines) = (predictions?, lines?);
     let mut reports = Vec::new();
-    for (index, position) in positions.iter().enumerate() {
-        let Some(best) = &lines[index] else { continue };
-        let played = game.moves().get(index).copied();
-        // The evaluation after the move is the evaluation of the next
-        // position, so it needs no search.
-        let after = match lines.get(index + 1) {
-            Some(Some(next)) => Some(next.score.flip()),
-            _ => played.map(|_| end(game)),
-        };
-        let mut report = report(position, &predictions[index], best, options);
-        report.played = played.zip(after).map(|(m, after)| {
-            let loss = if m == best.moves[0] {
-                0.0
-            } else {
-                loss(best, after)
-            };
-            Played {
-                play: human(position, &predictions[index], m),
-                loss,
-                quality: Quality::of(loss),
-            }
-        });
-        let (usual, chance) = predictions[index].moves[0];
-        if chance >= USUAL && usual != best.moves[0] {
-            let line = match (played, lines.get(index + 1)) {
-                (Some(m), Some(Some(next))) if m == usual => {
-                    let mut moves = vec![m];
-                    moves.extend(&next.moves);
-                    Some(Line {
-                        score: next.score.flip(),
-                        depth: next.depth,
-                        moves,
-                    })
-                }
-                _ => stockfish.analyse_move(position, usual, limit)?,
-            };
-            report.trap = line.and_then(|line| trap(position, &predictions[index], best, &line));
-        }
-        reports.push(report);
-    }
+    let request = Request::new(options);
+    stream(
+        maia,
+        stockfish,
+        game,
+        &request,
+        &Cancel::default(),
+        |step| {
+            reports.push(step.report);
+        },
+    )?;
     Ok(reports)
 }
 
@@ -253,6 +198,7 @@ fn trap(game: &Game, prediction: &Prediction, best: &Line, usual: &Line) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shakmaty::Chess;
 
     #[test]
     fn the_quality_follows_the_loss() {
