@@ -155,6 +155,7 @@ function board(node) {
   };
   const light = square => ((square >> 3) + square) % 2 === 1;
   for (let square = 0; square < 64; square++) cell(square, light(square) ? colors.light : colors.dark);
+  if (data.picture) draw(svg, "image", {width: 800, height: 800, preserveAspectRatio: "none", href: data.picture});
   for (const square of node.last) cell(square, colors.last_move);
   if (node.check !== null) {
     const gradient = draw(draw(svg, "defs", {}), "radialGradient", {id: "check"});

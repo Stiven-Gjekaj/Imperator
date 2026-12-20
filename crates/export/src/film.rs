@@ -107,7 +107,7 @@ impl<'a> Film<'a> {
         let limits = (Duration::from_millis(50), Duration::from_secs(20));
         let speed = self.speed.clamp(limits.0, limits.1);
         let hold = self.hold.clamp(limits.0, limits.1);
-        let pieces = Pieces::new(self.theme)?;
+        let pieces = Pieces::new(self.theme, self.dimensions().0)?;
         let total = end - start + 1;
         for (done, moves) in (start..=end).enumerate() {
             if !progress(done, total) {

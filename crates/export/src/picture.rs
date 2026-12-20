@@ -7,7 +7,7 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use imperator_core::Game;
 use imperator_core::pgn::{Arrow, Brush, Circle, Note};
-use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::tiny_skia::{Pixmap, PixmapPaint, Transform};
 use resvg::usvg::Tree;
 use shakmaty::{
     Board, CastlingSide, Chess, Color as Side, File, Move, Piece, Position, Rank, Square,
@@ -90,14 +90,28 @@ impl Picture {
                 "<use href=\"#{id}\" x=\"{x}\" y=\"{y}\" width=\"{UNIT}\" height=\"{UNIT}\"/>"
             );
         }
-        let content = format!("{}{pieces}{}", self.under(theme), self.over(theme));
+        let image = theme.picture.as_ref().map(|picture| {
+            let link = picture.link();
+            format!(
+                "<image width=\"{BOARD}\" height=\"{BOARD}\" \
+                 preserveAspectRatio=\"none\" href=\"{link}\"/>"
+            )
+        });
+        let content = [
+            self.squares(theme),
+            image.unwrap_or_default(),
+            self.under(theme),
+            pieces,
+            self.over(theme),
+        ]
+        .concat();
         document(BOARD, BOARD, &content)
     }
 
     /// The picture as a PNG file with this number of pixels on each side.
     pub fn to_png(&self, theme: &Theme, size: u32) -> Result<Vec<u8>, ExportError> {
         let mut target = drawing::pixmap(size, size)?;
-        let pieces = Pieces::new(theme)?;
+        let pieces = Pieces::new(theme, size)?;
         self.paint(theme, &pieces, &mut target, 0.0, size as f32, &[])?;
         drawing::png(&target)
     }
@@ -122,6 +136,11 @@ impl Picture {
             }
             Ok(())
         };
+        layer(&self.squares(theme), target)?;
+        if let Some(board) = &pieces.board {
+            let (paint, place) = (PixmapPaint::default(), Transform::identity());
+            target.draw_pixmap(0, top as i32, board.as_ref(), &paint, place, None);
+        }
         layer(&self.under(theme), target)?;
         let side = UNIT * scale;
         let mut piece = |piece: Piece, (x, y): (f32, f32)| {
@@ -149,27 +168,36 @@ impl Picture {
         }
     }
 
-    /// What is below the pieces: the squares, the marks, and the coordinates.
-    fn under(&self, theme: &Theme) -> String {
+    fn square_path(&self, square: Square) -> String {
+        let (x, y) = self.corner(square);
+        format!("M{x} {y}h{UNIT}v{UNIT}h-{UNIT}z")
+    }
+
+    /// The plain squares. A picture can be above them.
+    fn squares(&self, theme: &Theme) -> String {
         let colors = &theme.colors;
         let mut out = String::new();
-        let square_path = |square: Square| {
-            let (x, y) = self.corner(square);
-            format!("M{x} {y}h{UNIT}v{UNIT}h-{UNIT}z")
-        };
         for (light, color) in [(true, colors.light), (false, colors.dark)] {
             let squares = Square::ALL
                 .into_iter()
                 .filter(|square| square.is_light() == light);
-            let path: String = squares.map(square_path).collect();
+            let path: String = squares.map(|square| self.square_path(square)).collect();
             let _ = write!(
                 out,
                 "<path d=\"{path}\" shape-rendering=\"crispEdges\" {}/>",
                 fill(color)
             );
         }
+        out
+    }
+
+    /// What is between the squares and the pieces: the marks and the
+    /// coordinates.
+    fn under(&self, theme: &Theme) -> String {
+        let colors = &theme.colors;
+        let mut out = String::new();
         if let Some((from, to)) = self.last_move {
-            let path = format!("{}{}", square_path(from), square_path(to));
+            let path = [from, to].map(|square| self.square_path(square)).concat();
             let _ = write!(
                 out,
                 "<path d=\"{path}\" shape-rendering=\"crispEdges\" {}/>",
@@ -303,18 +331,26 @@ pub(crate) struct Slide {
     pub part: f32,
 }
 
-/// The pieces of a theme, ready to paint.
-pub(crate) struct Pieces(Vec<Tree>);
+/// The pieces and the board of a theme, ready to paint.
+pub(crate) struct Pieces {
+    trees: Vec<Tree>,
+    /// The picture of the board with the size of the target.
+    board: Option<Pixmap>,
+}
 
 impl Pieces {
-    pub fn new(theme: &Theme) -> Result<Pieces, ExportError> {
+    pub fn new(theme: &Theme, size: u32) -> Result<Pieces, ExportError> {
         let trees = crate::PieceSet::pieces().map(|piece| drawing::parse(theme.pieces.svg(piece)));
-        trees.collect::<Result<_, _>>().map(Pieces)
+        let board = theme.picture.as_ref().map(|picture| picture.paint(size));
+        Ok(Pieces {
+            trees: trees.collect::<Result<_, _>>()?,
+            board: board.transpose()?,
+        })
     }
 
     fn tree(&self, piece: Piece) -> &Tree {
         let index = crate::PieceSet::pieces().position(|other| other == piece);
-        &self.0[index.unwrap_or(0)]
+        &self.trees[index.unwrap_or(0)]
     }
 }
 
@@ -481,5 +517,30 @@ mod tests {
             Picture::of_game(&game, 99).last_move,
             Some((Square::E1, Square::G1))
         );
+    }
+
+    #[test]
+    fn a_board_with_a_picture_shows_it_below_the_marks() {
+        let boards = crate::Board::all();
+        let board = boards.iter().find(|board| board.picture.is_some());
+        let mut theme = Theme::from_board(board.unwrap());
+        let red = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8 8\">\
+                   <path fill=\"#f00\" d=\"M0 0h8v8H0z\"/></svg>";
+        theme.picture = Some(crate::BoardPicture::own("Red", red.as_bytes()).unwrap());
+        let mut picture = Picture::new(&Chess::default());
+        let (free, marked) = (Square::E5, Square::E4);
+        let last = theme.colors.last_move;
+        picture.last_move = Some((marked, marked));
+        for size in [160, 401] {
+            let png = picture.to_png(&theme, size).unwrap();
+            assert_eq!(point(&png, &picture, free), [255, 0, 0]);
+            let [red, green, _] = point(&png, &picture, marked);
+            assert!(red < 255 && u32::from(green) > u32::from(last.green) / 4);
+        }
+        let svg = picture.to_svg(&theme);
+        let place = |text: &str| svg.find(text).expect(text);
+        assert!(place("data:image/png;base64,") < place("<symbol"));
+        let picture = crate::BoardPicture::find("wood.jpg").unwrap();
+        assert!(picture.link().starts_with("data:image/jpeg;base64,"));
     }
 }

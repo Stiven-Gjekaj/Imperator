@@ -75,6 +75,7 @@ impl<'a> ReviewPage<'a> {
             "players": players,
             "black": self.side == Side::Black,
             "colors": self.theme.colors,
+            "picture": self.theme.picture.as_ref().map(|picture| picture.link()),
             "pieces": pieces.collect::<serde_json::Map<_, _>>(),
             "summary": clean(&self.summary, TEXT),
             "rows": rows.collect::<Vec<_>>(),
