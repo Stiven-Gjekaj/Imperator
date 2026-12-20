@@ -1,0 +1,63 @@
+// The models and Stockfish: their size, their license, and their download.
+
+import { Theme } from "theme.slint";
+import { Btn, Kind, Card, Caption, Words } from "widgets.slint";
+
+export struct PartRow {
+    title: string,
+    // The size and the license.
+    about: string,
+    url: string,
+    // 0: absent, 1: waits, 2: on its way, 3: present, 4: a problem.
+    state: int,
+    part: float,
+    text: string,
+}
+
+export global PartsData {
+    in property <[PartRow]> rows;
+    in property <bool> runs;
+    in property <bool> complete;
+    in property <string> total;
+    in property <string> problem;
+    callback download();
+    callback cancel();
+    callback folder();
+    callback link(url: string);
+}
+
+export component PartsCard inherits Card {
+    title: @tr("Models");
+    Words { text: @tr("Maia-3 knows how people play. Stockfish finds the best move. The two stay on this computer."); }
+    for row in PartsData.rows: VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Text { text: row.title; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
+                Caption { text: row.about; }
+            }
+            VerticalLayout { alignment: center; Text { text: row.text; color: row.state == 4 ? Theme.bad : row.state == 3 ? Theme.good : Theme.quiet; font-size: Theme.small; } }
+            VerticalLayout { alignment: center; Btn { icon: @image-url("icons/link.svg"); hint: @tr("Open the page of {}", row.title); kind: Kind.quiet; clicked => { PartsData.link(row.url); } } }
+        }
+        if row.state == 2: Rectangle {
+            height: 5px;
+            border-radius: 2.5px;
+            background: Theme.line;
+            accessible-role: progress-indicator;
+            accessible-label: row.title;
+            accessible-value: round(row.part * 100) + "%";
+            Rectangle { x: 0; width: parent.width * row.part; border-radius: 2.5px; background: Theme.accent; }
+        }
+    }
+    if PartsData.problem != "": Words { text: PartsData.problem; color: Theme.bad; }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        if !PartsData.complete && !PartsData.runs: Btn { kind: Kind.primary; icon: @image-url("icons/import.svg"); text: @tr("Download {}", PartsData.total); clicked => { PartsData.download(); } }
+        if PartsData.runs: Btn { text: @tr("Stop the download"); clicked => { PartsData.cancel(); } }
+        if !PartsData.complete && !PartsData.runs: Btn { text: @tr("Use a folder"); clicked => { PartsData.folder(); } }
+    }
+    Caption { text: @tr("The measured levels are true for the model 79M. The small model is there first, so that you can play at once."); }
+}
