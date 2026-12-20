@@ -20,6 +20,8 @@ pub struct Settings {
     pub nodes: u64,
     /// The file with a different calibration table.
     pub calibration: Option<String>,
+    /// The key of an opponent, or the file of one.
+    pub character: Option<String>,
     /// A seed makes the choices the same each time. Zero means no seed.
     pub seed: u64,
 }
@@ -58,6 +60,7 @@ impl Settings {
             hash,
             nodes,
             calibration: None,
+            character: None,
             seed: 0,
         }
     }
@@ -99,6 +102,7 @@ impl Settings {
             spin("Nodes", self.nodes, 1, 1_000_000_000),
             spin("Seed", self.seed, 0, i32::MAX as u64),
             "option name Calibration type string default <empty>".to_string(),
+            "option name Character type string default <empty>".to_string(),
         ]
     }
 
@@ -131,14 +135,17 @@ impl Settings {
             "hash" => self.hash = number(1, MAX_HASH as u64)? as usize,
             "nodes" => self.nodes = number(1, 1_000_000_000)?,
             "seed" => self.seed = number(0, i32::MAX as u64)?,
-            "calibration" => {
-                let empty = value.is_empty() || value == "<empty>";
-                self.calibration = (!empty).then(|| value.to_string());
-            }
+            "calibration" => self.calibration = text(value),
+            "character" => self.character = text(value),
             _ => return Err(SettingError::Name(name.into())),
         }
         Ok(())
     }
+}
+
+/// GUIs write an empty text in two ways.
+fn text(value: &str) -> Option<String> {
+    (!value.is_empty() && value != "<empty>").then(|| value.to_string())
 }
 
 fn check(value: &str) -> Option<bool> {

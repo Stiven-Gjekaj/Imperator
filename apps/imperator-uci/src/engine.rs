@@ -5,8 +5,9 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
-use imperator_brain::{Brain, Calibration, Choice, Config, Player};
+use imperator_brain::{Brain, Calibration, Choice, Config, Player, Taste};
 use imperator_core::{Game, files};
+use imperator_opponents::{Opponent, elo, slowness, taste};
 use imperator_protocol::{Command, Go, Settings, Wait};
 use imperator_stockfish::{Options, Score};
 use imperator_timing::{Model, Situation, entropy, recaptures};
@@ -22,6 +23,9 @@ pub struct Engine {
     /// `None` if the last position had a fault.
     game: Option<Game>,
     timing: Model,
+    /// The style and the pace of the selected opponent.
+    taste: Taste,
+    slow: f32,
     /// The largest clock of this game. UCI does not tell the clock at the
     /// start.
     start: Duration,
@@ -39,6 +43,8 @@ impl Engine {
             brain: None,
             game: Some(Game::default()),
             timing: Model::default(),
+            taste: Taste::default(),
+            slow: 1.0,
             start: Duration::ZERO,
             points: None,
         }
@@ -98,10 +104,29 @@ impl Engine {
             println!("info string error: {error}");
             return Ok(());
         }
+        if name.eq_ignore_ascii_case("character") {
+            self.become_character();
+        }
         if self.brain.is_some() {
             self.configure()?;
         }
         Ok(())
+    }
+
+    /// Takes the style, the pace, and the level of an opponent.
+    fn become_character(&mut self) {
+        (self.taste, self.slow) = (Taste::default(), 1.0);
+        let Some(name) = &self.settings.character else {
+            return;
+        };
+        match character(name) {
+            Ok(opponent) => {
+                self.taste = taste(&opponent);
+                self.slow = slowness(&opponent);
+                self.settings.elo = elo(&opponent);
+            }
+            Err(error) => println!("info string error: {error:#}"),
+        }
     }
 
     /// Sends the settings to the brain.
@@ -158,17 +183,19 @@ impl Engine {
             temperature: self.settings.temperature as f32 / 100.0,
         };
         let nodes = go.nodes.unwrap_or(self.settings.nodes);
-        let brain = self.brain()?;
+        self.brain()?;
+        let brain = self.brain.as_mut().expect("the brain is there");
         brain.configure(|config| config.nodes = nodes);
-        let choice = brain.choose(&game, player, go.wait.limit(side))?;
-        report(&choice, start.elapsed());
+        let choice = brain.choose_as(&game, player, &self.taste, go.wait.limit(side))?;
+        report(&choice, game.mode(), start.elapsed());
         let end = match go.wait {
             Wait::Stop => None,
             _ => Some(start + self.think_time(&go, &game, &choice, side)),
         };
+        let mode = game.mode();
         self.game = Some(game);
         let stay = self.wait(end);
-        println!("bestmove {}", choice.play.to_uci(CastlingMode::Standard));
+        println!("bestmove {}", choice.play.to_uci(mode));
         Ok(stay)
     }
 
@@ -199,7 +226,10 @@ impl Engine {
             left,
             increment: clock.increment(side),
         };
-        self.timing.sample(&situation, &mut rand::rng())
+        self.timing
+            .sample(&situation, &mut rand::rng())
+            .mul_f32(self.slow)
+            .min(left / 4)
     }
 
     /// Waits until a time, or until `stop` if there is no time. Returns false
@@ -223,8 +253,21 @@ impl Engine {
     }
 }
 
+/// Finds a built-in opponent by its key, or reads the file of one.
+fn character(name: &str) -> anyhow::Result<Opponent> {
+    let built_in = Opponent::all().into_iter().find(|(key, _)| key == name);
+    match built_in {
+        Some((_, opponent)) => Ok(opponent),
+        None => {
+            let file =
+                std::fs::read(name).with_context(|| format!("cannot read the opponent {name}"))?;
+            Ok(Opponent::from_file(&file)?)
+        }
+    }
+}
+
 /// Tells the GUI about the choice.
-fn report(choice: &Choice, time: Duration) {
+fn report(choice: &Choice, mode: CastlingMode, time: Duration) {
     let time = time.as_millis();
     for (index, line) in choice.lines.iter().enumerate() {
         let score = match line.score {
@@ -234,7 +277,7 @@ fn report(choice: &Choice, time: Duration) {
         let moves: Vec<String> = line
             .moves
             .iter()
-            .map(|m| m.to_uci(CastlingMode::Standard).to_string())
+            .map(|m| m.to_uci(mode).to_string())
             .collect();
         println!(
             "info depth {} multipv {} score {score} time {time} pv {}",
@@ -247,7 +290,7 @@ fn report(choice: &Choice, time: Duration) {
     let chance = moves.iter().find(|(m, _)| *m == choice.play);
     println!(
         "info string a human plays {} with a probability of {:.1} percent",
-        choice.play.to_uci(CastlingMode::Standard),
+        choice.play.to_uci(mode),
         chance.map_or(0.0, |(_, chance)| chance * 100.0)
     );
 }

@@ -13,6 +13,7 @@ publish = false
 anyhow.workspace = true
 imperator-brain.workspace = true
 imperator-core.workspace = true
+imperator-opponents.workspace = true
 imperator-protocol.workspace = true
 imperator-stockfish.workspace = true
 imperator-timing.workspace = true
