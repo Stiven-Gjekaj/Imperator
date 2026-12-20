@@ -167,11 +167,11 @@ impl App {
         });
         data.on_forget(|| {
             with(|app| {
-                app.ask(
-                    &t("Forget this game?"),
-                    &t("Your friend then cannot continue it."),
-                    &t("Forget it"),
-                    |app| app.forget_link(),
+                let before = app.friend.saved.borrow().clone();
+                app.forget_link();
+                app.toast_undo(
+                    t("The game is deleted. Your friend cannot continue it."),
+                    move |app| app.remember_link(before),
                 );
             });
         });
@@ -703,6 +703,15 @@ impl App {
         }
         self.show_friend();
         self.show();
+    }
+
+    fn remember_link(&self, saved: Option<Box<SavedLink>>) {
+        let text = saved.as_ref().map(serde_json::to_string);
+        if let Some(Ok(text)) = text {
+            self.disk.write(self.file(LINK), text);
+            self.friend.saved.replace(saved);
+            self.show_friend();
+        }
     }
 
     fn forget_link(&self) {
