@@ -156,11 +156,26 @@ macro_rules! piece_set {
     };
 }
 
-static PIECES: [(&str, &str, [&str; 12]); 4] = [
+static PIECES: [(&str, &str, [&str; 12]); 18] = [
     ("classic", "Classic", piece_set!("classic")),
     ("print", "Print", piece_set!("print")),
     ("legion", "Legion", piece_set!("legion")),
     ("marble", "Marble", piece_set!("marble")),
+    // These sets come from Lichess.
+    ("merida", "Merida", piece_set!("merida")),
+    ("mpchess", "MPChess", piece_set!("mpchess")),
+    ("chessnut", "Chessnut", piece_set!("chessnut")),
+    ("letter", "Letter", piece_set!("letter")),
+    ("pirouetti", "Pirouetti", piece_set!("pirouetti")),
+    ("pixel", "Pixel", piece_set!("pixel")),
+    ("shapes", "Shapes", piece_set!("shapes")),
+    ("rhosgfx", "RhosGFX", piece_set!("rhosgfx")),
+    ("fantasy", "Fantasy", piece_set!("fantasy")),
+    ("spatial", "Spatial", piece_set!("spatial")),
+    ("celtic", "Celtic", piece_set!("celtic")),
+    ("kiwen-suwi", "Kiwen-suwi", piece_set!("kiwen-suwi")),
+    ("firi", "Firi", piece_set!("firi")),
+    ("mono", "Mono", piece_set!("mono")),
 ];
 
 impl PieceSet {
@@ -520,19 +535,35 @@ mod tests {
     }
 
     #[test]
-    fn the_application_has_six_boards_four_piece_sets_and_two_sound_sets() {
+    fn each_board_has_its_piece_set() {
         let boards = Board::all();
-        assert_eq!(boards.len(), 6);
-        for board in &boards {
+        for (index, board) in boards.iter().enumerate() {
             assert!(PieceSet::find(&board.pieces).is_some(), "{}", board.id);
+            let same = boards.iter().position(|other| other.id == board.id);
+            assert_eq!(same, Some(index), "{}", board.id);
         }
-        assert_eq!(PieceSet::all().len(), 4);
-        for set in PieceSet::all() {
-            for piece in PieceSet::pieces() {
-                assert!(drawing::parse(set.svg(piece)).is_ok(), "{set:?} {piece:?}");
+    }
+
+    #[test]
+    fn each_piece_set_draws_its_twelve_pieces() {
+        for (id, _, _) in &PIECES {
+            let set = PieceSet::find(id).unwrap();
+            let pictures = PieceSet::pieces().map(|piece| {
+                let png = drawing::svg_to_png(set.svg(piece), 48).unwrap();
+                let pixels = drawing::read_png(&png, 48).unwrap();
+                let full = pixels.pixels().iter().filter(|pixel| pixel.alpha() > 200);
+                assert!(full.count() > 48 * 48 / 20, "{id} {piece:?}");
+                png
+            });
+            let pictures: Vec<_> = pictures.collect();
+            for (index, picture) in pictures.iter().enumerate() {
+                assert!(!pictures[..index].contains(picture), "{id} {index}");
             }
         }
-        assert_eq!(SoundSet::all().len(), 2);
+    }
+
+    #[test]
+    fn each_sound_set_has_usable_sounds() {
         for set in SoundSet::all() {
             for sound in Sound::ALL {
                 assert!(wave::clean(set.wav(sound)).is_ok(), "{set:?} {sound:?}");
