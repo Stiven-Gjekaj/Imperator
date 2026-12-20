@@ -25,12 +25,15 @@ pub(crate) struct Pace {
     /// A stream gives an empty line each 7 seconds. After this silence the
     /// connection is lost.
     pub silence: Duration,
+    /// The time for an answer to a challenge, or for the end of a game.
+    pub answer: Duration,
 }
 
 const PACE: Pace = Pace {
     pause: Duration::from_secs(65),
     delay: (Duration::from_secs(1), Duration::from_secs(60)),
     silence: Duration::from_secs(20),
+    answer: Duration::from_secs(30),
 };
 
 /// Lichess, or a server on this computer for a test.

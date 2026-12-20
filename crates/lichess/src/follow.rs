@@ -78,6 +78,16 @@ pub(crate) struct GameState {
     btakeback: bool,
 }
 
+impl GameState {
+    pub fn moves(&self) -> usize {
+        self.moves.split_whitespace().count()
+    }
+
+    pub fn runs(&self) -> bool {
+        matches!(self.status.as_str(), "created" | "started")
+    }
+}
+
 pub(crate) struct Follow {
     pub id: String,
     pub color: Color,

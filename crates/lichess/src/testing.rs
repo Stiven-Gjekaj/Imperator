@@ -31,6 +31,8 @@ pub(crate) enum Reply {
     Whole(u16, String, String),
     /// The parts of a stream. It ends when the sender is gone.
     Stream(mpsc::Receiver<String>),
+    /// The same, with an empty line when there is nothing to say.
+    Alive(mpsc::Receiver<String>),
 }
 
 impl Reply {
@@ -84,6 +86,7 @@ impl Server {
             pause: Duration::from_millis(400),
             delay: (Duration::from_millis(20), Duration::from_millis(80)),
             silence: Duration::from_millis(600),
+            answer: Duration::from_millis(400),
         };
         let seen: Arc<Mutex<Vec<Request>>> = Arc::default();
         let log = seen.clone();
@@ -157,6 +160,17 @@ fn write(mut stream: TcpStream, reply: Reply) -> std::io::Result<()> {
                 stream.write_all(part.as_bytes())?;
             }
             Ok(())
+        }
+        Reply::Alive(parts) => {
+            write!(stream, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n")?;
+            loop {
+                let part = match parts.recv_timeout(Duration::from_millis(100)) {
+                    Ok(part) => part,
+                    Err(mpsc::RecvTimeoutError::Timeout) => "\n".to_string(),
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
+                };
+                stream.write_all(part.as_bytes())?;
+            }
         }
     }
 }

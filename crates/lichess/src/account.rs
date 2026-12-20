@@ -187,6 +187,15 @@ pub(crate) fn is_name(text: &str) -> bool {
 }
 
 #[cfg(test)]
+pub(crate) fn test_bot(name: &str) -> OnlineBot {
+    OnlineBot {
+        id: name.to_lowercase(),
+        name: name.to_string(),
+        ratings: HashMap::new(),
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
