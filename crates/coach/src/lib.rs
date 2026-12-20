@@ -5,6 +5,7 @@
 
 pub mod accuracy;
 pub mod explain;
+pub mod lichess;
 pub mod phase;
 pub mod puzzle;
 pub mod rating;
