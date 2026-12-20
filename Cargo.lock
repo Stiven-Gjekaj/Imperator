@@ -1074,7 +1074,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-analysis"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "imperator-core",
  "imperator-maia",
@@ -1088,7 +1088,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-brain"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "imperator-core",
  "imperator-maia",
@@ -1103,7 +1103,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1121,7 +1121,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-control"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "device_query",
  "enigo",
@@ -1135,7 +1135,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "pgn-reader",
  "shakmaty",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-maia"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "criterion",
  "imperator-core",
@@ -1161,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-otb"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -1181,7 +1181,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-protocol"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "imperator-core",
  "shakmaty",
@@ -1190,7 +1190,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-stockfish"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "imperator-core",
  "num_cpus",
@@ -1202,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-timing"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "imperator-core",
  "rand",
@@ -1214,7 +1214,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-uci"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "imperator-brain",
@@ -1229,7 +1229,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-vision"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "criterion",
  "image",
