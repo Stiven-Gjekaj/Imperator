@@ -1,0 +1,98 @@
+[
+  {
+    "id": "imperial",
+    "name": "Imperial",
+    "pieces": "marble",
+    "colors": {
+      "light": "#f1e7dc",
+      "dark": "#b48ba8",
+      "last_move": "#e3bf6e99",
+      "selected": "#e0569b80",
+      "check": "#e0342f",
+      "legal": "#2e0b2359",
+      "premove": "#4f7fb880",
+      "arrow": "#d98b1fcc",
+      "circle": "#2f9e6ecc"
+    }
+  },
+  {
+    "id": "walnut",
+    "name": "Walnut",
+    "pieces": "classic",
+    "colors": {
+      "light": "#f0d9b5",
+      "dark": "#b58863",
+      "last_move": "#cdd26a99",
+      "selected": "#64992b80",
+      "check": "#e0342f",
+      "legal": "#1e1e1e4d",
+      "premove": "#3f6fae80",
+      "arrow": "#e08a00cc",
+      "circle": "#15781bcc"
+    }
+  },
+  {
+    "id": "forest",
+    "name": "Forest",
+    "pieces": "legion",
+    "colors": {
+      "light": "#ecedd3",
+      "dark": "#6f9455",
+      "last_move": "#f2e05499",
+      "selected": "#e8b93080",
+      "check": "#dd3b34",
+      "legal": "#1c2a144d",
+      "premove": "#3f6fae80",
+      "arrow": "#e58a13cc",
+      "circle": "#2b5fadcc"
+    }
+  },
+  {
+    "id": "harbor",
+    "name": "Harbor",
+    "pieces": "classic",
+    "colors": {
+      "light": "#e3ebf1",
+      "dark": "#7a9bb5",
+      "last_move": "#9fd0c999",
+      "selected": "#4fa6a380",
+      "check": "#dc3a36",
+      "legal": "#1224334d",
+      "premove": "#9a66b380",
+      "arrow": "#e08a00cc",
+      "circle": "#1f7a4dcc"
+    }
+  },
+  {
+    "id": "slate",
+    "name": "Slate",
+    "pieces": "legion",
+    "colors": {
+      "light": "#d7d9de",
+      "dark": "#868c98",
+      "last_move": "#a9c27699",
+      "selected": "#e3b34180",
+      "check": "#dc3a36",
+      "legal": "#16181d59",
+      "premove": "#4f7fb880",
+      "arrow": "#e08a00cc",
+      "circle": "#1f7a4dcc"
+    }
+  },
+  {
+    "id": "night",
+    "name": "Night",
+    "pieces": "marble",
+    "colors": {
+      "light": "#aeabbd",
+      "dark": "#6f6b85",
+      "last_move": "#c9a64c80",
+      "selected": "#d0619b80",
+      "check": "#ef4b45",
+      "legal": "#0d0b1466",
+      "premove": "#5d92d480",
+      "arrow": "#f0a53acc",
+      "circle": "#4cc38acc"
+    }
+  }
+]
