@@ -10,3 +10,21 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
+crossbeam-channel.workspace = true
+imperator-core.workspace = true
+imperator-match.workspace = true
+iroh = { version = "1.7", default-features = false, features = ["fast-apple-datapath", "portmapper", "tls-ring"] }
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+shakmaty.workspace = true
+thiserror.workspace = true
+tokio = { version = "1.54", features = ["io-util", "macros", "rt", "sync", "time"] }
+tracing.workspace = true
+
+[dev-dependencies]
+iroh = { version = "1.7", default-features = false, features = ["test-utils", "tls-ring"] }
+proptest = "1.12"
