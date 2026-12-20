@@ -1,5 +1,6 @@
 //! The list of opponents, and the page that makes a new one.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use imperator_core::pgn::Records;
@@ -41,15 +42,7 @@ impl App {
         data.set_opponents(ModelRc::from(self.lists.opponents.clone()));
         data.on_make_opponent(|| with(|app| app.make_opponent()));
         data.on_import_opponent(|| {
-            pick::open(FILE, |app, path| {
-                let read = std::fs::read(&path).map_err(|error| error.to_string());
-                let new = read
-                    .and_then(|file| Opponent::from_file(&file).map_err(|error| error.to_string()));
-                match new {
-                    Ok(new) => app.add_opponent(new),
-                    Err(error) => app.toast(error),
-                }
-            });
+            pick::open(FILE, |app, path| app.open_opponent(&path));
         });
         data.on_share_opponent(|place| with(|app| app.share_opponent(place)));
         data.on_remove_opponent(|place| with(|app| app.remove_opponent(place)));
@@ -111,6 +104,16 @@ impl App {
         self.window
             .global::<ui::SetupData>()
             .set_opponent(place.map_or(-1, |place| place as i32));
+    }
+
+    pub fn open_opponent(&self, path: &Path) {
+        let read = std::fs::read(path).map_err(|error| error.to_string());
+        let new =
+            read.and_then(|file| Opponent::from_file(&file).map_err(|error| error.to_string()));
+        match new {
+            Ok(new) => self.add_opponent(new),
+            Err(error) => self.toast(error),
+        }
     }
 
     pub fn show_opponents(&self) {

@@ -202,6 +202,7 @@ impl App {
         app.connect_train();
         app.connect_lichess();
         app.connect_screen();
+        app.connect_drop();
         app.load_models();
         app.resume();
         app.search_update(false);

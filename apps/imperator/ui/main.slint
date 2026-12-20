@@ -34,6 +34,9 @@ export global Shell {
     in property <bool> question-field;
     in-out property <string> question-value;
 
+    // A file is above the window, and the person can let it go.
+    in property <bool> file-above;
+
     callback undo();
     callback toast-done();
     callback answer(yes: bool);
@@ -184,6 +187,27 @@ export component MainWindow inherits Window {
         if ReportData.open: ReportDialog { }
         if CommandData.open: Commands { }
         if WelcomeData.open: WelcomePage { }
+
+        if Shell.file-above: Rectangle {
+            background: Theme.shade;
+            Rectangle {
+                x: 16px;
+                y: 16px;
+                width: parent.width - 32px;
+                height: parent.height - 32px;
+                border-radius: 16px;
+                border-width: 3px;
+                border-color: Theme.accent;
+                background: Theme.panel.with-alpha(0.94);
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    HorizontalLayout { alignment: center; Icon { source: @image-url("icons/import.svg"); tint: Theme.accent; width: 40px; height: 40px; } }
+                    Text { text: @tr("Drop the file here"); color: Theme.text; font-size: Theme.large; font-weight: 600; horizontal-alignment: center; }
+                    Text { text: @tr("Games as PGN, an opponent, a theme, or a backup"); color: Theme.quiet; font-size: Theme.body; horizontal-alignment: center; wrap: word-wrap; }
+                }
+            }
+        }
 
         if Shell.toast != "": Rectangle {
             y: parent.height - self.height - 20px;

@@ -65,14 +65,7 @@ impl App {
             pick::save(&name, BACKUP, |app, path| app.back_up(path));
         });
         data.on_restore(|| {
-            pick::open(BACKUP, |app, path| {
-                app.ask(
-                    &t("Restore this backup?"),
-                    &t("The backup replaces all games, settings, opponents, friends, and boards. The program first makes a copy of them."),
-                    &t("Restore"),
-                    move |app| app.restore(path),
-                );
-            });
+            pick::open(BACKUP, |app, path| app.ask_to_restore(path));
         });
     }
 
@@ -349,6 +342,15 @@ impl App {
             .map(|name| name.trim().to_string())
             .filter(|name| !name.is_empty())
             .collect()
+    }
+
+    pub fn ask_to_restore(&self, path: PathBuf) {
+        self.ask(
+            &t("Restore this backup?"),
+            &t("The backup replaces all games, settings, opponents, friends, and boards. The program first makes a copy of them."),
+            &t("Restore"),
+            move |app| app.restore(path),
+        );
     }
 
     pub fn pick_pgn(&self) {

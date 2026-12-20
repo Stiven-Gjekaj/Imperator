@@ -8,6 +8,7 @@ mod board_view;
 mod comfort;
 mod commands;
 mod disk;
+mod drop_view;
 mod editor_view;
 mod export_view;
 mod friend_view;
