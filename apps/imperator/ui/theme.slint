@@ -1,0 +1,49 @@
+// Each color, size, and time of the application. A control takes its values
+// from here and holds none of its own.
+
+import { Palette } from "std-widgets.slint";
+
+export enum Scheme { system, light, dark }
+
+export global Theme {
+    in-out property <Scheme> scheme: Scheme.system;
+    out property <bool> dark: scheme == Scheme.dark
+        || (scheme == Scheme.system && Palette.color-scheme == ColorScheme.dark);
+
+    // Surfaces, from the back to the front.
+    out property <color> back: dark ? #17121a : #f6f1ee;
+    out property <color> panel: dark ? #211a25 : #fffdfb;
+    out property <color> raised: dark ? #2c2331 : #ffffff;
+    out property <color> line: dark ? #3b3041 : #e3d9d6;
+    out property <color> hover: dark ? #ffffff12 : #4a123810;
+    out property <color> press: dark ? #ffffff20 : #4a123820;
+
+    out property <color> text: dark ? #f3ecef : #2a1a26;
+    out property <color> quiet: dark ? #b3a4b1 : #705e6b;
+
+    // The brand: the purple and the gold of the logo.
+    out property <color> accent: dark ? #d7629e : #8e2a63;
+    out property <color> accent-text: dark ? #1d0c17 : #ffffff;
+    out property <color> accent-soft: dark ? #d7629e30 : #8e2a6318;
+    out property <color> gold: dark ? #e3bf6e : #96691c;
+
+    out property <color> good: dark ? #7fc08a : #2f7d43;
+    out property <color> warn: dark ? #e3b25a : #96660a;
+    out property <color> bad: dark ? #ef7d6c : #b3301f;
+    out property <color> shade: #00000080;
+
+    // The scale of the text. 1.0 is the usual size.
+    in-out property <float> zoom: 1.0;
+    out property <length> small: 12px * zoom;
+    out property <length> body: 14px * zoom;
+    out property <length> large: 17px * zoom;
+    out property <length> title: 24px * zoom;
+
+    out property <length> gap: 8px;
+    out property <length> radius: 8px;
+    out property <length> control: 34px * zoom;
+
+    // "Reduce motion" sets this to false.
+    in-out property <bool> motion: true;
+    out property <duration> quick: motion ? 120ms : 0ms;
+}
