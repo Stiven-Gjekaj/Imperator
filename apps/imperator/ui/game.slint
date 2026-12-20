@@ -58,6 +58,13 @@ export global GameData {
     // What the other side asks: "draw" or "takeback", or an empty text.
     in property <string> offer;
     in property <string> note;
+    // The state of the connection with another program.
+    in property <string> status;
+    // The result of a match of several games.
+    in property <string> score;
+    // A friend is at the other end of the link.
+    in property <bool> friend;
+    in property <bool> can-again: true;
     in-out property <bool> focus-view;
     // The place of the panel: 0 is right, 1 is left, and 2 is below.
     in property <int> panel;
@@ -278,6 +285,7 @@ component Result inherits Card {
     in property <bool> flat;
     title: root.flat ? "" : GameData.result;
     if !root.flat: Caption { text: GameData.reason; }
+    if !root.flat && GameData.can-review: Btn { kind: Kind.primary; icon: @image-url("icons/coach.svg"); text: @tr("Review"); clicked => { SideData.tab = 1; SideData.review(); } }
     HorizontalLayout {
         spacing: 8px;
         if root.flat: VerticalLayout {
@@ -286,9 +294,9 @@ component Result inherits Card {
             Text { text: GameData.result; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
             Caption { text: GameData.reason; wrap: no-wrap; overflow: elide; }
         }
-        if GameData.can-review: Btn { horizontal-stretch: 1; kind: Kind.primary; icon: @image-url("icons/coach.svg"); text: @tr("Review"); clicked => { SideData.tab = 1; SideData.review(); } }
-        Btn { horizontal-stretch: 1; text: @tr("Play again"); clicked => { GameData.again(); } }
-        Btn { text: @tr("New"); clicked => { GameData.leave(); } }
+        if root.flat && GameData.can-review: Btn { horizontal-stretch: 1; kind: Kind.primary; icon: @image-url("icons/coach.svg"); text: @tr("Review"); clicked => { SideData.tab = 1; SideData.review(); } }
+        if GameData.can-again: Btn { horizontal-stretch: 1; text: GameData.friend ? @tr("Next game") : @tr("Play again"); clicked => { GameData.again(); } }
+        Btn { horizontal-stretch: root.flat ? 0 : 1; text: GameData.friend ? @tr("Leave") : @tr("New"); clicked => { GameData.leave(); } }
     }
 }
 
@@ -368,6 +376,8 @@ export component GamePage inherits Rectangle {
             if GameData.paused: Btn { kind: Kind.primary; icon: @image-url("icons/start.svg"); text: @tr("Continue the game"); clicked => { GameData.pause(); } }
             if GameData.offer != "": Offer { }
             if GameData.over && GameData.result != "": Result { flat: root.flat; }
+            if GameData.status != "": Words { text: GameData.status; font-weight: 600; }
+            if GameData.score != "": Caption { text: GameData.score; }
             if GameData.note != "": Words { text: GameData.note; }
             if GameData.opening != "" && GameData.show-opening && !root.flat: Caption { text: GameData.opening; overflow: elide; wrap: no-wrap; }
         }

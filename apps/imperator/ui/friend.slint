@@ -1,0 +1,247 @@
+// The page for a game with a friend, and the chat next to the board.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
+
+export enum Stage { idle, opens, waits, reads, plays }
+
+export struct FriendRow { name: string, key: string }
+export struct ChatLine { mine: bool, text: string }
+
+export global FriendData {
+    in property <bool> allowed: true;
+    in property <Stage> stage;
+    // This computer made the invite.
+    in property <bool> host;
+    in property <string> status;
+    in property <string> invite;
+    in property <string> watch-invite;
+    // The name of the other person, if somebody is there.
+    in property <string> who;
+    in property <bool> known;
+    in property <[string]> terms;
+    in property <string> saved;
+
+    in-out property <int> clock: 4;
+    in-out property <float> minutes: 10;
+    in-out property <float> increment: 5;
+    in-out property <int> color: 2;
+    in-out property <float> games: 1;
+    // 0: nobody, then 30 seconds, 2 minutes, and 5 minutes.
+    in-out property <int> watch;
+    in-out property <string> fen;
+    in-out property <string> paste;
+    in-out property <bool> relay-only;
+
+    in property <[FriendRow]> friends;
+    in property <[ChatLine]> chat;
+    in-out property <bool> chat-on: true;
+    in property <bool> watches;
+
+    callback make();
+    callback join();
+    callback accept();
+    callback leave();
+    callback copy(watch: bool);
+    callback resume();
+    callback forget();
+    callback relay-changed();
+    callback keep-friend();
+    callback friend(index: int, action: string);
+    callback say(text: string);
+    callback chat-changed();
+    callback to-game();
+}
+
+component Line inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 12px;
+    Text {
+        width: 104px * Theme.zoom;
+        text: root.text;
+        color: Theme.quiet;
+        font-size: Theme.body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+    }
+    @children
+}
+
+component InviteText inherits Rectangle {
+    in property <string> text;
+    min-height: words.preferred-height + 20px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.back;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    words := Text {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        text: root.text;
+        color: Theme.text;
+        font-size: Theme.small;
+        wrap: char-wrap;
+    }
+}
+
+component Idle inherits VerticalLayout {
+    spacing: 16px;
+    if FriendData.saved != "": Card {
+        title: @tr("Your game with {} is not complete", FriendData.saved);
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Btn { kind: Kind.primary; text: @tr("Continue"); clicked => { FriendData.resume(); } }
+            Btn { text: @tr("Forget it"); clicked => { FriendData.forget(); } }
+        }
+    }
+    Card {
+        title: @tr("Join with an invite");
+        HorizontalLayout {
+            spacing: 8px;
+            Field { placeholder: @tr("Paste the invite"); text <=> FriendData.paste; accepted => { FriendData.join(); } }
+            Btn { kind: Kind.primary; enabled: FriendData.paste != ""; text: @tr("Join"); clicked => { FriendData.join(); } }
+        }
+    }
+    Card {
+        title: @tr("Invite a friend");
+        Line {
+            text: @tr("Clock");
+            Segments { label: @tr("Clock"); options: [@tr("None"), "1+0", "3+2", "5+3", "10+5", "30+20", @tr("Own")]; current <=> FriendData.clock; }
+        }
+        if FriendData.clock == 6: Line {
+            text: @tr("{} minutes", FriendData.minutes);
+            SliderBar { label: @tr("Minutes"); minimum: 1; maximum: 120; value <=> FriendData.minutes; }
+        }
+        if FriendData.clock == 6: Line {
+            text: @tr("{} s per move", FriendData.increment);
+            SliderBar { label: @tr("Seconds for each move"); minimum: 0; maximum: 60; value <=> FriendData.increment; }
+        }
+        Line {
+            text: @tr("You play");
+            Segments { label: @tr("You play"); options: [@tr("White"), @tr("Black"), @tr("Random")]; current <=> FriendData.color; }
+        }
+        Line {
+            text: FriendData.games == 1 ? @tr("One game") : @tr("{} games", FriendData.games);
+            SliderBar { label: @tr("Number of games"); minimum: 1; maximum: 20; value <=> FriendData.games; }
+        }
+        Line {
+            text: @tr("Others watch");
+            Segments { label: @tr("Others watch"); options: [@tr("No"), @tr("30 s later"), @tr("2 min later"), @tr("5 min later")]; current <=> FriendData.watch; }
+        }
+        Field { placeholder: @tr("A different first position, as FEN"); text <=> FriendData.fen; }
+        Btn { kind: Kind.primary; text: @tr("Make an invite"); clicked => { FriendData.make(); } }
+    }
+    if FriendData.friends.length > 0: Card {
+        title: @tr("Friends");
+        Caption { text: @tr("A friend needs no new invite: one of you selects \"Invite\", and the other one selects \"Join\"."); }
+        for friend[index] in FriendData.friends: HorizontalLayout {
+            spacing: 6px;
+            Text { horizontal-stretch: 1; text: friend.name; color: Theme.text; font-size: Theme.body; font-weight: 600; vertical-alignment: center; overflow: elide; }
+            Btn { text: @tr("Invite"); hint: @tr("Invite {}", friend.name); clicked => { FriendData.friend(index, "invite"); } }
+            Btn { text: @tr("Join"); hint: @tr("Join {}", friend.name); clicked => { FriendData.friend(index, "join"); } }
+            Btn { kind: Kind.quiet; icon: @image-url("icons/edit.svg"); hint: @tr("Change the name of {}", friend.name); clicked => { FriendData.friend(index, "name"); } }
+            Btn { kind: Kind.quiet; icon: @image-url("icons/trash.svg"); hint: @tr("Remove {}", friend.name); clicked => { FriendData.friend(index, "remove"); } }
+        }
+    }
+    Card {
+        title: @tr("Before you play");
+        Words { text: @tr("With a direct connection, your friend can see your IP address."); }
+        Toggle {
+            text: @tr("Use a relay only");
+            note: @tr("Your friend then does not see your address. The relay sees it, but it cannot read the game.");
+            checked <=> FriendData.relay-only;
+            toggled => { FriendData.relay-changed(); }
+        }
+        Words { text: @tr("Nobody can prove that a friend does not use an engine. Thus these games have no rating."); }
+    }
+}
+
+component Meeting inherits Card {
+    title: FriendData.stage == Stage.opens ? @tr("The connection opens")
+        : FriendData.stage == Stage.waits ? @tr("Waiting for your friend")
+        : FriendData.stage == Stage.plays ? @tr("The game runs")
+        : FriendData.who;
+    if FriendData.status != "": Words { text: FriendData.status; }
+    if FriendData.invite != "" && FriendData.stage == Stage.waits: Words { text: @tr("Send this invite to your friend, for example in a message. It is for one person."); }
+    if FriendData.invite != "" && FriendData.stage == Stage.waits: InviteText { text: FriendData.invite; }
+    if FriendData.invite != "" && FriendData.stage == Stage.waits: HorizontalLayout {
+        alignment: start;
+        Btn { kind: Kind.primary; icon: @image-url("icons/copy.svg"); text: @tr("Copy the invite"); clicked => { FriendData.copy(false); } }
+    }
+    if FriendData.watch-invite != "": Words { text: @tr("This second invite is for people who watch."); }
+    if FriendData.watch-invite != "": HorizontalLayout {
+        alignment: start;
+        Btn { icon: @image-url("icons/eye.svg"); text: @tr("Copy the invite to watch"); clicked => { FriendData.copy(true); } }
+    }
+    if FriendData.stage == Stage.reads && !FriendData.host: VerticalLayout {
+        spacing: 4px;
+        for term in FriendData.terms: Words { text: term; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if FriendData.stage == Stage.reads && !FriendData.host: Btn { kind: Kind.primary; text: @tr("Play"); clicked => { FriendData.accept(); } }
+        if FriendData.stage == Stage.plays: Btn { kind: Kind.primary; text: @tr("Show the game"); clicked => { FriendData.to-game(); } }
+        Btn { text: FriendData.stage == Stage.plays ? @tr("Leave") : @tr("Cancel"); clicked => { FriendData.leave(); } }
+    }
+}
+
+export component FriendPage inherits Rectangle {
+    ScrollView {
+        mouse-drag-pan-enabled: true;
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 720px * Theme.zoom);
+                alignment: start;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                Heading { text: @tr("Play a friend"); }
+                if !FriendData.allowed: Card { Words { text: @tr("Games with a friend are off in the settings of the network."); } }
+                if FriendData.allowed && FriendData.stage == Stage.idle: Idle { }
+                if FriendData.allowed && FriendData.stage != Stage.idle: Meeting { }
+            }
+        }
+    }
+}
+
+// The chat next to the board.
+export component ChatPanel inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 8px;
+        Text { horizontal-stretch: 1; text: FriendData.who; color: Theme.text; font-size: Theme.body; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        if FriendData.who != "" && !FriendData.known: Btn { kind: Kind.quiet; icon: @image-url("icons/plus.svg"); text: @tr("Keep as a friend"); clicked => { FriendData.keep-friend(); } }
+    }
+    if !FriendData.watches: Toggle { text: @tr("Chat"); checked <=> FriendData.chat-on; toggled => { FriendData.chat-changed(); } }
+    if FriendData.chat-on: list := ScrollView {
+        vertical-stretch: 1;
+        mouse-drag-pan-enabled: false;
+        VerticalLayout {
+            alignment: start;
+            spacing: 6px;
+            padding-right: 10px;
+            for line in FriendData.chat: VerticalLayout {
+                accessible-role: list-item;
+                accessible-label: (line.mine ? @tr("You") : FriendData.who) + ": " + line.text;
+                Text { text: line.mine ? @tr("You") : FriendData.who; color: line.mine ? Theme.accent : Theme.gold; font-size: Theme.small; font-weight: 600; }
+                Words { text: line.text; }
+            }
+        }
+        property <int> count: FriendData.chat.length;
+        property <length> full: self.content-height;
+        changed full => { self.content-y = min(0px, self.visible-height - self.content-height); }
+    }
+    if !FriendData.chat-on: Rectangle { vertical-stretch: 1; }
+    if FriendData.chat-on && !FriendData.watches: field := Field {
+        placeholder: @tr("Write a short text");
+        accepted(text) => { FriendData.say(text); field.text = ""; }
+    }
+}

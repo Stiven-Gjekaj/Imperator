@@ -9,11 +9,12 @@ import { LibraryPage, LibraryData } from "library.slint";
 import { ReviewPanel, ReviewData } from "review.slint";
 import { SettingsPage, SettingsData } from "settings.slint";
 import { Commands, CommandData } from "commands.slint";
+import { FriendPage, FriendData, ChatPanel, Stage, FriendRow, ChatLine } from "friend.slint";
 import { PartsData } from "parts.slint";
 import { WelcomePage, WelcomeData } from "welcome.slint";
 import { ExportDialog, ExportData, ReportDialog, ReportData } from "export.slint";
 
-export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, WelcomeData, ExportData, ReportData }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, WelcomeData, FriendData, Stage, ExportData, ReportData }
 
 export enum Page { play, library, train, friend, lichess, screen, settings }
 
@@ -142,16 +143,32 @@ export component MainWindow inherits Window {
             if self.setup && MakerData.open: MakerPage { }
             if self.setup && EditorData.open && !MakerData.open: EditorPage { }
             if Shell.page == Page.play && Shell.board: GamePage {
-                if GameData.can-review: Segments {
+                property <bool> coach: SideData.tab == 1 && GameData.can-review;
+                property <bool> chat: SideData.tab == 2 && SideData.chat;
+                if GameData.can-review && !SideData.chat: Segments {
                     label: @tr("Panel");
                     options: [@tr("Moves"), @tr("Coach")];
+                    current: SideData.tab == 1 ? 1 : 0;
+                    selected(index) => { SideData.tab = index; }
+                }
+                if !GameData.can-review && SideData.chat: Segments {
+                    label: @tr("Panel");
+                    options: [@tr("Moves"), @tr("Chat")];
+                    current: SideData.tab == 2 ? 1 : 0;
+                    selected(index) => { SideData.tab = index * 2; }
+                }
+                if GameData.can-review && SideData.chat: Segments {
+                    label: @tr("Panel");
+                    options: [@tr("Moves"), @tr("Coach"), @tr("Chat")];
                     current <=> SideData.tab;
                 }
-                if (SideData.tab == 0 || !GameData.can-review) && GameData.show-moves: MoveList { }
-                if (SideData.tab == 0 || !GameData.can-review) && !GameData.show-moves: Rectangle { }
-                if SideData.tab == 1 && GameData.can-review: ReviewPanel { }
+                if !self.coach && !self.chat && GameData.show-moves: MoveList { }
+                if !self.coach && !self.chat && !GameData.show-moves: Rectangle { }
+                if self.chat: ChatPanel { }
+                if self.coach: ReviewPanel { }
             }
             if Shell.page == Page.library: LibraryPage { }
+            if Shell.page == Page.friend: FriendPage { }
             if Shell.page == Page.settings: SettingsPage { }
         }
 
