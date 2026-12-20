@@ -84,6 +84,11 @@ mod system {
     unsafe impl Send for Display {}
 
     impl Display {
+        /// The number of screens of this computer.
+        pub fn count() -> usize {
+            Monitor::all().map_or(0, |monitors| monitors.len())
+        }
+
         /// The main screen is number 0.
         pub fn open(number: usize) -> Result<Display, CaptureError> {
             let mut monitors = Monitor::all()?;
@@ -128,6 +133,10 @@ mod system {
     pub enum Display {}
 
     impl Display {
+        pub fn count() -> usize {
+            0
+        }
+
         pub fn open(_: usize) -> Result<Display, CaptureError> {
             Err(CaptureError::NotSupported)
         }
