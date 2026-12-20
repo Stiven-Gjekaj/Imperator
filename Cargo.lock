@@ -3563,6 +3563,7 @@ version = "1.0.0"
 dependencies = [
  "anyhow",
  "arboard",
+ "chrono",
  "crossbeam-channel",
  "imperator-brain",
  "imperator-coach",

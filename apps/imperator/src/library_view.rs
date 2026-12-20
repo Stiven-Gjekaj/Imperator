@@ -8,7 +8,7 @@ use imperator_coach::trends::{ErrorKind, Trends, trends};
 use imperator_core::pgn::{self, Record, Records};
 use imperator_library::{
     Document, Filter, Import, Library, LibraryError, NewGame, Page, Points, Query, Score, Sort,
-    Source, Statistics, Summary, moment,
+    Source, Statistics, Summary,
 };
 use shakmaty::fen::Fen;
 use shakmaty::{CastlingMode, Chess, Color, KnownOutcome};
@@ -17,6 +17,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::app::{App, later, paste, with};
 use crate::board_view::update;
 use crate::pick;
+use crate::system;
 use crate::table::{Kept, Place, Seat, Table, now_unix};
 use crate::ui;
 use crate::words::{t, tf};
@@ -59,8 +60,8 @@ impl App {
         data.on_import_lichess(|| with(|app| app.ask_lichess_games()));
         data.on_export_all(|| with(|app| app.export_games()));
         data.on_backup(|| {
-            let (day, _) = moment(now_unix());
-            let name = format!("imperator {}.imperator", day.replace('.', "-"));
+            let (day, _) = system::local(now_unix());
+            let name = format!("imperator {}.imperator", day);
             pick::save(&name, BACKUP, |app, path| {
                 app.store.ask(
                     move |library| library.backup(&path),
@@ -563,7 +564,7 @@ pub fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
 }
 
 fn row(game: &Summary) -> ui::GameRow {
-    let day = game.date.map(|date| moment(date).0.replace('.', "-"));
+    let day = game.date.map(|date| system::local(date).0);
     let moves = match game.moves.div_ceil(2) {
         1 => t("1 move"),
         moves => tf("{} moves", &[&moves]),

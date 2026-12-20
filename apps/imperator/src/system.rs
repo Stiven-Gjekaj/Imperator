@@ -51,6 +51,19 @@ fn open(target: impl AsRef<std::ffi::OsStr>) {
     }
 }
 
+/// The day and the time at this place, for example `2026-12-20` and
+/// `18:05:30`. The argument is in seconds after 1970.
+pub fn local(seconds: i64) -> (String, String) {
+    let Some(moment) = chrono::DateTime::from_timestamp(seconds, 0) else {
+        return Default::default();
+    };
+    let moment = moment.with_timezone(&chrono::Local);
+    (
+        moment.format("%Y-%m-%d").to_string(),
+        moment.format("%H:%M:%S").to_string(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
