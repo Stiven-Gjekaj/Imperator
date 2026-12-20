@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use imperator_core::pgn::{Arrow, Brush, Circle, Note, Record, Records};
-use imperator_export::{Board, Film, Picture, ReviewPage, Theme};
+use imperator_export::{Board, Film, Picture, PieceSet, ReviewPage, Theme, svg_to_png};
 use shakmaty::Square;
 
 /// The "Immortal Game", Anderssen against Kieseritzky, London 1851.
@@ -42,16 +42,33 @@ fn main() -> Result<(), Box<dyn Error>> {
     fs::create_dir_all(&folder)?;
     let record = Records::new(GAME.as_bytes()).next().ok_or("no game")??;
     boards(&folder, &record)?;
-    films(&folder, &record)?;
-    review(&folder)?;
+    let wood = Board::all().into_iter().find(|board| board.id == "wood");
+    let wood = Theme::from_board(&wood.ok_or("no board")?);
+    films(&folder, &record, &Theme::default(), "game")?;
+    films(&folder, &record, &wood, "game-wood")?;
+    review(&folder, &Theme::default(), "review")?;
+    review(&folder, &wood, "review-wood")?;
+    pieces(&folder)?;
+    Ok(())
+}
+
+/// Each piece as a small PNG file.
+fn pieces(folder: &std::path::Path) -> Result<(), Box<dyn Error>> {
+    for set in PieceSet::all() {
+        let folder = folder.join("pieces").join(set.id().unwrap_or_default());
+        fs::create_dir_all(&folder)?;
+        for piece in PieceSet::pieces() {
+            let name = format!("{}.png", PieceSet::file_name(piece));
+            fs::write(folder.join(name), svg_to_png(set.svg(piece), 52)?)?;
+        }
+    }
     Ok(())
 }
 
 /// The game with comments as a page.
-fn review(folder: &std::path::Path) -> Result<(), Box<dyn Error>> {
+fn review(folder: &std::path::Path, theme: &Theme, name: &str) -> Result<(), Box<dyn Error>> {
     let record = Records::new(REVIEW.as_bytes()).next().ok_or("no game")??;
-    let theme = Theme::default();
-    let mut page = ReviewPage::new(&record, &theme);
+    let mut page = ReviewPage::new(&record, theme);
     page.summary = "White gives the two rooks, the bishop, and the queen. \
         The numbers and the comments of this example are not from an engine."
         .to_string();
@@ -71,13 +88,17 @@ fn review(folder: &std::path::Path) -> Result<(), Box<dyn Error>> {
     ];
     let moments = moments.map(|(moves, text)| (moves, text.to_string()));
     page.moments = moments.to_vec();
-    fs::write(folder.join("review.html"), page.to_html())?;
+    fs::write(folder.join(format!("{name}.html")), page.to_html())?;
     Ok(())
 }
 
 /// The full game as a film.
-fn films(folder: &std::path::Path, record: &Record) -> Result<(), Box<dyn Error>> {
-    let theme = Theme::default();
+fn films(
+    folder: &std::path::Path,
+    record: &Record,
+    theme: &Theme,
+    name: &str,
+) -> Result<(), Box<dyn Error>> {
     let mut record = record.clone();
     record.set_tag("TimeControl", "300+0");
     for (index, clock) in record.clocks.iter_mut().enumerate() {
@@ -85,14 +106,20 @@ fn films(folder: &std::path::Path, record: &Record) -> Result<(), Box<dyn Error>
             300_000 - index as u64 * 6_510,
         ));
     }
-    let film = Film::new(&record, &theme);
+    let film = Film::new(&record, theme);
     let start = std::time::Instant::now();
-    film.write_gif(fs::File::create(folder.join("game.gif"))?, |_, _| true)?;
+    film.write_gif(
+        fs::File::create(folder.join(format!("{name}.gif")))?,
+        |_, _| true,
+    )?;
     println!("the GIF file needed {:?}", start.elapsed());
     let mut film = film;
     film.size = 720;
     let start = std::time::Instant::now();
-    film.write_video(fs::File::create(folder.join("game.mp4"))?, |_, _| true)?;
+    film.write_video(
+        fs::File::create(folder.join(format!("{name}.mp4")))?,
+        |_, _| true,
+    )?;
     println!("the video needed {:?}", start.elapsed());
     Ok(())
 }
