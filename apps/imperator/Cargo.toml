@@ -47,6 +47,7 @@ slint = { version = "1.19.1", default-features = false, features = [
     "std",
     "unstable-winit-030",
 ] }
+sys-locale = "0.3"
 ureq.workspace = true
 
 [build-dependencies]

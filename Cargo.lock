@@ -3591,6 +3591,7 @@ dependencies = [
  "shakmaty",
  "slint",
  "slint-build",
+ "sys-locale",
  "ureq",
 ]
 
