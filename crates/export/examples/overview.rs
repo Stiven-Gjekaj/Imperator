@@ -43,6 +43,11 @@ fn films(folder: &std::path::Path, record: &Record) -> Result<(), Box<dyn Error>
     let start = std::time::Instant::now();
     film.write_gif(fs::File::create(folder.join("game.gif"))?, |_, _| true)?;
     println!("the GIF file needed {:?}", start.elapsed());
+    let mut film = film;
+    film.size = 720;
+    let start = std::time::Instant::now();
+    film.write_video(fs::File::create(folder.join("game.mp4"))?, |_, _| true)?;
+    println!("the video needed {:?}", start.elapsed());
     Ok(())
 }
 
