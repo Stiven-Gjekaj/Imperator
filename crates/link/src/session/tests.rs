@@ -327,7 +327,7 @@ fn a_castling_of_chess960_is_the_same_for_the_two_persons() {
     world.check_same_record();
     for i in [HOST, GUEST] {
         let fen = world.nodes[i].session.table.game.game().fen();
-        assert_eq!(fen, "1k2r3/8/8/8/8/8/8/R4RK1 b e - 1 1");
+        assert_eq!(fen, "1k2r3/8/8/8/8/8/8/R4RK1 b k - 1 1");
     }
 }
 
