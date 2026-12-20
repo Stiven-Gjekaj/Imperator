@@ -4,12 +4,13 @@
 //! that is not certain says nothing. No text comes from a language model.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
-use imperator_analysis::{Damage, Material, gain, value};
+use imperator_analysis::{gain, value};
 use imperator_stockfish::{Line, Score};
 use serde::{Deserialize, Serialize};
 use shakmaty::san::SanPlus;
-use shakmaty::{Bitboard, Chess, Move, Position, Role, Square, attacks};
+use shakmaty::{Bitboard, Chess, Color, Move, Position, Role, Square, attacks};
 
 /// The rule that gave an explanation. It is the key of a translation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -136,35 +137,91 @@ pub fn explain(position: &Chess, played: &Line, best: &Line) -> Vec<Explanation>
         return mates;
     }
     // Without a loss of material, no rule below is certain.
-    let cost = gain(position, &best.moves).0 - gain(position, &played.moves).0;
+    let (wins, loses) = (
+        gain(position, &best.moves).0,
+        -gain(position, &played.moves).0,
+    );
+    let cost = wins + loses;
     if cost < 1 {
         return Vec::new();
     }
-    let damage = Damage::of(position, best, played);
-    match damage {
-        Damage::Loses(material) => {
-            let reply = &played.moves[1..];
-            let found = fork(&after, reply)
-                .map(|fork| fork.explain(Rule::AllowsFork))
-                .or_else(|| pin(&after, reply).map(|pin| pin.explain(Rule::AllowsPin)))
-                .or_else(|| hanging(position, &after, error, reply, cost));
-            vec![found.unwrap_or_else(|| match material {
-                Material::Exchange => Rule::LosesExchange.explain(&[]),
-                other => Rule::LosesMaterial.explain(&[("material", other.to_string())]),
-            })]
+    let found = if loses > 0 {
+        let reply = &played.moves[1..];
+        fork(&after, reply)
+            .map(|fork| fork.explain(Rule::AllowsFork))
+            .or_else(|| pin(&after, reply).map(|pin| pin.explain(Rule::AllowsPin)))
+            .or_else(|| hanging(position, &after, error, reply, cost))
+            // If the best line also loses material, the move is not the cause.
+            .or_else(|| {
+                let lost =
+                    (wins >= 0).then(|| lost(position, &played.moves, position.turn()))??;
+                Some(match lost {
+                    Lost::Exchange => Rule::LosesExchange.explain(&[]),
+                    other => Rule::LosesMaterial.explain(&[("material", other.to_string())]),
+                })
+            })
+    } else {
+        free(position, &best.moves, error, cost)
+            .or_else(|| fork(position, &best.moves).map(|fork| fork.explain(Rule::MissesFork)))
+            .or_else(|| pin(position, &best.moves).map(|pin| pin.explain(Rule::MissesPin)))
+            // If the move also wins material, the difference has no name.
+            .or_else(|| {
+                let won = (loses == 0).then(|| lost(position, &best.moves, !position.turn()))??;
+                Some(
+                    Rule::MissesMaterial
+                        .explain(&[("material", won.to_string()), ("san", san(position, good))]),
+                )
+            })
+    };
+    found.into_iter().collect()
+}
+
+/// The material that one side loses in a line, with a name that is exact.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Lost {
+    Queen,
+    Rook,
+    Piece,
+    Exchange,
+    Pawns(i32),
+}
+
+impl fmt::Display for Lost {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Lost::Queen => f.write_str("a queen"),
+            Lost::Rook => f.write_str("a rook"),
+            Lost::Piece => f.write_str("a piece"),
+            Lost::Exchange => f.write_str("a rook for a minor piece"),
+            Lost::Pawns(1) => f.write_str("a pawn"),
+            Lost::Pawns(count) => write!(f, "{count} pawns"),
         }
-        Damage::Misses(material) => {
-            let found = free(position, &best.moves, cost)
-                .or_else(|| fork(position, &best.moves).map(|fork| fork.explain(Rule::MissesFork)))
-                .or_else(|| pin(position, &best.moves).map(|pin| pin.explain(Rule::MissesPin)));
-            vec![found.unwrap_or_else(|| {
-                Rule::MissesMaterial.explain(&[
-                    ("material", material.to_string()),
-                    ("san", san(position, good)),
-                ])
-            })]
-        }
-        _ => Vec::new(),
+    }
+}
+
+/// Counts the pieces and not their values, because two pawns are not the
+/// exchange. An unusual trade has no name. One pawn for a piece is possible.
+fn lost(position: &Chess, line: &[Move], side: Color) -> Option<Lost> {
+    let end = gain(position, line).1;
+    // A promotion changes the number of the pieces, and nobody lost one.
+    if line.iter().any(|m| m.is_promotion()) {
+        return None;
+    }
+    let count = |board: &Chess, role: Role| {
+        let pieces = board.board().by_role(role);
+        let of = |color| (pieces & board.board().by_color(color)).count() as i32;
+        of(side) - of(!side)
+    };
+    let change = |role| count(position, role) - count(&end, role);
+    let minor = change(Role::Knight) + change(Role::Bishop);
+    let pawns = change(Role::Pawn);
+    match (change(Role::Queen), change(Role::Rook), minor) {
+        (1, 0, 0) if pawns >= -1 => Some(Lost::Queen),
+        (0, 1, 0) if pawns >= -1 => Some(Lost::Rook),
+        (0, 0, 1) if pawns >= -1 => Some(Lost::Piece),
+        (0, 1, -1) if pawns >= 0 => Some(Lost::Exchange),
+        (0, 0, 0) if pawns >= 1 => Some(Lost::Pawns(pawns)),
+        _ => None,
     }
 }
 
@@ -252,8 +309,8 @@ fn hanging(
     };
     // A piece that takes a pawn and is lost is still lost. After a larger
     // capture, the result is a trade.
-    let won = taken(before, error).map_or(0, |(role, _)| value(role).min(1));
-    if undefended(after, capture) && cost + won >= value(role) {
+    let won = taken(before, error).map_or(0, |(role, _)| value(role));
+    if undefended(after, capture) && won < value(role) && cost + won.min(1) >= value(role) {
         let side = before.turn();
         let board = before.board();
         let rule = if error.to() == square {
@@ -275,11 +332,12 @@ fn hanging(
     })
 }
 
-/// The best move takes a piece that has no defender.
-fn free(position: &Chess, best: &[Move], cost: i32) -> Option<Explanation> {
+/// The best move takes a piece that has no defender. The error does not take
+/// it.
+fn free(position: &Chess, best: &[Move], error: Move, cost: i32) -> Option<Explanation> {
     let &capture = best.first()?;
     let (role, square) = taken(position, capture)?;
-    (undefended(position, capture) && cost >= value(role)).then(|| {
+    (undefended(position, capture) && error.to() != square && cost >= value(role)).then(|| {
         Rule::MissesFreePiece.explain(&[
             ("piece", name(role).to_string()),
             ("square", square.to_string()),
@@ -635,6 +693,50 @@ mod tests {
     fn says_nothing_when_the_material_stays() {
         let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
         let found = rules(start, ("g2g4 d7d5", BAD), ("e2e4 e7e5", EVEN));
+        assert!(found.is_empty());
+    }
+
+    #[test]
+    fn two_pawns_are_not_the_exchange() {
+        // From a game on Lichess. White loses two pawns. The rooks and the
+        // minor pieces are equal.
+        let fen = "r3k1nr/1pp1q1pp/2n1bp2/4p3/1pQ1P3/2P1BN2/PP3PPP/RN1R2K1 w kq - 3 13";
+        let found = of(
+            fen,
+            ("c4e2 a8a2 a1a2 e6a2 e2b5 a2b1 d1b1 b4c3 h2h3", BAD),
+            ("c4b5 e6c8 e3c5 e7e6", EVEN),
+        );
+        assert!(found.iter().all(|one| one.rule != Rule::LosesExchange));
+    }
+
+    #[test]
+    fn a_trade_of_pawns_wins_nothing() {
+        // From a game on Lichess. The pawn takes a pawn, and a pawn takes it.
+        let fen = "2kr2nr/pbpq2pp/1pn1pp2/2Pp4/1P1P4/P1N1PN2/5PPP/R2QKB1R w KQ - 1 11";
+        let found = of(
+            fen,
+            ("c5b6 c7b6 a3a4 d7e7 a1b1 c6b4 a4a5 b6a5 f1e2", BAD),
+            ("b4b5 c6b8 c5c6 b8c6 b5c6 d7c6 c3b5", EVEN),
+        );
+        assert_eq!(found[0].text, "This loses 2 pawns.");
+    }
+
+    #[test]
+    fn a_player_who_takes_the_piece_does_not_miss_it() {
+        // Blackmar-Diemer. The queen takes the pawn, and the knight is better.
+        let fen = "rnbqkbnr/ppp1pppp/8/8/3P4/5p2/PPP3PP/RNBQKBNR w KQkq - 0 4";
+        let found = rules(
+            fen,
+            ("d1f3 d8d4 b1c3 g8f6", EVEN),
+            ("g1f3 g8f6 b1c3 g7g6", Score::Centipawns(20)),
+        );
+        assert!(!found.contains(&Rule::MissesFreePiece));
+    }
+
+    #[test]
+    fn a_promotion_is_not_a_lost_queen() {
+        let fen = "4k3/8/8/8/8/8/p6P/4K3 w - - 0 1";
+        let found = rules(fen, ("h2h3 a2a1q e1e2", BAD), ("e1d2 e8e7", EVEN));
         assert!(found.is_empty());
     }
 
