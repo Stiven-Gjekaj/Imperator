@@ -6,6 +6,7 @@
 mod account;
 mod challenge;
 mod error;
+mod follow;
 mod games;
 mod http;
 #[cfg(test)]
@@ -15,6 +16,7 @@ mod token;
 pub use account::{Account, Check, OnlineBot, PROFILE, TOKEN_PAGE, check, online_bots, upgrade};
 pub use challenge::{Challenge, Filter, Offer, Refusal, Rival};
 pub use error::LichessError;
+pub use follow::{Board, Over};
 pub use games::{GAMES_LIMIT, Games, Import, games_of};
 pub use http::Site;
 pub use token::{MemoryStore, SystemStore, Token, TokenStore};
