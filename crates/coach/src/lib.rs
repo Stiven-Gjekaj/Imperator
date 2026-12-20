@@ -1,12 +1,30 @@
 //! Turns the analysis of a game into lessons and training.
+//!
+//! [`Reviewer`] makes a [`Review`] move by move. The other modules make the
+//! training from the reviews. No text comes from a language model.
 
 pub mod accuracy;
 pub mod explain;
 pub mod phase;
+pub mod puzzle;
 pub mod rating;
 pub mod review;
 #[cfg(test)]
 mod testing;
 pub mod time;
 
-pub use review::{Review, Reviewer, Setup, Side, Sides};
+pub use imperator_analysis::{AnalysisError, Cancel, Quality};
+pub use puzzle::Puzzle;
+pub use review::{MoveReview, Review, Reviewer, Setup, Side, Sides};
+
+#[derive(Debug, thiserror::Error)]
+pub enum CoachError {
+    #[error(transparent)]
+    Game(#[from] imperator_core::GameError),
+    #[error("the puzzle is not valid: {0}")]
+    Puzzle(String),
+    #[error("cannot read the puzzles: {0}")]
+    Read(#[from] std::io::Error),
+    #[error("line {0} of the puzzles is not valid: {1}")]
+    Database(usize, String),
+}
