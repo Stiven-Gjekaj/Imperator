@@ -1,0 +1,3789 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: imperator\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Language: en\n"
+"X-Language-Name: English\n"
+
+#: apps/imperator/src/actions.rs
+msgid "\"{}\" is not a move in this position."
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+msgid "For example Nf3, exd5, or e2e4."
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+msgid "Note"
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+#: apps/imperator/ui/game.slint
+msgid "Resign"
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+msgid "Resign this game?"
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+#: apps/imperator/src/library_view.rs
+msgid "The clipboard has no text."
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+msgid "This game has no clock."
+msgstr ""
+
+#: apps/imperator/src/actions.rs
+#: apps/imperator/src/commands.rs
+msgid "Type a move"
+msgstr ""
+
+#: apps/imperator/src/app.rs
+msgid "OK"
+msgstr ""
+
+#: apps/imperator/src/app.rs
+#: apps/imperator/src/lichess_view.rs
+#: apps/imperator/src/screen_view.rs
+#: apps/imperator/src/train_view.rs
+msgid "The bots need the models."
+msgstr ""
+
+#: apps/imperator/src/app.rs
+msgid "The library does not open: {}"
+msgstr ""
+
+#: apps/imperator/src/app.rs
+msgid "The models start."
+msgstr ""
+
+#: apps/imperator/src/app.rs
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/settings.slint
+msgid "You"
+msgstr ""
+
+#: apps/imperator/src/app.rs
+#: apps/imperator/src/export_view.rs
+msgid "{} is on the disk."
+msgstr ""
+
+#: apps/imperator/src/backup.rs
+msgid "The backup is complete."
+msgstr ""
+
+#: apps/imperator/src/backup.rs
+msgid "The data of the backup is here."
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid ", and becomes a {}"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid ", check"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid ", checkmate"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+#: apps/imperator/src/editor_view.rs
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/src/setup_view.rs
+#: apps/imperator/src/table.rs
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/review.slint
+#: apps/imperator/ui/screen.slint
+#: apps/imperator/ui/setup.slint
+#: apps/imperator/ui/train.slint
+msgid "Black"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+#: apps/imperator/src/editor_view.rs
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/src/setup_view.rs
+#: apps/imperator/src/table.rs
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/review.slint
+#: apps/imperator/ui/screen.slint
+#: apps/imperator/ui/setup.slint
+#: apps/imperator/ui/train.slint
+msgid "White"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "bishop"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "king"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "knight"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "pawn"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "queen"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "rook"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{} black {}"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{} castles long"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{} castles short"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{} white {}"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{}: {} {} takes the {} on {}"
+msgstr ""
+
+#: apps/imperator/src/board.rs
+msgid "{}: {} {} to {}"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Add a note to the move"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Add the PGN, the FEN, or the invite of the clipboard"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Close the game"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/game.slint
+msgid "Copy the game as PGN"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Copy the position as FEN"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Delete the moves from here"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Draw an arrow or a circle from the square"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Export the game or the position"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Find this position in the library"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go back one move"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go forward one move"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the Lichess bot"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the board"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the first position"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the games with a friend"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the last position"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the library"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the next variation"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the screen player"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the settings"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the training"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Go to the variation before"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Make all texts larger"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Make all texts smaller"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Make this variation the main line"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/game.slint
+msgid "Offer a draw"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/library.slint
+msgid "Open a PGN file"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/game.slint
+msgid "Play from this position"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Resign the game"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Review the game with the coach"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Say the clocks"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Show a hint"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Show all commands"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Show only the board and the clocks"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Start a new game"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/game.slint
+msgid "Take back a move"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+#: apps/imperator/ui/editor.slint
+#: apps/imperator/ui/game.slint
+msgid "Turn the board"
+msgstr ""
+
+#: apps/imperator/src/commands.rs
+msgid "Write a report about a problem"
+msgstr ""
+
+#: apps/imperator/src/drop_view.rs
+msgid "Imperator opens games as PGN, opponents, themes, and backups."
+msgstr ""
+
+#: apps/imperator/src/editor_view.rs
+msgid "Black {}"
+msgstr ""
+
+#: apps/imperator/src/editor_view.rs
+msgid "Empty"
+msgstr ""
+
+#: apps/imperator/src/editor_view.rs
+msgid "The game is already over in this position."
+msgstr ""
+
+#: apps/imperator/src/editor_view.rs
+msgid "White {}"
+msgstr ""
+
+#: apps/imperator/src/export_view.rs
+msgid "There is no film."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "1 person watches."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "A match of {} games"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Clock: {}"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/lichess_view.rs
+msgid "Complete the other game first."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Friend"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/ui/friend.slint
+msgid "Games with a friend are off in the settings of the network."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/game_view.rs
+msgid "Leave the game"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/game_view.rs
+msgid "Leave this game?"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Other people can watch, {} seconds later."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/game_view.rs
+#: apps/imperator/src/lichess_view.rs
+#: apps/imperator/src/settings_view.rs
+msgid "The clipboard does not answer."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The color is random."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The connection is lost, and the clocks stop. The link waits {} seconds."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The connection is lost. The link waits for your friend."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The first position is {}"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The game is deleted. Your friend cannot continue it."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The game is not complete, so you lose it."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The invite is not possible: {}."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The invite is on the clipboard."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The key store of the system does not operate. Your friends will not know you after a restart."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "The name of this friend"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/game_view.rs
+msgid "The offer is declined."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "This does not work: {}."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "You asked for the next game."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "You play Black in the first game."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "You play White in the first game."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Your friend now selects \"Join\" next to your name."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Your friend reads the settings of the game."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "Your friend wants to play with these settings:"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+#: apps/imperator/src/lichess_view.rs
+msgid "no clock"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} : {} after {} of {} games"
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} asks for the next game."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} is in the list of your friends."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} is not in the list now."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} people watch."
+msgstr ""
+
+#: apps/imperator/src/friend_view.rs
+msgid "{} seconds +{}"
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+#: apps/imperator/src/train_view.rs
+msgid "A game with a friend or on Lichess is on the board. Complete it first."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "Go to the board with the Tab key first."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "Go to the last square of the arrow, and press the key again."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+#: apps/imperator/src/train_view.rs
+msgid "Look at this piece."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "Not this time"
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The bot cannot move: {}"
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The game is not complete. It waits in the library, and you can continue it later."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The game is on the clipboard."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The moves are deleted."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The next level is {}."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "The position is on the clipboard."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+#: apps/imperator/src/train_view.rs
+msgid "This is the move."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "This square is important."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You asked to take back your last move."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You beat level {}. Level {} is open."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You can change this after the game."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You cannot offer a draw now."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You did it"
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You offered a draw."
+msgstr ""
+
+#: apps/imperator/src/game_view.rs
+msgid "You see an older position. The game continues at the last move."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "1 move"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "All games"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/ui/settings.slint
+msgid "Color"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Games from Lichess"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Games with the position of the board"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Level of Imperator"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "No name"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "One game is new in the library."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/src/review_view.rs
+#: apps/imperator/src/train_view.rs
+#: apps/imperator/ui/library.slint
+#: apps/imperator/ui/setup.slint
+msgid "Opening"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/ui/library.slint
+msgid "Restore"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Restore this backup?"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+#: apps/imperator/ui/library.slint
+msgid "Tags"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The backup replaces all games, settings, opponents, friends, and boards. The program first makes a copy of them."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The coach needs {} reviewed games to find a pattern. It has {}."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The game is deleted."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The import of games is off in the settings of the network."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The new games are deleted."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "The program reads the games of {}."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "There is no game to add."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Write a comma between two tags."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Write a comma between two tags. Your tags: {}."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Write the name of a Lichess user. The program asks lichess.org for the newest {} public games."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "You make the most errors in {}."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: a fork or a pin."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: a move that makes the position worse slowly."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: a piece has no defender."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: an exchange that loses material."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: you do not see a checkmate."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "Your usual error: you do not take what the opponent gives."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "the endgame"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "the middle of the game"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "the opening"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{} against {}"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{} games are new in the library."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{} games have a fault and are not there."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{} mistakes and blunders in 100 moves: {}."
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{} moves"
+msgstr ""
+
+#: apps/imperator/src/library_view.rs
+msgid "{}: {} games, {}% accuracy in the opening."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "A casual game on Lichess"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "A game against {} starts."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "A rated game on Lichess"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Blitz"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Bullet"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Lichess asks for a pause of {} seconds."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Lichess does not accept the token. Make a new one."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Make this account a bot account?"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Nobody can undo this. The account then plays only as a bot, and everybody can see it. Write the name of the account to confirm."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Rapid"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+#: apps/imperator/ui/editor.slint
+msgid "Remove"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Remove the token?"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+#: apps/imperator/ui/lichess.slint
+msgid "Stop now"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Stop the bot now?"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot accepts {}, {}."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot challenges {}."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot is offline."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot must be online, and it must have no game."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot plays against {}."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot refuses {}, {}: {}."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The bot waits for a challenge."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The connection is back."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The connection is lost. The next try is in {} seconds."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The connection to Lichess ended with a fault."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The game continues on Lichess, and its clock also. The bot finds the game again if you start it in time."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The game ended with no result."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The game ended with no result: {}."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The game is over, and the bot is offline."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+#: apps/imperator/ui/screen.slint
+msgid "The game is over."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The key store of the system does not operate. You must give the token again after a restart."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The other player left. The bot waits {} seconds."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The program connects to Lichess."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "The text is on the clipboard. Put it into the profile of the account."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "This account is not a bot account."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "This computer then forgets the account. The token stays valid on Lichess until you delete it there."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "Your own game is on the board. The bot accepts no challenge until it is over."
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the bot has no time for it"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the clock is not possible"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the game has different rules"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the game is rated"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the game is too fast"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the game is too slow"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the other player is a bot"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the other player is a person"
+msgstr ""
+
+#: apps/imperator/src/lichess_view.rs
+msgid "the rating is outside your limits"
+msgstr ""
+
+#: apps/imperator/src/looks.rs
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/settings.slint
+#: apps/imperator/ui/setup.slint
+msgid "Own"
+msgstr ""
+
+#: apps/imperator/src/opponents_view.rs
+msgid "Learned from {} games of {}."
+msgstr ""
+
+#: apps/imperator/src/opponents_view.rs
+msgid "The file has no games."
+msgstr ""
+
+#: apps/imperator/src/opponents_view.rs
+#: apps/imperator/src/screen_view.rs
+msgid "{} is deleted."
+msgstr ""
+
+#: apps/imperator/src/opponents_view.rs
+msgid "{} is ready to play."
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "A problem"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "All models are there."
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "Nearly complete"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "The download of models is off in the settings of the network."
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "There"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "Waits"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "Waits for the network"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "{} are there"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "{} of {}, {} per second"
+msgstr ""
+
+#: apps/imperator/src/parts_view.rs
+msgid "{}, license {}"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "All moves"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+#: apps/imperator/ui/settings.slint
+msgid "End"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "Find a better move here. The game then continues."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "In your last {} reviewed games, you played like {}, between {} and {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "It costs {} percent of a point. The position is now {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "Middle"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "One error is now a puzzle in your training."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "Players at level {} play here:"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "The best move is {}, and then {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "The best move is {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "The coach needs {} reviewed games to find your rating. It has {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "The next level: {} percent of the players at {} find {}. At your level, {} percent find it."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "The usual trap of this level is {}: {} percent of the players fall into it."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "This system has no voice that the program can use."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "Time: your usual move took {} seconds. {} moves were fast in a difficult position, and {} moves were slow in an easy one."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "You played like {}, between {} and {}."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "You used only {} seconds in a difficult position."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "You used {} seconds in an easy position."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{} errors are now puzzles in your training."
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{} is good"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{} is the best move"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{}? is a mistake"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{}?! is an inaccuracy"
+msgstr ""
+
+#: apps/imperator/src/review_view.rs
+msgid "{}?? is a blunder"
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "A name needs a letter or a digit."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "A new game starts."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "Pause."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "Screen {}"
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The board does not show a position of this game. The program waits until it does."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The board does not take the move {}. Make the move yourself, or select Continue to try again."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The game is over: {}"
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program continues."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program does not see the board. Show the full board with the position of the game, and select the correct board here."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program knows {} now."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program sees the board. Black is at the bottom."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program sees the board. White is at the bottom."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The program sees the position again."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "The screen player stopped."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "All commands have their usual keys."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+#: apps/imperator/ui/settings.slint
+msgid "As the system"
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "No answer about a new version: {}"
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "Open the page"
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "The board has the theme \"{}\"."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "The command \"{}\" lost this key."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "The name of the theme"
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "The report is on the clipboard."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "Version {} is there"
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "You download it from the page of the project. Your data stays."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "You have the newest version."
+msgstr ""
+
+#: apps/imperator/src/settings_view.rs
+msgid "the file is too large"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+#: apps/imperator/ui/board.slint
+msgid "Knight"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+msgid "Nothing"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+msgid "Pawn"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+#: apps/imperator/ui/board.slint
+msgid "Queen"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+#: apps/imperator/ui/board.slint
+msgid "Rook"
+msgstr ""
+
+#: apps/imperator/src/setup.rs
+msgid "Time"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Beginner"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Club player"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Grandmaster"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Knows the moves"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Master"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Plays often"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Plays sometimes"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Select an opening from the list."
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "Strong club player"
+msgstr ""
+
+#: apps/imperator/src/setup_view.rs
+msgid "The strongest humans"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Black wins"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Checkmate"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Draw"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Fifty moves with no progress"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "No side can win"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "One side left the game"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Resignation"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "Stalemate"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "The players agreed"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "The same position three times"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "The time is over"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "White wins"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "{} minutes {} seconds"
+msgstr ""
+
+#: apps/imperator/src/table.rs
+msgid "{} seconds"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Back rank"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Black moves. Find the best move."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Black moves. What do most people play?"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Correct!"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Correct. What is the next move?"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Defence"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Deflection"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Delete"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Delete the puzzle file?"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Discovered attack"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Download the puzzles first."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Endgame"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Fork"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Free piece"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Hold the draw"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "In your game you played {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Mate"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Mate in one"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Mate in two"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Middlegame"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "No puzzle has this rating and one of these themes."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "No puzzle is waiting now."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Nothing is waiting now. The next puzzle comes {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "One of your errors"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "One puzzle from Lichess"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "People at level {}"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "People at this level play here:"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Pin"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Play the opening. The bot answers."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Promotion"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Puzzle {} of {}"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+#: apps/imperator/ui/train.slint
+msgid "Puzzles from Lichess"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Question {} of {}, {} points"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Quiet move"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Review a game with the coach, and your errors become puzzles."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Sacrifice"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Short and regular training is better than a long evening."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Skewer"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The download of puzzles is off in the settings of the network."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The human model plays a game for the questions."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The opening has {} here."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The opening is behind you. {} percent of the people at this level also play {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The other ones come back tomorrow."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The plan of today is complete. Tomorrow brings a new one."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The program searches the puzzles."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The puzzles are there."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The rating of this puzzle is {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "The usual move is {}. You get {} points."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "These errors from your games are waiting."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "This is a move of the opening."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "This is not the move. Try again."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "This is the solution. The puzzle comes back tomorrow."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "This is the usual move: 100 points."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Trapped piece"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "What do people at level {} play?"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "White moves. Find the best move."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "White moves. What do most people play?"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Win"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "You have {} of {} points."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "You solved {} of {} with no error."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+#: apps/imperator/ui/train.slint
+msgid "Your errors"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "Your own puzzles stay. You can download the file again."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "in one hour"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "in {} days"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "in {} hours"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "less than 1"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "{} min"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "{} of your errors"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "{} of {}"
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "{} percent of the people at this level play {}, and {} percent play {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
+msgid "{} puzzles from Lichess"
+msgstr ""
+
+#: apps/imperator/ui/board.slint
+msgid "Bishop"
+msgstr ""
+
+#: apps/imperator/ui/board.slint
+msgid "Chess board"
+msgstr ""
+
+#: apps/imperator/ui/commands.slint
+msgid "Find a command"
+msgstr ""
+
+#: apps/imperator/ui/commands.slint
+msgid "No command has this name."
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+#: apps/imperator/ui/game.slint
+#: apps/imperator/ui/maker.slint
+msgid "Back"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Black can castle long"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Black can castle short"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Black moves"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Empty board"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Open it on the board"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Play from here"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Set up a position"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Usual start"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "White can castle long"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "White can castle short"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "White moves"
+msgstr ""
+
+#: apps/imperator/ui/editor.slint
+msgid "Who moves"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Arrows and circles"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/screen.slint
+msgid "Cancel"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Clocks"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Close"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Coordinates"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Copy"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/game.slint
+msgid "Export"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/game.slint
+msgid "First position"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/train.slint
+msgid "From the start"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "From {}"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/game.slint
+msgid "Last position"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Names and result"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "One HTML file that needs no network."
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Open the page of the issues"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Report"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/settings.slint
+msgid "Report a problem"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/maker.slint
+#: apps/imperator/ui/screen.slint
+msgid "Save"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+#: apps/imperator/ui/screen.slint
+msgid "Stop"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The film"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The game as PGN"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The game as a GIF film"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The game as a video"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The moves with the clocks, the variations, and the notes."
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The position as a PNG picture"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The position as an SVG picture"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "The review as a page"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "This text goes nowhere before you send it. Read it, change it, copy it, and then paste it into a new issue."
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Time for each move"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "To {}"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Video"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "Width"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "With the comments of the review"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "the start"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "{} ms for each move"
+msgstr ""
+
+#: apps/imperator/ui/export.slint
+msgid "{} pixels wide"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "2 min later"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "30 s later"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "5 min later"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "A different first position, as FEN"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "A friend needs no new invite: one of you selects \"Invite\", and the other one selects \"Join\"."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Before you play"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Change the name of {}"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/main.slint
+msgid "Chat"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/lichess.slint
+#: apps/imperator/ui/screen.slint
+#: apps/imperator/ui/setup.slint
+msgid "Clock"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/library.slint
+#: apps/imperator/ui/screen.slint
+msgid "Continue"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Copy the invite"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Copy the invite to watch"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Forget it"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/library.slint
+msgid "Friends"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Invite"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Invite a friend"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Invite {}"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Join"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Join with an invite"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Join {}"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Keep as a friend"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/game.slint
+msgid "Leave"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Make an invite"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "Minutes"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "No"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Nobody can prove that a friend does not use an engine. Thus these games have no rating."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "None"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Number of games"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "One game"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Others watch"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Paste the invite"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/setup.slint
+msgid "Play"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/main.slint
+msgid "Play a friend"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "Random"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/maker.slint
+msgid "Remove {}"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "Seconds for each move"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Send this invite to your friend, for example in a message. It is for one person."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Show the game"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "The connection opens"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "The game runs"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "This second invite is for people who watch."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Use a relay only"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Waiting for your friend"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "With a direct connection, your friend can see your IP address."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Write a short text"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "You play"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Your friend then does not see your address. The relay sees it, but it cannot read the game."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Your game with {} is not complete"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "{} games"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "{} minutes"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+#: apps/imperator/ui/setup.slint
+msgid "{} s per move"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Accept"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Add a note"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Close this game"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Continue the game"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Decline"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Delete from here"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Find the position of the board in the library"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Forward"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+#: apps/imperator/ui/train.slint
+msgid "Hint"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Make this the main line"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/settings.slint
+msgid "Moves"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "New"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Next game"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Play again"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Review"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "The clock of {}: {}"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Your opponent asks to take back a move"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "Your opponent offers a draw"
+msgstr ""
+
+#: apps/imperator/ui/game.slint
+msgid "thinks"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Add a PGN from the clipboard"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Add the games of a Lichess user"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "All"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Backup"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Bots"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Date"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Delete this game"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Drawn"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Favorite"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Files"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Find a name, an opening, a tag, or a FEN"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Games"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Length"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+#: apps/imperator/ui/lichess.slint
+#: apps/imperator/ui/maker.slint
+#: apps/imperator/ui/setup.slint
+#: apps/imperator/ui/train.slint
+msgid "Level"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+#: apps/imperator/ui/main.slint
+msgid "Library"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Lost"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "No game is here. Play one, or open a PGN file."
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "One computer"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Only favorites"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Open"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Open PGN"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Order"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Read all data from a backup"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Result"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Save all data as one file"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Save as PGN"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Save the games of this list as PGN"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Show all games"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Show more games"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Source"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Statistics"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "The largest first"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "The library opens."
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "The person used hints"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "The smallest first"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "The statistics need a game that you played."
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "View"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "What your reviews show"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "Won"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "not complete"
+msgstr ""
+
+#: apps/imperator/ui/library.slint
+msgid "{n} game"
+msgid_plural "{n} games"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/imperator/ui/library.slint
+msgid "{}: {} games, {} won, {} drawn, {} lost"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "1. Make a new account on lichess.org for the bot. An account that played a game cannot become a bot."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "2. Make a token with that account. The token needs only the permission to play as a bot."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "3. Paste the token here. The key store of your system keeps it."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "A rated game changes the ratings of both players."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Challenge"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Challenge another bot"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Challenge {}"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Chess960 also"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Connect"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Connect a bot account"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Copy a text for the profile"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Find bots"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "From other bots"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "From people"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Go offline"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Go online"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Imperator plays on Lichess only with a bot account that everybody can see. It never plays for a person."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/settings.slint
+msgid "Lichess bot"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Lichess is off in the settings of the network."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Make it a bot account"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Minutes, from"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Minutes, to"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Only some ratings"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Open the page for the token"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Rated games also"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Rating, from"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Rating, to"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Remove the token"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Searching"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Stop after this game"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The bot plays one game at a time, and it tells each player that it is a program."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The bot stops after this game."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The choice is for the next game."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The program asks Lichess."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The token"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "The token has permissions that Imperator does not need: {}. A token with fewer permissions is safer."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "This account played {} games, so it cannot become a bot. Make a new account for the bot."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "This is a usual account. Imperator plays only with a bot account. Nobody can change a bot account back."
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Watch the game"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "What occurred"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+msgid "Which challenges the bot accepts"
+msgstr ""
+
+#: apps/imperator/ui/lichess.slint
+#: apps/imperator/ui/setup.slint
+msgid "Who plays"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+msgid "Coach"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+msgid "Drop the file here"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+msgid "Games as PGN, an opponent, a theme, or a backup"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+msgid "Panel"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/screen.slint
+msgid "Screen player"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/settings.slint
+msgid "Settings"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+#: apps/imperator/ui/train.slint
+msgid "Training"
+msgstr ""
+
+#: apps/imperator/ui/main.slint
+msgid "Undo"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Attacks"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Defends"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Exchanges the pieces"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Fast"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Find an opening to add"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Keeps the pieces"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Learn from a PGN file"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Level {}, approximately"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Make an opponent"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+#: apps/imperator/ui/settings.slint
+msgid "Name"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Openings"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+#: apps/imperator/ui/settings.slint
+msgid "Own picture"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Picture"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Picture {}"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Slow"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "Some words about the opponent"
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "The opponent then prefers the openings of the player who is in most of the games."
+msgstr ""
+
+#: apps/imperator/ui/maker.slint
+msgid "The style can change the strength, and nobody measured this opponent."
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+msgid "Download {}"
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+msgid "Maia-3 knows how people play. Stockfish finds the best move. The two stay on this computer."
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+#: apps/imperator/ui/settings.slint
+msgid "Models"
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+msgid "Open the page of {}"
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+#: apps/imperator/ui/train.slint
+msgid "Stop the download"
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+msgid "The measured levels are true for the model 79M. The small model is there first, so that you can play at once."
+msgstr ""
+
+#: apps/imperator/ui/parts.slint
+msgid "Use a folder"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Accuracy"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Read it aloud"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Review this game"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Save the review as a page"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Show the best line"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "The coach compares each move with the moves of players at your level and with Stockfish."
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "The evaluation of the game"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "The moments that decided the game"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "The review"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "Try it again"
+msgstr ""
+
+#: apps/imperator/ui/review.slint
+msgid "You can look at the moves that are ready."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Check again"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Click on the two squares"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Delete this board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Each player at this board knows that a program plays"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "FEN of the position on the board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "FEN, if it is not the first position of a game"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "How it plays"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Immediately"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Imperator controls the mouse"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Imperator looks at a board in a different program and moves the pieces with the mouse. Use it only for a local board. Do not use it on a chess site: that is cheating, and the site closes the account."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Learn a different board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+#: apps/imperator/ui/setup.slint
+msgid "Level of Black"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Level of White"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Move the mouse and read Escape"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Open the board in its own program. Put the pieces on the first position of a game. The full board must be visible, with no arrow and no mark on it."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Open the settings"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Open the settings: {}"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Pause"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Pause. You have the mouse."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Permissions of macOS"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Permit Imperator in the two lists. macOS can ask you to start Imperator again."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Permitted"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Press Escape in each window for a pause. Shift and Escape stop it."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Screen"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "See the screen"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Show the board now. The program takes the picture in {} seconds."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Speed of the mouse"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+#: apps/imperator/ui/setup.slint
+#: apps/imperator/ui/welcome.slint
+msgid "Start"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Step 1 of 4: show the board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Step 2 of 4: the picture"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Step 3 of 4: what the program sees"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Step 4 of 4: the name"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Take the picture"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The board that the program understands"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The boards are equal"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The clock of the board. The program cannot read it, so it counts its own time."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The game is over. The program waits for the next game."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The last game"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The lines must be on the edges of the squares, and the two boards must be equal."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The name of the board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The picture of the screen"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The program cannot read the keys. Use the buttons here."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The program does not drag the piece."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The program looks at the screen."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The program must learn the pieces of your board first."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The program plays"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The screen player has a pause"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The screen player operates on macOS and on Windows only."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The two sides"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Try again"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Which board"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "A pawn on the last rank does not ask."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "A theme is one file with the colors, the pieces, and the sounds."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Always take a queen"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Animation"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Arrows"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "At each start, asks github.com for the number of the newest version."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Below"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Board"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Capture"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Change the key: {}"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Check"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Circles"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Connects to the computer of a friend, directly or through an encrypted relay."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Dark"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Dark squares"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Downloads Maia-3 from huggingface.co and Stockfish from github.com."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Downloads the puzzle file from database.lichess.org."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "For example your Lichess name"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Games with a friend"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Gets the public games of a user name from lichess.org."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Hide the licenses"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Imperator sends nothing about you to the author. It uses the network only for this list. Each line has a switch."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Imperator {}"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Import from Lichess"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Keys"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Language"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Last move"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Left"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Legal moves"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Lichess blitz, if you know it"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Light"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Light squares"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Listen:"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Look"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Low time"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Move"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Move before the opponent answers"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Network"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "New versions"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "No key: {}"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Off"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Open a theme"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Open the folder of the data"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Other names"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Own board"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Own colors"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Own files"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Own files: a folder with move.wav, capture.wav, check.wav, end.wav, and low_time.wav."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Own files: a folder with twelve SVG files, from wK.svg to bP.svg."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Panels"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Pieces"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Plain squares"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Plays on lichess.org with your bot account."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Press a key"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Program"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Puzzles"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+#: apps/imperator/ui/train.slint
+msgid "Rating"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Reduce motion"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Right"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Save this theme"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Search for a new version"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Selected piece"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Share"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Show a check"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Show the coordinates"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Show the last move"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Show the legal moves"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Show the licenses"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Size of the text"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Sounds"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Strength"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The captured pieces"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The coach compares you with players of this rating."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The library finds your games in PGN files with these names. Put a comma between two names."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The list of moves"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The move waits on the board. The Escape key or a click cancels it."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The name of the opening"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The pictures of the opponents"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The pieces of the board"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The place of the moves"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "This stops all animations. The setting of the system does the same."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Use the usual keys"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Volume"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Waiting move"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Window"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Your data: {}"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Your name in the games"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Adapt the level to my results"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "After each game, the level moves toward an even result."
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Beat this level to open the next one. Hints and takebacks are off."
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Blindfold"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Delete this opponent"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Editor"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Fewer choices"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+#: apps/imperator/ui/train.slint
+msgid "Find an opening, for example Sicilian"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Ladder: level {}"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Level {}"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Make your own"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "More choices"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "New game"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Open a file"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Opponent"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Paste a FEN"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Play a bot"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Position"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Share this opponent"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Start from"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "The board does not show the pieces."
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "The bot gives"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "The bot thinks as long as a human"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "The models learned from standard chess. The levels are not true here."
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Two people"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Usual"
+msgstr ""
+
+#: apps/imperator/ui/setup.slint
+msgid "Watch bots"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "An opening against people"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Delete the puzzle file"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Download the puzzles"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Endgames against the bot"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Find the move that most people at this level play. It is not always the best move."
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Finish"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Guess five moves"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Guess the human move"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Level of the people"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Millions of puzzles from real games, free for all uses. The download has a size of 311 MB."
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Next"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Open the game"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Play on against the bot"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Practise the opening"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Show the move"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Solve ten puzzles"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Solve {n} puzzle"
+msgid_plural "Solve {n} puzzles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: apps/imperator/ui/train.slint
+msgid "Stop the lesson"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Ten minutes for today"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "The bot answers with the moves that people at this level really play."
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "The coach makes a puzzle from each clear error. It comes back after one day, three days, one week, and one month."
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "The download of the puzzles"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "The game on Lichess"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "Your side"
+msgstr ""
+
+#: apps/imperator/ui/train.slint
+msgid "complete"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "A download continues while you look around. Two people can play with no models."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "How do you play?"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "I am new"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "I know my rating"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "I play sometimes"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Imperator has no account and collects no data. Each use of the network has a switch in the settings."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Look for a newer version at each start"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Opponents that play as people do, and a coach. All on this computer."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "The network"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "This asks GitHub for a number."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Welcome to Imperator"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Write a number from 400 to 3000."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Your blitz rating on Lichess, or the nearest that you know"
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Your first opponent has level {}. After each game, the level moves toward an even result."
+msgstr ""
+
+#: apps/imperator/ui/welcome.slint
+msgid "Your name for the games"
+msgstr ""
+
+#: assets/opponents.json
+msgid "A baker. Tulla likes a friendly game and takes each piece that looks tasty."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A fighter of the arena. Bruno goes for the king and thinks about the price later."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A general with one eye. Corvin prepares the attack for a long time and shows it late."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A guard of the old wall. Marek closes each door before the next step forward."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A hunter from the north. Vesna keeps the pieces on the board and waits for one mistake."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A merchant. Sabira makes many small exchanges, and each one costs you a little."
+msgstr ""
+
+#: assets/opponents.json
+msgid "A young messenger. Pip is always in a hurry and leaves pieces behind on the way."
+msgstr ""
+
+#: assets/opponents.json
+msgid "The empress. Noctara needs only one weak square."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "A king on the sixth rank in front of its pawn always wins."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Bishop and knight against king"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Bishops of opposite colors"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Bring the king to the corner in front of the pawn. Nobody can force it to leave."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Close the king in a box with the rook. Your king must help."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Control the squares in front of the pawns with the bishop and the king."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Force the king in front of its pawn with checks. Then your king comes nearer."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Give the move to the other side. Then the rook must leave its king, and you win it."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Go to the corner. If the queen takes the pawn, it is stalemate."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Keep the rook on the sixth rank. When the pawn goes there, give checks from behind."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Make the space of the king smaller with the queen. Then bring your own king."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "One rook closes a rank, and the other rook gives check on the next one."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Put the rook on the fourth rank. It protects your king from the checks."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Queen against a pawn that is almost a queen"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Queen against king"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Queen against rook"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Rook against king"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Stay in front of the pawn. Go straight back when you must, and take the opposition."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Stop a pawn with the king"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The bridge of Lucena"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The defence of Philidor"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The far pawn takes the king away. Then your king takes the other pawns."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The king in front of its pawn"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The mate is only possible in a corner with the color of the bishop."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The pawn on the bishop file"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The pawn on the edge"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The pawn that is far away"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "The two bishops together make a wall. Push the king into a corner."
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Two bishops against king"
+msgstr ""
+
+#: crates/coach/src/endgame.rs
+msgid "Two rooks against king"
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "A {attacker} can take the {piece} on {square} with {san}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "After this move, the {piece} on {square} has no defender. {san} wins it."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "After {san}, the {piece} on {square} is pinned to the king and is lost."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "The {piece} on {square} has no defender there. {san} wins it."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "The {piece} on {square} has no defender. {san} wins it."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This is stalemate, and the game is a draw."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This leaves the {piece} on {square} with no defender. {san} wins it."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This loses a rook for a minor piece."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This loses {material}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This permits a fork. After {san}, the {piece} on {square} attacks the {first} and the {second}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "This permits mate in {moves}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "{san} gives mate in {moves}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "{san} is a fork. The {piece} on {square} attacks the {first} and the {second}."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "{san} wins the {piece} on {square}, because it is pinned to the king."
+msgstr ""
+
+#: crates/coach/src/explain.rs
+msgid "{san} wins {material}."
+msgstr ""
+
+#: crates/export/src/error.rs
+msgid "a newer version of Imperator made this file"
+msgstr ""
+
+#: crates/export/src/error.rs
+msgid "the export was stopped"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "Imperator does not understand the answer of Lichess"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "Lichess does not accept the token; make a new one"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "Lichess does not find this"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "the token does not have the permission to play as a bot"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "the typed name is not the name of the account"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "this account has games, so it cannot become a bot; make a new account"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "this text is not a token of Lichess"
+msgstr ""
+
+#: crates/lichess/src/error.rs
+msgid "this text is not a user name of Lichess"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "a different version of Imperator made this invite"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "a link with a relay only needs a relay"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "the address of the relay is not valid; write it as https://relay.example.org"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "the invite is damaged; copy all of it again"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "this is your own invite; send it to the other person"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "this text is not an invite"
+msgstr ""
+
+#: crates/link/src/lib.rs
+msgid "this text is not the key of a person"
+msgstr ""
+
+#: crates/link/src/session.rs
+msgid "the other person left the link"
+msgstr ""
+
+#: crates/link/src/session.rs
+msgid "the other person was away for too long"
+msgstr ""
+
+#: crates/link/src/session.rs
+msgid "the other program does not permit this; ask for a new invite"
+msgstr ""
+
+#: crates/link/src/session.rs
+msgid "you left the link"
+msgstr ""
+
+#: crates/link/src/session.rs
+msgid "you were away for too long"
+msgstr ""
+
+#: crates/vision/src/capture.rs
+msgid "this program cannot take pictures of the screen on this system"
+msgstr ""
+
+#: crates/vision/src/templates.rs
+msgid "the picture does not show the first position of a game"
+msgstr ""
