@@ -1,0 +1,187 @@
+// The page for the bot account on Lichess.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field } from "widgets.slint";
+import { ThemeRow } from "train.slint";
+
+// `person` is an account that is not a bot account.
+export enum BotStage { nobody, busy, person, ready, waits, plays }
+
+export struct BotRow { name: string, ratings: string }
+
+export global LichessData {
+    in property <bool> allowed: true;
+    in property <BotStage> stage;
+    in property <string> account;
+    in property <float> games;
+    // Permissions of the token that the program does not need.
+    in property <string> extra;
+    in property <string> status;
+    in-out property <string> token;
+    // The bot stops after this game.
+    in property <bool> last;
+
+    in property <[ThemeRow]> opponents;
+    // The bot has a level only, and no character.
+    in property <bool> plain: true;
+    in-out property <float> level: 1500;
+    in-out property <bool> rated;
+    in-out property <bool> people: true;
+    in-out property <bool> other-bots: true;
+    in-out property <bool> chess960;
+    in-out property <bool> only-ratings;
+    in-out property <float> lowest: 600;
+    in-out property <float> highest: 3000;
+    in-out property <float> fastest: 1;
+    in-out property <float> slowest: 30;
+
+    in property <bool> searches;
+    in property <[BotRow]> bots;
+    in-out property <int> clock: 2;
+    in property <[string]> lines;
+
+    callback token-page();
+    callback connect();
+    callback upgrade();
+    callback disconnect();
+    callback profile();
+    callback start();
+    callback stop();
+    callback stop-after();
+    callback changed();
+    callback opponent(index: int);
+    callback find();
+    callback challenge(index: int);
+    callback to-game();
+}
+
+component Slide inherits HorizontalLayout {
+    in property <string> text;
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step: 1;
+    in-out property <float> value;
+    spacing: 12px;
+    Text { width: 130px * Theme.zoom; text: root.text; color: Theme.quiet; font-size: Theme.body; vertical-alignment: center; wrap: word-wrap; }
+    SliderBar { horizontal-stretch: 1; label: root.text; minimum: root.minimum; maximum: root.maximum; step: root.step; value <=> root.value; changed-by-person => { LichessData.changed(); } }
+    Words { width: 44px * Theme.zoom; text: round(root.value); vertical-alignment: center; horizontal-alignment: right; }
+}
+
+component Connect inherits Card {
+    title: @tr("Connect a bot account");
+    Words { text: @tr("1. Make a new account on lichess.org for the bot. An account that played a game cannot become a bot."); }
+    Words { text: @tr("2. Make a token with that account. The token needs only the permission to play as a bot."); }
+    HorizontalLayout {
+        alignment: start;
+        Btn { icon: @image-url("icons/link.svg"); text: @tr("Open the page for the token"); clicked => { LichessData.token-page(); } }
+    }
+    Words { text: @tr("3. Paste the token here. The key store of your system keeps it."); }
+    HorizontalLayout {
+        spacing: 8px;
+        Field { secret: true; placeholder: @tr("The token"); text <=> LichessData.token; accepted => { LichessData.connect(); } }
+        Btn { kind: Kind.primary; enabled: LichessData.token != ""; text: @tr("Connect"); clicked => { LichessData.connect(); } }
+    }
+}
+
+component NotBot inherits Card {
+    title: LichessData.account;
+    if LichessData.games > 0: Words { text: @tr("This account played {} games, so it cannot become a bot. Make a new account for the bot.", LichessData.games); }
+    if LichessData.games == 0: Words { text: @tr("This is a usual account. Imperator plays only with a bot account. Nobody can change a bot account back."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if LichessData.games == 0: Btn { kind: Kind.primary; text: @tr("Make it a bot account"); clicked => { LichessData.upgrade(); } }
+        Btn { text: @tr("Remove the token"); clicked => { LichessData.disconnect(); } }
+    }
+}
+
+component Online inherits Card {
+    title: LichessData.account;
+    property <bool> online: LichessData.stage == BotStage.waits || LichessData.stage == BotStage.plays;
+    if LichessData.status != "": Words { text: LichessData.status; }
+    if LichessData.last: Words { text: @tr("The bot stops after this game."); }
+    if !root.online && LichessData.extra != "": Words { text: @tr("The token has permissions that Imperator does not need: {}. A token with fewer permissions is safer.", LichessData.extra); }
+    if !root.online: Words { text: @tr("The bot plays one game at a time, and it tells each player that it is a program."); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        if !root.online: Btn { kind: Kind.primary; text: @tr("Go online"); clicked => { LichessData.start(); } }
+        if LichessData.stage == BotStage.plays: Btn { kind: Kind.primary; icon: @image-url("icons/eye.svg"); text: @tr("Watch the game"); clicked => { LichessData.to-game(); } }
+        if LichessData.stage == BotStage.plays && !LichessData.last: Btn { text: @tr("Stop after this game"); clicked => { LichessData.stop-after(); } }
+        if root.online: Btn { text: LichessData.stage == BotStage.plays ? @tr("Stop now") : @tr("Go offline"); clicked => { LichessData.stop(); } }
+        if !root.online: Btn { icon: @image-url("icons/copy.svg"); text: @tr("Copy a text for the profile"); clicked => { LichessData.profile(); } }
+        if !root.online: Btn { kind: Kind.quiet; text: @tr("Remove the token"); clicked => { LichessData.disconnect(); } }
+    }
+}
+
+component Player inherits Card {
+    title: @tr("Who plays");
+    FlexboxLayout {
+        spacing: 6px;
+        Btn { text: "Imperator"; checked: LichessData.plain; clicked => { LichessData.opponent(-1); } }
+        for one[index] in LichessData.opponents: Btn { text: one.name; checked: one.on; clicked => { LichessData.opponent(index); } }
+    }
+    if LichessData.plain: Slide { text: @tr("Level"); minimum: 400; maximum: 3000; step: 50; value <=> LichessData.level; }
+    Caption { text: @tr("The choice is for the next game."); }
+}
+
+component Rules inherits Card {
+    title: @tr("Which challenges the bot accepts");
+    Toggle { text: @tr("From people"); checked <=> LichessData.people; toggled => { LichessData.changed(); } }
+    Toggle { text: @tr("From other bots"); checked <=> LichessData.other-bots; toggled => { LichessData.changed(); } }
+    Toggle { text: @tr("Rated games also"); note: @tr("A rated game changes the ratings of both players."); checked <=> LichessData.rated; toggled => { LichessData.changed(); } }
+    Toggle { text: @tr("Chess960 also"); checked <=> LichessData.chess960; toggled => { LichessData.changed(); } }
+    Slide { text: @tr("Minutes, from"); minimum: 1; maximum: 60; value <=> LichessData.fastest; }
+    Slide { text: @tr("Minutes, to"); minimum: 1; maximum: 180; value <=> LichessData.slowest; }
+    Toggle { text: @tr("Only some ratings"); checked <=> LichessData.only-ratings; toggled => { LichessData.changed(); } }
+    if LichessData.only-ratings: Slide { text: @tr("Rating, from"); minimum: 400; maximum: 3400; step: 50; value <=> LichessData.lowest; }
+    if LichessData.only-ratings: Slide { text: @tr("Rating, to"); minimum: 400; maximum: 3400; step: 50; value <=> LichessData.highest; }
+}
+
+component Others inherits Card {
+    title: @tr("Challenge another bot");
+    HorizontalLayout {
+        spacing: 8px;
+        Segments { horizontal-stretch: 1; label: @tr("Clock"); options: ["1+0", "3+2", "5+3", "10+5", "30+20"]; current <=> LichessData.clock; }
+        Btn { enabled: !LichessData.searches; text: LichessData.searches ? @tr("Searching") : @tr("Find bots"); clicked => { LichessData.find(); } }
+    }
+    for bot[index] in LichessData.bots: HorizontalLayout {
+        spacing: 10px;
+        Text { horizontal-stretch: 1; text: bot.name; color: Theme.text; font-size: Theme.body; font-weight: 600; vertical-alignment: center; overflow: elide; }
+        Text { text: bot.ratings; color: Theme.quiet; font-size: Theme.small; vertical-alignment: center; }
+        Btn { text: @tr("Challenge"); hint: @tr("Challenge {}", bot.name); clicked => { LichessData.challenge(index); } }
+    }
+}
+
+export component LichessPage inherits Rectangle {
+    property <bool> bot: LichessData.allowed && (LichessData.stage == BotStage.ready || LichessData.stage == BotStage.waits || LichessData.stage == BotStage.plays);
+    ScrollView {
+        mouse-drag-pan-enabled: true;
+        content-width: self.visible-width;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(root.width - 28px, 720px * Theme.zoom);
+                alignment: start;
+                padding-top: 24px;
+                padding-bottom: 32px;
+                spacing: 16px;
+                Heading { text: @tr("Lichess bot"); }
+                Words { text: @tr("Imperator plays on Lichess only with a bot account that everybody can see. It never plays for a person."); }
+                if !LichessData.allowed: Card { Words { text: @tr("Lichess is off in the settings of the network."); } }
+                if LichessData.allowed && LichessData.stage == BotStage.busy: Card { Words { text: @tr("The program asks Lichess."); } }
+                if LichessData.allowed && LichessData.stage == BotStage.nobody: Connect { }
+                if LichessData.allowed && LichessData.stage == BotStage.person: NotBot { }
+                if root.bot: Online { }
+                if root.bot && LichessData.lines.length > 0: Card {
+                    title: @tr("What occurred");
+                    for line in LichessData.lines: Caption { text: line; }
+                }
+                if root.bot: Player { }
+                if root.bot: Rules { }
+                if root.bot: Others { }
+            }
+        }
+    }
+}

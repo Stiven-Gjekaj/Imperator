@@ -11,11 +11,12 @@ import { SettingsPage, SettingsData } from "settings.slint";
 import { Commands, CommandData } from "commands.slint";
 import { FriendPage, FriendData, ChatPanel, Stage, FriendRow, ChatLine } from "friend.slint";
 import { TrainPage, TrainData } from "train.slint";
+import { LichessPage, LichessData, BotStage, BotRow } from "lichess.slint";
 import { PartsData } from "parts.slint";
 import { WelcomePage, WelcomeData } from "welcome.slint";
 import { ExportDialog, ExportData, ReportDialog, ReportData } from "export.slint";
 
-export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, WelcomeData, FriendData, Stage, TrainData, ExportData, ReportData }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData, SettingsData, CommandData, PartsData, WelcomeData, FriendData, Stage, TrainData, LichessData, BotStage, ExportData, ReportData }
 
 export enum Page { play, library, train, friend, lichess, screen, settings }
 
@@ -170,6 +171,7 @@ export component MainWindow inherits Window {
             }
             if Shell.page == Page.library: LibraryPage { }
             if Shell.page == Page.train: TrainPage { }
+            if Shell.page == Page.lichess: LichessPage { }
             if Shell.page == Page.friend: FriendPage { }
             if Shell.page == Page.settings: SettingsPage { }
         }
