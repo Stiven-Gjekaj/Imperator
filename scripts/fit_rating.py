@@ -12,12 +12,16 @@ repository uses them. The first 60 MB of the file are sufficient:
         https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst
     zstd -dc games.pgn.zst > games.pgn
     cargo run --release -p imperator-coach --example rating_data -- \\
-        games.pgn models/maia3-79m.fp32.history.onnx moves.csv 260
-    uv run scripts/fit_rating.py moves.csv
+        games.pgn models/maia3-5m.fp32.onnx small.csv 260
+    cargo run --release -p imperator-coach --example rating_data -- \\
+        games.pgn models/maia3-79m.fp32.history.onnx large.csv 260
+    uv run scripts/fit_rating.py small.csv --check large.csv
 
 Most players have a rating near the middle, so each band of 200 Elo gives one
-player in its turn until it has no more. The parameters are for this model
-only, because a different model gives different probabilities.
+player in its turn until it has no more. The program starts with the 5M
+model and can use the 79M model later, so one set of parameters must be correct
+for both. The fit uses the 5M model, because it is faster. The test uses the
+two models.
 
 Half of the players are for the fit, and the other half are for the test. No
 player and no game is in both halves. The script writes the parameters and
@@ -97,30 +101,35 @@ def test(games, elo, prior, values):
     return rows
 
 
+def read(path):
+    """The players with all games, the log-probabilities, and the ratings."""
+    # The calculation can still write the last line.
+    lines = path.read_text().splitlines()[:-1]
+    reader = csv.reader(lines)
+    levels = np.array([float(name[1:]) for name in next(reader)[5:]])
+    sums = defaultdict(lambda: np.zeros(len(levels)))
+    ratings = defaultdict(dict)
+    for row in reader:
+        player, game = int(row[0]), int(row[1])
+        sums[player, game] += np.array(row[5:], dtype=float)
+        ratings[player][game] = float(row[2])
+    # The last player can have too few moves.
+    players = [p for p in ratings if len(ratings[p]) == 10 and p < max(ratings)]
+    weights = basis(levels)
+    games = np.array([[weights @ sums[p, g] for g in range(10)] for p in players])
+    return players, games, np.array([np.mean(list(ratings[p].values())) for p in players])
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("csv", type=Path)
+    parser.add_argument("--check", type=Path, help="the same games with another model")
     parser.add_argument("--players", type=int, help="use only the first players")
     parser.add_argument("--dry", action="store_true", help="write no file")
     arguments = parser.parse_args()
-    with arguments.csv.open() as file:
-        reader = csv.reader(file)
-        levels = np.array([float(name[1:]) for name in next(reader)[5:]])
-        sums = defaultdict(lambda: np.zeros(len(levels)))
-        ratings = defaultdict(dict)
-        for row in reader:
-            # The file can end in the middle of a line.
-            if len(row) != 5 + len(levels) or not row[-1]:
-                break
-            player, game = int(row[0]), int(row[1])
-            sums[player, game] += np.array(row[5:], dtype=float)
-            ratings[player][game] = float(row[2])
-    players = [player for player in ratings if len(ratings[player]) == 10]
-    # The file can end in the middle of a player.
-    players = [p for p in players if p < max(ratings)][: arguments.players]
-    weights = basis(levels)
-    games = np.array([[weights @ sums[p, g] for g in range(10)] for p in players])
-    elo = np.array([np.mean(list(ratings[p].values())) for p in players])
+    players, games, elo = read(arguments.csv)
+    count = arguments.players or len(players)
+    players, games, elo = players[:count], games[:count], elo[:count]
     order = np.random.default_rng(7).permutation(len(players))
     half = len(players) // 2
     fit, held = order[:half], order[half:]
@@ -157,9 +166,19 @@ def main():
                 if row["games"] in (1, 10):
                     print("  ", row)
 
-    rows = test(games[held], elo[held], prior, values)
-    useful = [r["games"] for r in rows
-              if 0.75 <= r["inside"] <= 0.85 and r["width"] <= WIDEST]
+    tests = {arguments.csv.stem: test(games[held], elo[held], prior, values)}
+    if arguments.check:
+        others, theirs, true = read(arguments.check)
+        unused = {players[index] for index in held}
+        part = [index for index, player in enumerate(others) if player in unused]
+        print(f"{arguments.check.stem}: {len(part)} players of the test")
+        tests[arguments.check.stem] = test(theirs[part], true[part], prior, values)
+        for row in tests[arguments.check.stem]:
+            print("  ", row)
+    # A count is useful only if it is useful with each model.
+    useful = [rows[0]["games"] for rows in zip(*tests.values())
+              if all(0.75 <= row["inside"] <= 0.85 and row["width"] <= WIDEST
+                     for row in rows)]
     power, shift, slope, floor, scale = values
     model = {
         "center": round(float(prior[0]), 1),
@@ -172,7 +191,7 @@ def main():
         # With no useful range, the program never shows a rating.
         "games": min(useful) if useful else None,
         "players": {"fit": len(fit), "test": len(held)},
-        "test": rows,
+        "test": tests,
     }
     print(json.dumps(model))
     if not arguments.dry:
