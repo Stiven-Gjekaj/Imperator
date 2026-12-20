@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
-use resvg::tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 use serde::{Deserialize, Serialize};
 
 use crate::theme::{check_kind, own_name};
@@ -68,7 +67,7 @@ impl Portrait {
         let scale = (KEPT as f32 / largest as f32).min(1.0);
         let side = |pixels: u32| ((pixels as f32 * scale).round() as u32).max(1);
         let mut target = drawing::pixmap(side(source.width()), side(source.height()))?;
-        draw(&source, &mut target, 0.0, 0.0, scale);
+        drawing::draw(&source, &mut target, 0.0, 0.0, scale);
         Ok(Portrait::Png(drawing::png(&target)?.into()))
     }
 
@@ -83,34 +82,9 @@ impl Portrait {
         let (width, height) = (source.width() as f32, source.height() as f32);
         let scale = size as f32 / width.max(height);
         let free = |side: f32| (size as f32 - side * scale) / 2.0;
-        draw(&source, &mut target, free(width), free(height), scale);
+        drawing::draw(&source, &mut target, free(width), free(height), scale);
         drawing::png(&target)
     }
-}
-
-fn draw(source: &Pixmap, target: &mut Pixmap, x: f32, y: f32, scale: f32) {
-    let paint = PixmapPaint {
-        quality: FilterQuality::Bilinear,
-        ..PixmapPaint::default()
-    };
-    // One large step jumps over pixels. So the picture first becomes smaller
-    // in steps of a half.
-    let mut half = None;
-    let mut scale = scale;
-    while scale < 0.5 {
-        let source = half.as_ref().unwrap_or(source);
-        let size = (source.width().div_ceil(2), source.height().div_ceil(2));
-        let Some(mut next) = Pixmap::new(size.0, size.1) else {
-            break;
-        };
-        let place = Transform::from_scale(0.5, 0.5);
-        next.draw_pixmap(0, 0, source.as_ref(), &paint, place, None);
-        half = Some(next);
-        scale *= 2.0;
-    }
-    let source = half.as_ref().unwrap_or(source);
-    let place = Transform::from_row(scale, 0.0, 0.0, scale, x, y);
-    target.draw_pixmap(0, 0, source.as_ref(), &paint, place, None);
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -271,6 +245,7 @@ impl Opponent {
 
 #[cfg(test)]
 mod tests {
+    use resvg::tiny_skia::Pixmap;
     use serde_json::{Value, json};
 
     use super::*;

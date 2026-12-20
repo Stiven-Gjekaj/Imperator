@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use resvg::tiny_skia::{Pixmap, Transform};
+use resvg::tiny_skia::{FilterQuality, Pixmap, PixmapPaint, Transform};
 use resvg::usvg::{self, ImageHrefResolver, Options, Tree, WriteOptions, fontdb};
 
 use crate::ExportError;
@@ -138,6 +138,32 @@ pub fn read_png(file: &[u8], largest: u32) -> Result<Pixmap, ExportError> {
         return Err(bad(&format!("it has more than {largest} pixels on a side")));
     }
     Pixmap::decode_png(file).map_err(|error| bad(&error.to_string()))
+}
+
+/// Draws a picture with another scale.
+pub fn draw(source: &Pixmap, target: &mut Pixmap, x: f32, y: f32, scale: f32) {
+    let paint = PixmapPaint {
+        quality: FilterQuality::Bilinear,
+        ..PixmapPaint::default()
+    };
+    // One large step jumps over pixels. So the picture first becomes smaller
+    // in steps of a half.
+    let mut half = None;
+    let mut scale = scale;
+    while scale < 0.5 {
+        let source = half.as_ref().unwrap_or(source);
+        let size = (source.width().div_ceil(2), source.height().div_ceil(2));
+        let Some(mut next) = Pixmap::new(size.0, size.1) else {
+            break;
+        };
+        let place = Transform::from_scale(0.5, 0.5);
+        next.draw_pixmap(0, 0, source.as_ref(), &paint, place, None);
+        half = Some(next);
+        scale *= 2.0;
+    }
+    let source = half.as_ref().unwrap_or(source);
+    let place = Transform::from_row(scale, 0.0, 0.0, scale, x, y);
+    target.draw_pixmap(0, 0, source.as_ref(), &paint, place, None);
 }
 
 /// Paints an SVG text as a PNG file with a square box, for example a piece, a
