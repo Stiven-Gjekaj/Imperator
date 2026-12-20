@@ -38,8 +38,9 @@ impl Game {
         let fen: Fen = fen
             .parse()
             .map_err(|error| GameError::Fen(format!("{error}")))?;
+        let setup = fen.clone().into_setup();
         let position = fen
-            .into_position(CastlingMode::Standard)
+            .into_position(CastlingMode::detect(&setup))
             .map_err(|error| GameError::Fen(format!("{error}")))?;
         Ok(Game::from_position(position))
     }
@@ -47,6 +48,11 @@ impl Game {
     /// The position now.
     pub fn position(&self) -> &Chess {
         self.positions.last().expect("a game has a position")
+    }
+
+    /// How the moves of this game write a castling.
+    pub fn mode(&self) -> CastlingMode {
+        self.positions[0].castles().mode()
     }
 
     /// Each position, with the oldest first.
@@ -184,5 +190,15 @@ mod tests {
             game.outcome().unwrap().winner(),
             Some(shakmaty::Color::Black)
         );
+    }
+
+    #[test]
+    fn plays_a_castling_of_chess960() {
+        let mut game = Game::from_fen("1k2r3/8/8/8/8/8/8/R4KR1 w GAe - 0 1").unwrap();
+        assert_eq!(game.mode(), CastlingMode::Chess960);
+        let castling = game.play_uci("f1g1").unwrap();
+        assert_eq!(castling.to_uci(game.mode()).to_string(), "f1g1");
+        assert_eq!(game.fen(), "1k2r3/8/8/8/8/8/8/R4RK1 b k - 1 1");
+        assert_eq!(Game::default().mode(), CastlingMode::Standard);
     }
 }
