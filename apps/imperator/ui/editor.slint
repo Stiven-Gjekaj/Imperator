@@ -1,0 +1,131 @@
+// The page where a person sets up a position.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Look } from "board.slint";
+import { Btn, Kind, Segments, Toggle, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
+
+export global EditorData {
+    in-out property <bool> open;
+    // The kind of the piece on each square, from a1 to h8. -1 is empty.
+    in property <[int]> men;
+    in property <[string]> names;
+    // The piece that a click puts on the board. -1 removes a piece.
+    in-out property <int> tool: 5;
+    in-out property <bool> flipped;
+    in-out property <int> turn;
+    in-out property <bool> white-short;
+    in-out property <bool> white-long;
+    in-out property <bool> black-short;
+    in-out property <bool> black-long;
+    in-out property <string> fen;
+    in property <string> error;
+
+    callback put(square: int);
+    callback changed-by-person();
+    callback read-fen(text: string);
+    callback usual();
+    callback empty();
+    callback play();
+    callback study();
+    callback close();
+}
+
+component Tools inherits HorizontalLayout {
+    in property <int> first;
+    spacing: 4px;
+    for offset in 6: RowArea {
+        property <int> kind: root.first + offset;
+        min-width: 34px * Theme.zoom;
+        horizontal-stretch: 1;
+        height: 46px * Theme.zoom;
+        selected: EditorData.tool == self.kind;
+        label: EditorData.names[self.kind];
+        border-width: self.selected ? 2px : 0px;
+        border-color: Theme.accent;
+        clicked => { EditorData.tool = self.kind; }
+        // The color of a square shows the pieces of both sides well.
+        Rectangle {
+            width: 38px * Theme.zoom;
+            height: self.width;
+            border-radius: 4px;
+            background: Look.light;
+            Image { source: Look.pieces[root.first + offset]; width: 100%; height: 100%; }
+        }
+    }
+}
+
+export component EditorPage inherits Rectangle {
+    property <bool> narrow: root.width < 760px * Theme.zoom;
+    property <length> side: root.narrow ? root.width - 28px : 330px * Theme.zoom;
+    property <length> square: max(24px, floor(min(root.narrow ? root.width - 28px : root.width - root.side - 56px, root.narrow ? root.height * 0.55 : root.height - 80px) / 8 / 1px) * 1px);
+    board := Rectangle {
+        x: root.narrow ? (root.width - self.width) / 2 : max(14px, (root.width - root.side - 14px - self.width) / 2);
+        y: root.narrow ? 10px : max(10px, (root.height - self.height) / 2);
+        width: 8 * root.square;
+        height: 8 * root.square;
+        for kind[index] in EditorData.men: Rectangle {
+            property <int> file: mod(index, 8);
+            property <int> rank: floor(index / 8);
+            x: (EditorData.flipped ? 7 - self.file : self.file) * root.square;
+            y: (EditorData.flipped ? self.rank : 7 - self.rank) * root.square;
+            width: root.square;
+            height: root.square;
+            background: mod(self.file + self.rank, 2) == 0 ? Look.dark : Look.light;
+            accessible-role: button;
+            accessible-label: EditorData.names[kind < 0 ? 12 : kind] + " " + Look.files[self.file] + (self.rank + 1);
+            accessible-action-default => { EditorData.put(index); }
+            if kind >= 0: Image { source: Look.pieces[kind]; width: 100%; height: 100%; }
+            Rectangle { border-width: keys.has-focus ? 3px : 0px; border-color: Theme.gold; }
+            keys := FocusScope {
+                focus-on-click: false;
+                key-pressed(event) => {
+                    if event.text == Key.Return || event.text == Key.Space { EditorData.put(index); return accept; }
+                    reject
+                }
+            }
+            TouchArea { clicked => { EditorData.put(index); } }
+        }
+    }
+    ScrollView {
+        x: root.narrow ? 14px : root.width - root.side - 14px;
+        y: root.narrow ? board.y + board.height + 10px : 14px;
+        width: root.side;
+        height: root.height - self.y - 14px;
+        content-width: self.visible-width;
+        VerticalLayout {
+            alignment: start;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 8px;
+                Btn { kind: Kind.quiet; icon: @image-url("icons/back.svg"); hint: @tr("Back"); clicked => { EditorData.close(); } }
+                Heading { horizontal-stretch: 1; text: @tr("Set up a position"); }
+            }
+            Card {
+                Tools { first: 0; }
+                Tools { first: 6; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Btn { horizontal-stretch: 1; checked: EditorData.tool < 0; icon: @image-url("icons/trash.svg"); text: @tr("Remove"); clicked => { EditorData.tool = -1; } }
+                    Btn { horizontal-stretch: 1; icon: @image-url("icons/flip.svg"); hint: @tr("Turn the board"); clicked => { EditorData.flipped = !EditorData.flipped; } }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Btn { horizontal-stretch: 1; text: @tr("Usual start"); clicked => { EditorData.usual(); } }
+                    Btn { horizontal-stretch: 1; text: @tr("Empty board"); clicked => { EditorData.empty(); } }
+                }
+            }
+            Card {
+                Segments { label: @tr("Who moves"); options: [@tr("White moves"), @tr("Black moves")]; current <=> EditorData.turn; selected => { EditorData.changed-by-person(); } }
+                Toggle { text: @tr("White can castle short"); checked <=> EditorData.white-short; toggled => { EditorData.changed-by-person(); } }
+                Toggle { text: @tr("White can castle long"); checked <=> EditorData.white-long; toggled => { EditorData.changed-by-person(); } }
+                Toggle { text: @tr("Black can castle short"); checked <=> EditorData.black-short; toggled => { EditorData.changed-by-person(); } }
+                Toggle { text: @tr("Black can castle long"); checked <=> EditorData.black-long; toggled => { EditorData.changed-by-person(); } }
+                Field { placeholder: "FEN"; text <=> EditorData.fen; edited(text) => { EditorData.read-fen(text); } }
+                if EditorData.error != "": Words { text: EditorData.error; color: Theme.bad; }
+            }
+            Btn { min-height: 44px * Theme.zoom; kind: Kind.primary; enabled: EditorData.error == ""; text: @tr("Play from here"); clicked => { EditorData.play(); } }
+            Btn { enabled: EditorData.error == ""; text: @tr("Open it on the board"); clicked => { EditorData.study(); } }
+        }
+    }
+}
