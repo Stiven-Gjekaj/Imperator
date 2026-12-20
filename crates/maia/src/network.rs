@@ -12,6 +12,7 @@ use shakmaty::Chess;
 
 use crate::MaiaError;
 use crate::encode::{self, CHANNELS, HISTORY, MOVES, SQUARES};
+use crate::widen::widen;
 
 /// The hardware that runs the network.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,6 +56,9 @@ fn environment() -> Result<&'static Environment, MaiaError> {
     Ok(ENVIRONMENT.get_or_init(|| environment))
 }
 
+/// A graphics card runs fp16, and a CPU runs fp32.
+const GPU: bool = cfg!(any(feature = "cuda", feature = "tensorrt"));
+
 /// The best model in a folder for the hardware of this build.
 ///
 /// A model that sees the history is the first choice, because it agrees with
@@ -62,8 +66,7 @@ fn environment() -> Result<&'static Environment, MaiaError> {
 /// runs fp32 faster than fp16. `scripts/make_fp32.py` makes the fp32 model
 /// that sees the history.
 pub fn find(folder: &Path) -> Result<PathBuf, MaiaError> {
-    let gpu = cfg!(any(feature = "cuda", feature = "tensorrt"));
-    let kinds = if gpu {
+    let kinds = if GPU {
         ["fp16.history", "fp32.history", "fp16", "fp32"]
     } else {
         ["fp32.history", "fp16.history", "fp32", "fp16"]
@@ -88,7 +91,14 @@ impl Network {
             .map_err(ort::Error::from)?
             .with_execution_providers(providers(provider))
             .map_err(ort::Error::from)?;
-        let session = builder.commit_from_file(path)?;
+        let cpu = provider == Provider::Cpu || provider == Provider::Auto && !GPU;
+        let half = cpu && path.to_string_lossy().contains(".fp16");
+        let wide = half.then(|| widen(&std::fs::read(path).ok()?)).flatten();
+        let session = match &wide {
+            Some(model) => builder.commit_from_memory(model)?,
+            None => builder.commit_from_file(path)?,
+        };
+        drop(wide);
         let has = |name: &str| session.inputs().iter().any(|input| input.name() == name);
         if !(has("tokens") && has("elo_self") && has("elo_oppo")) {
             return Err(MaiaError::Shape);

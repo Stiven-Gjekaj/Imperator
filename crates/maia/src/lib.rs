@@ -3,6 +3,7 @@
 mod encode;
 mod network;
 mod predictor;
+mod widen;
 
 pub use network::{Network, Provider, Request};
 pub use predictor::{Maia, Prediction, Value, with_temperature};
