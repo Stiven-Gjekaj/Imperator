@@ -4,6 +4,7 @@ mod capture;
 mod gray;
 mod grid;
 mod patch;
+pub mod permission;
 mod templates;
 mod tracker;
 
