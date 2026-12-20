@@ -42,6 +42,23 @@ pub struct Prefs {
     /// The level of the ladder that the person must beat now.
     pub ladder_level: u16,
 
+    // The bot account on Lichess.
+    /// The name of the account. An empty text means that there is no token.
+    pub li_account: String,
+    pub li_opponent: String,
+    pub li_level: u16,
+    pub li_rated: bool,
+    pub li_people: bool,
+    pub li_bots: bool,
+    pub li_960: bool,
+    /// Accept only the ratings from `li_lowest` to `li_highest`.
+    pub li_ratings: bool,
+    pub li_lowest: u16,
+    pub li_highest: u16,
+    /// The limits for the time at the start, in minutes.
+    pub li_fastest: u32,
+    pub li_slowest: u32,
+
     // The board.
     pub board: String,
     pub pieces: String,
@@ -107,6 +124,18 @@ impl Default for Prefs {
             puzzle_themes: Vec::new(),
             puzzle_line: 0,
             ladder_level: 400,
+            li_account: String::new(),
+            li_opponent: String::new(),
+            li_level: 1500,
+            li_rated: false,
+            li_people: true,
+            li_bots: true,
+            li_960: false,
+            li_ratings: false,
+            li_lowest: 600,
+            li_highest: 3000,
+            li_fastest: 1,
+            li_slowest: 30,
             board: "imperial".to_string(),
             pieces: String::new(),
             sounds: "wood".to_string(),
