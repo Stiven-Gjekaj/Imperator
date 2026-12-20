@@ -25,6 +25,7 @@ use crate::roster::Roster;
 use crate::sound::Speaker;
 use crate::store::Store;
 use crate::table::Table;
+use crate::train_view::TrainView;
 use crate::ui;
 use crate::words::{t, tf};
 
@@ -63,6 +64,7 @@ pub struct Lists {
     pub parts: Rc<VecModel<ui::PartRow>>,
     pub friends: Rc<VecModel<ui::FriendRow>>,
     pub chat: Rc<VecModel<ui::ChatLine>>,
+    pub themes: Rc<VecModel<ui::ThemeRow>>,
 }
 
 /// The work that a button of the window does later.
@@ -88,6 +90,7 @@ pub struct App {
     pub parts: PartsView,
     pub film: ExportView,
     pub friend: FriendView,
+    pub train: TrainView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -143,6 +146,7 @@ impl App {
             parts: PartsView::default(),
             film: ExportView::default(),
             friend: FriendView::default(),
+            train: TrainView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -170,6 +174,7 @@ impl App {
         app.connect_settings();
         app.connect_welcome();
         app.connect_friend();
+        app.connect_train();
         app.load_models();
         app.resume();
         app.search_update(false);
@@ -296,6 +301,7 @@ impl App {
                     Ok(Answer::Ready) => {
                         app.play.ready.set(true);
                         setup.set_ready(true);
+                        app.window.global::<ui::TrainData>().set_ready(true);
                         setup.set_status("".into());
                         app.prepare_bots();
                         app.next();
@@ -355,7 +361,9 @@ impl App {
     /// A page reads its data when it becomes visible.
     pub fn page_changed(&self) {
         let page = self.window.global::<ui::Shell>().get_page();
+        self.lend_board();
         match page {
+            ui::Page::Train => self.show_training(),
             ui::Page::Library => self.show_library(),
             ui::Page::Settings => self.show_settings(),
             ui::Page::Friend => self.show_friend(),

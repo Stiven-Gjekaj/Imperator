@@ -204,8 +204,7 @@ impl App {
         };
         self.store
             .ask(work, move |app, (kept, record, side, review)| {
-                let shell = app.window.global::<ui::Shell>();
-                shell.set_page(ui::Page::Play);
+                app.go(ui::Page::Play);
                 if let Some(Ok(table)) = kept.map(Table::open) {
                     app.sit(table);
                     app.pause();

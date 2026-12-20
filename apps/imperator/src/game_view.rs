@@ -12,7 +12,7 @@ use shakmaty::{Color, Move, Position};
 use slint::{ComponentHandle, ModelRc, SharedString, TimerMode, VecModel};
 
 use crate::app::{App, copy, later, with};
-use crate::board::ends;
+use crate::board::{Board, ends};
 use crate::board_view::{kind, update};
 use crate::mind::{Answer, Question, Thought};
 use crate::table::{Kept, Place, Seat, Table, adapted, captured, clock_text, result_text};
@@ -278,6 +278,9 @@ impl App {
 
     /// The person made a move on the board.
     pub fn person_plays(&self, play: Move) {
+        if self.in_lesson() {
+            return self.lesson_plays(play);
+        }
         let side = {
             let table = self.table.borrow();
             let Some(table) = &*table else { return };
@@ -297,6 +300,9 @@ impl App {
 
     /// Plays the move that the person made before the turn.
     fn play_wish(&self) {
+        if self.in_lesson() {
+            return;
+        }
         let mine = self
             .table
             .borrow()
@@ -540,6 +546,9 @@ impl App {
         self.store_table();
         let table = self.table.borrow();
         let Some(table) = &*table else { return };
+        if let Some((drill, good)) = table.drill.zip(table.drill_done()) {
+            return self.drill_ended(drill.id, good);
+        }
         let Some((side, score)) = table
             .person()
             .and_then(|side| Some((side, table.score_of(side)?)))
@@ -591,7 +600,7 @@ impl App {
             let mut seats = table.seats.clone();
             let mut controls = table.play.controls();
             // The sides change if the person asked for a random one.
-            if self.prefs.borrow().side == 2 && table.person().is_some() {
+            if self.prefs.borrow().side == 2 && table.person().is_some() && table.drill.is_none() {
                 seats = seats.into_swapped();
                 controls = controls.into_swapped();
             }
@@ -602,6 +611,7 @@ impl App {
                 if let Seat::Bot(bot) = seat
                     && bot.key.is_empty()
                     && table.person().is_some()
+                    && table.drill.is_none()
                 {
                     if table.ladder {
                         bot.elo = step;
@@ -612,6 +622,7 @@ impl App {
             }
             let mut new = Table::new(start, seats, controls);
             new.ladder = table.ladder;
+            new.drill = table.drill;
             new
         };
         self.sit(new);
@@ -718,13 +729,17 @@ impl App {
         } else {
             shakmaty::ByColor::new_with(|_| false)
         };
-        self.board.change(|board| {
+        // The board belongs to the lesson while the person trains.
+        let change = |board: &mut Board| {
             board.hands = hands;
             if *board.position() != here.position || board.men().is_empty() {
                 board.show(here.position.clone(), here.play);
                 board.set_hint(Vec::new());
             }
-        });
+        };
+        if !self.in_lesson() {
+            self.board.change(change);
+        }
         let data = self.window.global::<ui::GameData>();
         let list = table.tree.rows();
         let at = table.tree.at();
@@ -764,6 +779,11 @@ impl App {
             .play
             .ending()
             .map_or_else(|| (String::new(), ""), result_text);
+        let title = match table.drill_done() {
+            Some(true) => "You did it".to_string(),
+            Some(false) => "Not this time".to_string(),
+            None => title,
+        };
         data.set_result(t(&title).into());
         data.set_reason(t(reason).into());
         // The bot answers immediately, so this is for a person. A friend
@@ -778,7 +798,8 @@ impl App {
         });
         if self.play.hint_step.get() == 0 {
             data.set_note(if live || over {
-                "".into()
+                let idea = table.drill.filter(|_| !over).map(|drill| t(drill.idea));
+                idea.unwrap_or_default().into()
             } else {
                 t("You see an older position. The game continues at the last move.").into()
             });

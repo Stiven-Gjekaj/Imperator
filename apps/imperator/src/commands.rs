@@ -66,7 +66,7 @@ pub static COMMANDS: &[Command] = commands![
     "note", "Add a note to the move", "n", Board, |app| app.ask_note();
     "close", "Close the game", "ctrl+w", Board, |app| app.ask_to_leave();
     "open_pgn", "Open a PGN file", "ctrl+o", Everywhere, |app| app.pick_pgn();
-    "paste", "Add the PGN or the FEN of the clipboard", "ctrl+v", Everywhere, |app| app.paste();
+    "paste", "Add the PGN, the FEN, or the invite of the clipboard", "ctrl+v", Everywhere, |app| app.paste();
     "play_page", "Go to the board", "ctrl+1", Everywhere, |app| app.go(ui::Page::Play);
     "library_page", "Go to the library", "ctrl+2", Everywhere, |app| app.go(ui::Page::Library);
     "train_page", "Go to the training", "ctrl+3", Everywhere, |app| app.go(ui::Page::Train);
@@ -168,6 +168,9 @@ impl App {
     /// A key that no control used.
     pub fn key(self: &Rc<App>, name: &str) -> bool {
         if self.take_key(name) {
+            return true;
+        }
+        if self.lesson_key(name) {
             return true;
         }
         let data = self.window.global::<ui::GameData>();

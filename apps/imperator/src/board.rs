@@ -131,7 +131,8 @@ impl Board {
         self.promotion
     }
 
-    pub fn waits(&self) -> bool {
+    #[cfg(test)]
+    fn waits(&self) -> bool {
         self.wish.is_some()
     }
 
@@ -434,8 +435,9 @@ impl Board {
         }
     }
 
-    pub fn set_marks(&mut self, marks: Vec<Mark>) {
-        self.marks = marks;
+    /// Shows the move before the first position, which has no game.
+    pub fn set_last(&mut self, last: Option<(Square, Square)>) {
+        self.last = last;
     }
 
     pub fn set_hint(&mut self, squares: Vec<Square>) {

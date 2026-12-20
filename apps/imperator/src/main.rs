@@ -28,6 +28,7 @@ mod sound;
 mod store;
 mod system;
 mod table;
+mod train_view;
 mod tree;
 mod update;
 mod voice;
