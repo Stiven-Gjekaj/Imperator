@@ -214,7 +214,7 @@ fn wait(pause: Duration, cancelled: &dyn Fn() -> bool) -> Result<(), Stop> {
 }
 
 /// `secure` refuses a redirect to an address with no encryption.
-fn agent(secure: bool, silence: Duration) -> Agent {
+pub fn agent(secure: bool, silence: Duration) -> Agent {
     Agent::config_builder()
         .https_only(secure)
         .http_status_as_error(false)
@@ -286,12 +286,12 @@ fn request(
 }
 
 /// The first byte in a header such as `bytes 100-199/200`.
-fn first_byte(header: &str) -> Option<u64> {
+pub fn first_byte(header: &str) -> Option<u64> {
     let (first, _) = header.strip_prefix("bytes ")?.split_once('-')?;
     first.trim().parse().ok()
 }
 
-fn host(url: &str) -> String {
+pub fn host(url: &str) -> String {
     let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
     rest.split('/').next().unwrap_or(rest).into()
 }

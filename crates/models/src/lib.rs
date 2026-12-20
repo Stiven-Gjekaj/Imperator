@@ -9,6 +9,7 @@
 
 mod archive;
 mod disk;
+mod fetch;
 mod parts;
 mod place;
 #[cfg(test)]
@@ -16,6 +17,7 @@ mod testing;
 mod transfer;
 mod worker;
 
+pub use fetch::fetch;
 pub use parts::{Kind, License, Part, all, parts};
 pub use place::{State, missing, ready, state};
 pub use worker::{Event, Source, Transfer};
