@@ -564,7 +564,10 @@ pub fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
 
 fn row(game: &Summary) -> ui::GameRow {
     let day = game.date.map(|date| moment(date).0.replace('.', "-"));
-    let moves = tf("{} moves", &[&game.moves.div_ceil(2)]);
+    let moves = match game.moves.div_ceil(2) {
+        1 => t("1 move"),
+        moves => tf("{} moves", &[&moves]),
+    };
     let info = [day, Some(moves)];
     let name = |name: &str, side| match game.level {
         Some(level) if game.side == Some(side) => format!("{name} ({level})"),
