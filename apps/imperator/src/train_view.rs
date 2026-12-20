@@ -808,7 +808,7 @@ impl App {
                 Judgement::Book => (1, t("This is a move of the opening.")),
                 Judgement::Left { expected, played } => {
                     say.words = vec![tf(
-                        "{} percent of the people at this level play {}, and {} percent play {}.",
+                        "At this level, {} percent of the people play {}, and {} percent play {}.",
                         &[
                             &share(expected.share),
                             &expected.san,
@@ -822,7 +822,7 @@ impl App {
                 Judgement::After { played } => (
                     0,
                     tf(
-                        "The opening is behind you. {} percent of the people at this level also play {}.",
+                        "The opening is behind you. At this level, {} percent of the people also play {}.",
                         &[&share(played.share), &played.san],
                     ),
                 ),

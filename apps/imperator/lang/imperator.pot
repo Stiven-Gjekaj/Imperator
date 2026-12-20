@@ -1316,6 +1316,10 @@ msgid "{} seconds"
 msgstr ""
 
 #: apps/imperator/src/train_view.rs
+msgid "At this level, {} percent of the people play {}, and {} percent play {}."
+msgstr ""
+
+#: apps/imperator/src/train_view.rs
 msgid "Back rank"
 msgstr ""
 
@@ -1481,7 +1485,7 @@ msgid "The opening has {} here."
 msgstr ""
 
 #: apps/imperator/src/train_view.rs
-msgid "The opening is behind you. {} percent of the people at this level also play {}."
+msgid "The opening is behind you. At this level, {} percent of the people also play {}."
 msgstr ""
 
 #: apps/imperator/src/train_view.rs
@@ -1591,10 +1595,6 @@ msgstr ""
 
 #: apps/imperator/src/train_view.rs
 msgid "{} of {}"
-msgstr ""
-
-#: apps/imperator/src/train_view.rs
-msgid "{} percent of the people at this level play {}, and {} percent play {}."
 msgstr ""
 
 #: apps/imperator/src/train_view.rs
