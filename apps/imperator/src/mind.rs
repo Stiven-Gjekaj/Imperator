@@ -20,6 +20,17 @@ use shakmaty::{Move, Position};
 /// The longest search of Stockfish for one move.
 const SEARCH: Duration = Duration::from_secs(2);
 
+/// The hash table of Stockfish in megabytes. A move has 50,000 nodes, and this
+/// size holds millions. The size of the engine, 512, takes the application
+/// above its limit of 1 GB.
+const HASH: usize = 64;
+
+fn config() -> Config {
+    let mut config = Config::default();
+    config.options.hash = HASH;
+    config
+}
+
 /// The clock of the side that thinks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Time {
@@ -218,7 +229,7 @@ fn run(questions: &Receiver<Ask>, ticket: &AtomicU64, cancel: &Mutex<Cancel>) {
         let current = |number| ticket.load(Ordering::Relaxed) == number;
         match ask {
             Ask::Load(models, reply) => {
-                let loaded = Brain::load(&models, Config::default());
+                let loaded = Brain::load(&models, config());
                 reply(
                     loaded
                         .map(|new| {
@@ -352,7 +363,7 @@ mod tests {
     #[test]
     #[ignore = "needs the models and the program imperator-uci"]
     fn the_engine_and_the_window_select_the_same_move_for_one_seed() {
-        let mut brain = Brain::load(&files::models(), Config::default()).unwrap();
+        let mut brain = Brain::load(&files::models(), config()).unwrap();
         for elo in [600, 1500, 2300, 2900] {
             let mut game = Game::default();
             let mut moves = Vec::new();
