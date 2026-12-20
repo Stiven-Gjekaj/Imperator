@@ -96,11 +96,20 @@ The plan is in [PROGRESS.md](../PROGRESS.md).
   the move costs, from the evaluation of Stockfish.
 - The calibration decides which levels use Stockfish. A level with the weight 0
   does not start it.
-- A level that uses Stockfish plays only moves from its five best lines.
+- A level from 2680 plays only moves from the five best lines of Stockfish.
+- A level below 2680 that uses Stockfish can also play a different move. The
+  program assumes that such a move costs 0.2 of a point more than the fifth
+  line. Without these moves, the smallest weight added approximately 400 Elo,
+  and no weight gave the levels from 2200 to 2500.
+- The weights below 2680 and from 2680 have different meanings, so the program
+  does not mix them. The table has the levels 2679 and 2680 for this reason.
 - Below 600, the model plays at 600. A higher temperature and careless moves
   make it weaker.
 - Stockfish uses 50,000 nodes for a move. A larger number makes the
   calibration too slow. 200,000 nodes gave 63 games in 15 minutes.
+- Stockfish uses one thread for a move. With nine threads, the same 50,000
+  nodes reached depth 5 or 6, and not 9 or 10. The analysis of a game still
+  uses all physical cores but one.
 
 ## 2026-12-19: Matches with fastchess
 
