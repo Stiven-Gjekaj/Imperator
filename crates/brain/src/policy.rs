@@ -11,6 +11,9 @@ use crate::Style;
 const CARELESS: f32 = 4.0;
 /// Below this probability, a human does not think of the move.
 const PLAUSIBLE: f32 = 0.01;
+/// Stockfish gives no score to a move outside its lines. The move is worse
+/// than the last line, and this is the assumed difference.
+const OUTSIDE: f32 = 0.2;
 
 /// How a level uses Stockfish.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,6 +57,15 @@ pub fn weights(
         Some((m, *chance, best - line.score.expectation()))
     });
     let mut moves: Vec<(Move, f32, f32)> = scored.collect();
+    if tier == Tier::Shared {
+        // Without these moves, the smallest weight adds some hundreds of Elo.
+        let worst = moves.iter().map(|(_, _, loss)| *loss).fold(0.0, f32::max);
+        let outside = human
+            .iter()
+            .filter(|(m, _)| lines.iter().all(|line| line.moves[0] != *m))
+            .map(|(m, chance)| (*m, *chance, worst + OUTSIDE));
+        moves.extend(outside.collect::<Vec<_>>());
+    }
     if tier == Tier::Shared && moves.iter().any(|(_, chance, _)| *chance >= PLAUSIBLE) {
         moves.retain(|(_, chance, _)| *chance >= PLAUSIBLE);
     }
@@ -142,5 +154,24 @@ mod tests {
     fn the_shared_tier_keeps_the_lines_if_no_human_sees_one() {
         let (human, lines) = position(&[(0.001, 0), (0.002, 200)]);
         assert_eq!(weights(&human, &lines, Tier::Shared, style(9.0)).len(), 2);
+    }
+
+    #[test]
+    fn a_small_weight_is_almost_the_human_tier() {
+        let (human, lines) = position(&[(0.5, 100), (0.2, 0), (0.3, -400)]);
+        // Stockfish gives no line for the last move.
+        let out = weights(&human, &lines[..2], Tier::Shared, style(0.001));
+        for ((m, chance), (other, expected)) in out.iter().zip(&human) {
+            assert_eq!(m, other);
+            assert!((chance - expected).abs() < 0.001, "{chance} {expected}");
+        }
+        assert_eq!(out.len(), 3);
+    }
+
+    #[test]
+    fn a_large_weight_refuses_a_move_with_no_line() {
+        let (human, lines) = position(&[(0.1, 0), (0.1, 0), (0.8, -400)]);
+        let out = weights(&human, &lines[..2], Tier::Shared, style(60.0));
+        assert!(out[2].1 < 0.001, "{}", out[2].1);
     }
 }
