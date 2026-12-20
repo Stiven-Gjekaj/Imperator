@@ -36,11 +36,20 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Install the libraries for the sound and the fonts
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfontconfig1-dev
+
       - name: Check the formatting
         run: cargo fmt --all --check
 
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Check the list of the texts for a translation
+        run: python3 scripts/texts.py --check
+
+      - name: Check the list of the licenses of the crates
+        run: python3 scripts/licenses.py --check
 
   test:
     name: test on ${{ matrix.os }}
@@ -61,10 +70,14 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install the libraries for the sound and the fonts
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfontconfig1-dev
+
       - name: Test
         run: cargo test --workspace --locked
 
-      - name: Test the download script
+      - name: Test the scripts
         run: python -m unittest discover scripts
 
   match:
@@ -119,6 +132,9 @@ jobs:
           toolchain: ${{ steps.msrv.outputs.version }}
 
       - uses: Swatinem/rust-cache@v2
+
+      - name: Install the libraries for the sound and the fonts
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libfontconfig1-dev
 
       - name: Build
         run: cargo build --workspace --locked
