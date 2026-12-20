@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use shakmaty::san::SanPlus;
 use shakmaty::{Color, Move, Position};
 
-pub use damage::{Damage, Material};
+pub use damage::{Damage, Material, gain, value};
 pub use stream::{Cancel, Request, Step, stream};
 
 #[derive(Debug, thiserror::Error)]

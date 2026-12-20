@@ -90,7 +90,8 @@ impl Damage {
     }
 }
 
-fn value(role: Role) -> i32 {
+/// The usual value of a piece in pawns. A king has no value.
+pub fn value(role: Role) -> i32 {
     match role {
         Role::Pawn => 1,
         Role::Knight | Role::Bishop => 3,
@@ -112,7 +113,7 @@ fn material(position: &Chess, side: Color) -> i32 {
 /// The material that the side to move gets in a line, and the position there.
 /// The line stops after a move with no capture after it, so it does not stop
 /// in an exchange.
-fn gain(position: &Chess, moves: &[Move]) -> (i32, Chess) {
+pub fn gain(position: &Chess, moves: &[Move]) -> (i32, Chess) {
     let side = position.turn();
     let mut board = position.clone();
     let mut end = position.clone();
