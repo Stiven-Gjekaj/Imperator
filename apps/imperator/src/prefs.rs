@@ -1,5 +1,6 @@
 //! The choices of the person that stay after the program stops.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -56,6 +57,27 @@ pub struct Prefs {
     pub volume: f32,
     /// The code of the language, or an empty text for the system language.
     pub language: String,
+    /// The own keys of the commands, see `commands::COMMANDS`.
+    pub keys: BTreeMap<String, String>,
+    /// The place of the panel next to the board. 0: right, 1: left, 2: below.
+    pub panel: i32,
+    pub show_moves: bool,
+    pub show_captured: bool,
+    pub show_opening: bool,
+    pub show_portraits: bool,
+
+    // The use of the network. The person switches each one.
+    pub net_models: bool,
+    pub net_friend: bool,
+    pub net_lichess: bool,
+    pub net_import: bool,
+    pub net_puzzles: bool,
+    pub net_update: bool,
+    /// The person answered the question about the search for an update.
+    pub update_asked: bool,
+    /// A friend game goes through a relay, and the friend sees no address.
+    pub relay_only: bool,
+    pub chat: bool,
 }
 
 impl Default for Prefs {
@@ -92,6 +114,21 @@ impl Default for Prefs {
             reduce_motion: false,
             volume: 0.7,
             language: String::new(),
+            keys: BTreeMap::new(),
+            panel: 0,
+            show_moves: true,
+            show_captured: true,
+            show_opening: true,
+            show_portraits: true,
+            net_models: true,
+            net_friend: true,
+            net_lichess: true,
+            net_import: true,
+            net_puzzles: true,
+            net_update: false,
+            update_asked: false,
+            relay_only: false,
+            chat: true,
         }
     }
 }
@@ -110,7 +147,7 @@ impl Prefs {
         match serde_json::from_str(&text) {
             Ok(prefs) => prefs,
             Err(error) => {
-                eprintln!("{} has a fault: {error}", path.display());
+                crate::log::say(format!("{} has a fault: {error}", path.display()));
                 let _ = fs::rename(path, path.with_extension("fault"));
                 Prefs::default()
             }
