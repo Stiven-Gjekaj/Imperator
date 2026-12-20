@@ -15,6 +15,7 @@ use crate::disk::Disk;
 use crate::export_view::ExportView;
 use crate::friend_view::FriendView;
 use crate::library_view::LibraryView;
+use crate::lichess_view::{self, LichessView};
 use crate::looks::Looks;
 use crate::mind::{Answer, Mind};
 use crate::opponents_view::Maker;
@@ -65,6 +66,11 @@ pub struct Lists {
     pub friends: Rc<VecModel<ui::FriendRow>>,
     pub chat: Rc<VecModel<ui::ChatLine>>,
     pub themes: Rc<VecModel<ui::ThemeRow>>,
+    pub bots: Rc<VecModel<ui::BotRow>>,
+    /// What occurred on Lichess.
+    pub lines: Rc<VecModel<slint::SharedString>>,
+    /// The opponents that can play for the account on Lichess.
+    pub faces: Rc<VecModel<ui::ThemeRow>>,
 }
 
 /// The work that a button of the window does later.
@@ -91,6 +97,7 @@ pub struct App {
     pub film: ExportView,
     pub friend: FriendView,
     pub train: TrainView,
+    pub lichess_view: LichessView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -134,7 +141,7 @@ impl App {
             mind: Mind::start(),
             disk: Disk::start(),
             store: Store::open(data.join("library.db")),
-            lichess: imperator_lichess::Site::default(),
+            lichess: lichess_view::site(),
             lists: Lists::default(),
             roster: RefCell::new(Roster::read(data.join("opponents"))),
             maker: RefCell::default(),
@@ -147,6 +154,7 @@ impl App {
             film: ExportView::default(),
             friend: FriendView::default(),
             train: TrainView::default(),
+            lichess_view: LichessView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -175,6 +183,7 @@ impl App {
         app.connect_welcome();
         app.connect_friend();
         app.connect_train();
+        app.connect_lichess();
         app.load_models();
         app.resume();
         app.search_update(false);
@@ -367,6 +376,7 @@ impl App {
             ui::Page::Library => self.show_library(),
             ui::Page::Settings => self.show_settings(),
             ui::Page::Friend => self.show_friend(),
+            ui::Page::Lichess => self.show_lichess(),
             _ => {}
         }
     }

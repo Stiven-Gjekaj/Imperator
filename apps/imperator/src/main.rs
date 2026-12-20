@@ -11,6 +11,7 @@ mod export_view;
 mod friend_view;
 mod game_view;
 mod library_view;
+mod lichess_view;
 mod log;
 mod looks;
 mod mind;

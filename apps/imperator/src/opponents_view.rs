@@ -295,7 +295,7 @@ impl App {
     }
 }
 
-fn bot(one: &Entry, human_time: bool) -> Bot {
+pub fn bot(one: &Entry, human_time: bool) -> Bot {
     Bot {
         name: one.opponent.name.clone(),
         elo: elo(&one.opponent).get(),

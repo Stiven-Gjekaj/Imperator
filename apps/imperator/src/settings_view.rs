@@ -244,6 +244,7 @@ impl App {
             prefs.net_puzzles = data.get_net_puzzles();
             prefs.net_update = data.get_net_update();
         });
+        self.lichess_permission();
         self.show_looks();
         self.show_choices();
         self.show();

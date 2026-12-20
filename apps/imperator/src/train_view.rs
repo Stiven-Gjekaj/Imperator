@@ -263,6 +263,17 @@ impl App {
         }
     }
 
+    /// Turns the board for a new game. A lesson keeps its own side.
+    pub fn turn_board(&self, flipped: bool) {
+        if let Some((_, blind)) = self.train.game_look.get() {
+            return self.train.game_look.set(Some((flipped, blind)));
+        }
+        self.board.change(|board| {
+            board.cancel();
+            board.flipped = flipped;
+        });
+    }
+
     pub fn show_training(&self) {
         let data = self.window.global::<ui::TrainData>();
         data.set_ready(self.play.ready.get());

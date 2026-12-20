@@ -366,7 +366,7 @@ impl App {
                 "Games with a friend are off in the settings of the network.",
             ));
         }
-        if self.friend_is_there() || self.mirror_runs() {
+        if self.friend_is_there() || self.lichess_is_there() || self.mirror_runs() {
             return self.toast(t("Complete the other game first."));
         }
         let turn = self.friend.turn.get() + 1;

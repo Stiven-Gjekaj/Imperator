@@ -65,20 +65,23 @@ impl App {
         // The game of before goes to the library first.
         self.store_table();
         self.status("");
+        self.window.global::<ui::GameData>().set_score("".into());
         self.close_review();
         self.give_tastes(&mut table);
         let bottom = table.bottom();
+        let quiet = table.place == Place::Lichess;
         self.table.replace(Some(table));
         self.play.paused.set(false);
         self.play.warned.set(false);
-        self.board.change(|board| {
-            board.cancel();
-            board.flipped = bottom == Color::Black;
-        });
+        self.turn_board(bottom == Color::Black);
         self.window.global::<ui::Shell>().set_board(true);
         self.prepare_bots();
         self.changed();
-        self.window.invoke_focus_board();
+        // A game of the bot comes without a question, so the keys stay where
+        // the person works.
+        if !quiet {
+            self.window.invoke_focus_board();
+        }
     }
 
     /// Opens the game that a crash or a stop left.
@@ -173,7 +176,8 @@ impl App {
         }
         match place {
             Place::Friend => self.tell_friend(Command::Act(action)),
-            Place::Lichess | Place::Here => {}
+            Place::Lichess => self.tell_lichess(imperator_lichess::Command::Act(action)),
+            Place::Here => {}
         }
         Ok(())
     }
@@ -219,6 +223,7 @@ impl App {
         self.next();
         self.show();
         self.play_wish();
+        self.open_lichess();
     }
 
     /// Asks the bot that must move now.
@@ -633,6 +638,9 @@ impl App {
         let place = self.table.borrow().as_ref().map(|table| table.place);
         if place == Some(Place::Friend) && self.friend_is_there() {
             return self.ask_to_leave_friend();
+        }
+        if place == Some(Place::Lichess) && self.lichess_is_there() && self.mirror_runs() {
+            return self.ask_to_stop_lichess();
         }
         let runs = self
             .table
