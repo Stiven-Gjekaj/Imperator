@@ -13,9 +13,12 @@ mod parts;
 mod place;
 #[cfg(test)]
 mod testing;
+mod transfer;
+mod worker;
 
 pub use parts::{Kind, License, Part, all, parts};
 pub use place::{State, missing, ready, state};
+pub use worker::{Event, Source, Transfer};
 
 use std::path::PathBuf;
 
