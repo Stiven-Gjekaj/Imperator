@@ -173,6 +173,29 @@ fn a_game_continues_after_a_crash_at_each_move() {
 }
 
 #[test]
+fn a_game_from_an_opening_keeps_the_clocks_of_its_own_moves() {
+    let mut opening = Game::default();
+    opening.play_uci("e2e4").unwrap();
+    opening.play_uci("c7c5").unwrap();
+    let control: TimeControl = "60+0".parse().unwrap();
+    let mut game = Match::new(opening, ByColor::new_with(|_| Some(control)));
+    game.resume(at(0));
+    let knight = game.game().clone().play_uci("g1f3").unwrap();
+    game.act(Color::White, Action::Play(knight), at(10))
+        .unwrap();
+    assert_eq!(game.clocks(), [Some(at(60)), Some(at(60)), Some(at(50))]);
+    let saved = game.save(at(12));
+    let open = Match::open(&saved).unwrap();
+    assert_eq!(open.save(at(0)), saved);
+    assert_eq!(open.left(Color::Black, at(0)), Some(at(58)));
+    game.act(Color::White, Action::AskTakeback, at(12)).unwrap();
+    game.act(Color::Black, Action::AnswerTakeback(true), at(12))
+        .unwrap();
+    assert_eq!(game.game().moves().len(), 2);
+    assert_eq!(game.left(Color::White, at(12)), Some(at(60)));
+}
+
+#[test]
 fn a_damaged_game_gives_an_error() {
     let mut saved = game(None, None).save(at(0));
     saved.moves.push("e2e5".into());

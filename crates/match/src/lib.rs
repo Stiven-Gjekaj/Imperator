@@ -101,8 +101,14 @@ impl Match {
     /// Starts a game. The two sides can have different clocks, for odds.
     /// `None` is a side with no clock.
     pub fn new(start: Game, controls: ByColor<Option<TimeControl>>) -> Match {
+        let mut clocks = Clocks::new(controls);
+        // The moves before the game, for example of an opening, use no time.
+        let full = ByColor::new_with(|side| clocks.left(side, Duration::ZERO));
+        let sides = start.positions()[..start.moves().len()].iter();
+        let after: Vec<_> = sides.map(|position| *full.get(position.turn())).collect();
+        clocks.restore(start.positions()[0].turn(), &after, full);
         let mut new = Match {
-            clocks: Clocks::new(controls),
+            clocks,
             game: start,
             draw: None,
             takeback: None,
