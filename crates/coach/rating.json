@@ -1,0 +1,100 @@
+{
+  "center": 1738.1,
+  "deviation": 434.8,
+  "power": 0.7826,
+  "shift": -63.5,
+  "slope": 1.0021,
+  "floor": 117.2,
+  "scale": 1.1774,
+  "games": 3,
+  "players": {
+    "fit": 129,
+    "test": 130
+  },
+  "test": {
+    "5m": [
+      {
+        "games": 1,
+        "samples": 1300,
+        "inside": 0.848,
+        "width": 658,
+        "error": 190,
+        "bias": 11
+      },
+      {
+        "games": 2,
+        "samples": 650,
+        "inside": 0.818,
+        "width": 518,
+        "error": 158,
+        "bias": 17
+      },
+      {
+        "games": 3,
+        "samples": 390,
+        "inside": 0.826,
+        "width": 460,
+        "error": 148,
+        "bias": 24
+      },
+      {
+        "games": 5,
+        "samples": 260,
+        "inside": 0.812,
+        "width": 404,
+        "error": 133,
+        "bias": 23
+      },
+      {
+        "games": 10,
+        "samples": 130,
+        "inside": 0.762,
+        "width": 356,
+        "error": 126,
+        "bias": 24
+      }
+    ],
+    "79m": [
+      {
+        "games": 1,
+        "samples": 310,
+        "inside": 0.819,
+        "width": 612,
+        "error": 201,
+        "bias": -5
+      },
+      {
+        "games": 2,
+        "samples": 155,
+        "inside": 0.787,
+        "width": 486,
+        "error": 167,
+        "bias": 7
+      },
+      {
+        "games": 3,
+        "samples": 93,
+        "inside": 0.817,
+        "width": 431,
+        "error": 158,
+        "bias": 15
+      },
+      {
+        "games": 5,
+        "samples": 62,
+        "inside": 0.806,
+        "width": 384,
+        "error": 147,
+        "bias": 19
+      },
+      {
+        "games": 10,
+        "samples": 31,
+        "inside": 0.742,
+        "width": 345,
+        "error": 140,
+        "bias": 22
+      }
+    ]
+  }
+}
