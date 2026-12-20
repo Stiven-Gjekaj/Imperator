@@ -96,7 +96,7 @@ const ERRORS: usize = 5;
 /// player.
 pub fn trends<'a>(reviews: impl IntoIterator<Item = (&'a Review, Side)>) -> Trends {
     let mut games = 0;
-    let mut openings: BTreeMap<(String, bool), Vec<(Option<f32>, f32)>> = BTreeMap::new();
+    let mut openings = Results::new();
     let mut phases = Phase::ALL.map(|phase| (phase, 0, 0));
     let mut errors: BTreeMap<ErrorKind, usize> = BTreeMap::new();
     for (review, side) in reviews {
@@ -171,6 +171,8 @@ fn after_opening(review: &Review, side: Side) -> f32 {
     }
 }
 
+/// The accuracy in the opening and the points of each game, for each opening
+/// and side. The side is true for Black.
 type Results = BTreeMap<(String, bool), Vec<(Option<f32>, f32)>>;
 
 fn sorted(openings: Results) -> Vec<OpeningTrend> {

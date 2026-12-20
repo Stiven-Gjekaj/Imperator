@@ -117,7 +117,7 @@ mod tests {
                         ..all(own)
                     };
                     let time = time(&plan(day, &available));
-                    assert!(time <= TIME && time >= 300, "{time}");
+                    assert!((300..=TIME).contains(&time), "{time}");
                 }
             }
         }
