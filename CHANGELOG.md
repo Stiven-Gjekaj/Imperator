@@ -2,6 +2,110 @@
 
 Each section lists the changes of one release, newest first.
 
+## 2.0.0 - 2026-12-20
+
+Imperator is now a chess game with a window. It has its own opponents and its
+own coach. A person downloads one file, opens it, and plays. All play, the
+reviews, the training, and the library operate with no network after the
+models are on the computer.
+
+The engine archives of version 1 stay. The same seed gives the same moves as
+in version 1.
+
+**Not tested before this release:** a game in two homes over the internet, a
+bot account on Lichess, the screen player on a real screen with the real
+mouse, the Windows installer, and the AppImage. [PROGRESS.md](PROGRESS.md)
+has the evidence for each item.
+
+The packages do not have a signature from Apple or Microsoft, so the system
+can show a warning at the first start. The application has the GPL-3.0 license
+only, because Slint permits no other GPL version.
+
+### The application
+
+- A disk image for macOS, an installer for Windows, and an AppImage for Linux.
+- The first start downloads Maia-3 and Stockfish. A download continues after
+  an interruption, and each file has a fixed hash. The small model comes
+  first. The application uses the `models/` folder of version 1 if it is
+  there.
+- Three questions find the first level.
+
+### The board and the game
+
+- Move with a drag, with two clicks, or with the keyboard. Premoves, arrows,
+  circles, animation, and each window size from 480 pixels.
+- A level from 400 to 3000, a clock with presets, and a bot that thinks as
+  long as a human.
+- Resign, draw offers, takebacks, and "play again". Each move goes to the disk,
+  so a game continues after a crash.
+- Hints in three steps, an adaptive level, two people at one computer, two
+  bots against each other, odds, a ladder, Chess960, and blindfold.
+- A position editor, and a start from an opening or a saved game.
+
+### The opponents
+
+- Eight characters from 500 to 2800. Each one is within 75 Elo of its label in
+  200 games.
+- An opening taste and style controls. A person can make an opponent, also
+  from own PGN games, and share it as a file.
+
+### The coach and the training
+
+- A review with one click. The results arrive move by move.
+- A graph of the evaluation, the marks of each move, and the three moments that
+  decided the game.
+- The move that players 200 Elo higher find, an explanation in words from
+  rules, the rating of a game with its range, the accuracy, the use of time,
+  and trends over many games. The system voice can read the explanations.
+- Own errors return as puzzles. Puzzles from Lichess, opening practice,
+  endgame practice, "guess the human move", and a daily plan.
+
+### The library
+
+- Each game is in the library. Search, filters, tags, favorites, notes,
+  statistics, and a search for a position.
+- A backup of all data as one file, and a restore.
+- Import PGN from a file, the clipboard, a drag, or the public games of a
+  Lichess user.
+- Export PGN, FEN, PNG, SVG, GIF, a video, and a review as one HTML file.
+
+### Customization and access
+
+- Light and dark themes, the board themes and the pieces of Lichess, sounds,
+  own colors, own pieces, own sounds, and a theme as one file.
+- Each key can change. A command list, a focus view, panels that move, and
+  undo for each delete.
+- A screen reader reads the moves and the clocks. The text gets larger with
+  the system setting, and "reduce motion" stops the animations.
+- All texts are in a translation file.
+- A report of a problem, with the log. The person reads it first.
+
+### Play a friend
+
+- An invite as text. The two programs connect directly or through a relay.
+- They check each move and the clocks. After a lost connection, the game
+  continues.
+- A friend list, chat, people who watch with a delay, and matches of several
+  games.
+- No hints and no evaluation during the game.
+
+### Lichess
+
+- Connect a bot account with a token that can only play as a bot.
+- Accept challenges with filters, play as one of the opponents, and challenge
+  other bots. Each game goes to the library.
+
+### The screen player
+
+- Start, pause, and stop it in the window. A sign shows when it controls the
+  mouse.
+- Learn a new piece theme in four steps, and check the permissions of macOS.
+
+### Updates
+
+- The application tells when a new version is there. The person downloads it.
+- Files for Homebrew, winget, and Flathub.
+
 ## 1.0.0 - 2026-12-20
 
 The first release. Imperator plays like a human at each Elo level from 400 to
