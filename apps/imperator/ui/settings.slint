@@ -1,0 +1,412 @@
+// The choices of the person. Rust reads each value after `changed` and keeps
+// it, see src/settings_view.rs.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Look } from "board.slint";
+import { Btn, Kind, Icon, Card, Caption, Words, Heading, Field, Segments, Toggle, SliderBar, RowArea } from "widgets.slint";
+import { CommandRow } from "commands.slint";
+import { PartsCard } from "parts.slint";
+
+export struct BoardChoice { id: string, name: string, light: color, dark: color, sample: image }
+export struct PieceChoice { id: string, name: string, first: image, second: image }
+
+export global SettingsData {
+    in-out property <int> section;
+    callback section-changed();
+    callback changed();
+
+    // The look of the window.
+    in-out property <int> scheme;
+    in-out property <float> zoom: 100;
+    in-out property <bool> reduce-motion;
+    in-out property <int> panel;
+    in-out property <bool> show-moves;
+    in-out property <bool> show-captured;
+    in-out property <bool> show-opening;
+    in-out property <bool> show-portraits;
+
+    // The theme of the board.
+    in property <[BoardChoice]> boards;
+    in-out property <string> board;
+    in property <[PieceChoice]> pieces;
+    in-out property <string> piece-set;
+    in property <bool> own-look;
+    in property <[color]> colors;
+    in property <bool> has-picture;
+    callback color-changed(index: int, color: color);
+    callback color-typed(index: int, text: string) -> bool;
+    callback own-picture();
+    callback no-picture();
+    callback own-pieces();
+    callback own-sounds();
+    callback share-theme();
+    callback open-theme();
+    pure callback hex(color: color) -> string;
+
+    // The board.
+    in-out property <bool> show-targets;
+    in-out property <bool> show-last;
+    in-out property <bool> show-check;
+    in-out property <bool> coordinates;
+    in-out property <bool> premove;
+    in-out property <bool> queen;
+    in-out property <float> slide;
+
+    // The sounds.
+    in property <[string]> sound-names;
+    in-out property <int> sounds;
+    in-out property <float> volume;
+    callback listen(sound: int);
+
+    // The keys.
+    in property <[CommandRow]> keys;
+    // The command that waits for its new key.
+    in property <string> waits;
+    callback change-key(id: string);
+    callback clear-key(id: string);
+    callback reset-keys();
+
+    // The person.
+    in-out property <string> name;
+    in-out property <string> other-names;
+    in-out property <string> rating;
+
+    // The network.
+    in-out property <bool> net-models;
+    in-out property <bool> net-friend;
+    in-out property <bool> net-lichess;
+    in-out property <bool> net-import;
+    in-out property <bool> net-puzzles;
+    in-out property <bool> net-update;
+
+    // The program.
+    in property <string> version;
+    in property <string> processor;
+    in property <string> data-folder;
+    in property <string> licenses;
+    in-out property <bool> show-licenses;
+    callback open-data();
+    callback search-update();
+    callback report();
+}
+
+component Chip inherits Btn {
+    in property <int> section;
+    kind: Kind.quiet;
+    checked: SettingsData.section == root.section;
+    clicked => { SettingsData.section = root.section; SettingsData.section-changed(); }
+}
+
+component BoardTile inherits RowArea {
+    in property <BoardChoice> board;
+    width: 78px * Theme.zoom;
+    height: 78px * Theme.zoom;
+    label: board.name;
+    selected: SettingsData.board == board.id;
+    border-width: self.selected ? 2px : 1px;
+    border-color: self.selected ? Theme.accent : Theme.line;
+    VerticalLayout {
+        padding: 7px;
+        spacing: 4px;
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 4px;
+            clip: true;
+            background: board.light;
+            if board.sample.width == 0: Rectangle { x: parent.width / 2; y: 0; width: parent.width / 2; height: parent.height / 2; background: board.dark; }
+            if board.sample.width == 0: Rectangle { x: 0; y: parent.height / 2; width: parent.width / 2; height: parent.height / 2; background: board.dark; }
+            if board.sample.width > 0: Image { width: 100%; height: 100%; source: board.sample; image-fit: cover; }
+        }
+        Text { text: board.name; color: Theme.text; font-size: Theme.small; horizontal-alignment: center; overflow: elide; }
+    }
+}
+
+component PieceTile inherits RowArea {
+    in property <PieceChoice> piece;
+    width: 78px * Theme.zoom;
+    height: 70px * Theme.zoom;
+    label: piece.name;
+    selected: SettingsData.piece-set == piece.id;
+    border-width: self.selected ? 2px : 1px;
+    border-color: self.selected ? Theme.accent : Theme.line;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 3px;
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 4px;
+            background: Look.light;
+            Image { x: 2px; width: parent.height; height: parent.height; source: piece.first; }
+            Image { x: parent.width - self.width - 2px; width: parent.height; height: parent.height; source: piece.second; }
+        }
+        Text { text: piece.name; color: Theme.text; font-size: Theme.small; horizontal-alignment: center; overflow: elide; }
+    }
+}
+
+component Slide inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> value;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: center;
+        Text { width: 130px * Theme.zoom; text: root.text; color: Theme.text; font-size: Theme.body; wrap: word-wrap; }
+    }
+    @children
+    VerticalLayout {
+        alignment: center;
+        Text { width: 60px * Theme.zoom; text: root.value; color: Theme.quiet; font-size: Theme.body; horizontal-alignment: right; }
+    }
+}
+
+component Named inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: center;
+        Text { width: 130px * Theme.zoom; text: root.text; color: Theme.text; font-size: Theme.body; wrap: word-wrap; }
+    }
+    @children
+}
+
+component ColorCard inherits Card {
+    title: @tr("Own colors");
+    property <int> at;
+    property <color> now: SettingsData.colors[root.at];
+    property <[string]> names: [@tr("Light squares"), @tr("Dark squares"), @tr("Last move"), @tr("Selected piece"), @tr("Check"), @tr("Legal moves"), @tr("Waiting move"), @tr("Arrows"), @tr("Circles")];
+    function set(h: float, s: float, v: float, a: float) {
+        SettingsData.color-changed(root.at, hsv(h, s / 100, v / 100, a / 100));
+    }
+    FlexboxLayout {
+        spacing: 6px;
+        for name[index] in root.names: RowArea {
+            width: 40px * Theme.zoom;
+            height: self.width;
+            label: name;
+            selected: root.at == index;
+            border-width: self.selected ? 2px : 1px;
+            border-color: self.selected ? Theme.accent : Theme.line;
+            clicked => { root.at = index; }
+            Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: parent.height - 12px; border-radius: 4px; background: SettingsData.colors[index].with-alpha(1); }
+        }
+    }
+    Named {
+        text: root.names[root.at];
+        Field {
+            label: root.names[root.at];
+            text: SettingsData.hex(root.now);
+            accepted(text) => { if !SettingsData.color-typed(root.at, text) { self.text = SettingsData.hex(root.now); } }
+        }
+    }
+    Slide { text: @tr("Color"); SliderBar { label: @tr("Color"); maximum: 359; value: root.now.to-hsv().hue; changed-by-person(to) => { root.set(to, root.now.to-hsv().saturation * 100, root.now.to-hsv().value * 100, root.now.to-hsv().alpha * 100); } } }
+    Slide { text: @tr("Strength"); SliderBar { label: @tr("Strength"); value: root.now.to-hsv().saturation * 100; changed-by-person(to) => { root.set(root.now.to-hsv().hue, to, root.now.to-hsv().value * 100, root.now.to-hsv().alpha * 100); } } }
+    Slide { text: @tr("Light"); SliderBar { label: @tr("Light"); value: root.now.to-hsv().value * 100; changed-by-person(to) => { root.set(root.now.to-hsv().hue, root.now.to-hsv().saturation * 100, to, root.now.to-hsv().alpha * 100); } } }
+}
+
+component LookSection inherits VerticalLayout {
+    spacing: 14px;
+    Card {
+        title: @tr("Window");
+        Segments { label: @tr("Window"); options: [@tr("As the system"), @tr("Light"), @tr("Dark")]; current <=> SettingsData.scheme; selected => { SettingsData.changed(); } }
+        Slide {
+            text: @tr("Size of the text");
+            value: round(SettingsData.zoom) + "%";
+            SliderBar { label: @tr("Size of the text"); minimum: 80; maximum: 200; step: 10; value <=> SettingsData.zoom; changed-by-person => { SettingsData.changed(); } }
+        }
+        Toggle { text: @tr("Reduce motion"); note: @tr("This stops all animations."); checked <=> SettingsData.reduce-motion; toggled => { SettingsData.changed(); } }
+    }
+    Card {
+        title: @tr("Board");
+        FlexboxLayout {
+            spacing: 8px;
+            for board in SettingsData.boards: BoardTile { board: board; clicked => { SettingsData.board = board.id; SettingsData.changed(); } }
+            if SettingsData.own-look: RowArea {
+                width: 78px * Theme.zoom;
+                height: 78px * Theme.zoom;
+                label: @tr("Own board");
+                selected: SettingsData.board == "own";
+                border-width: self.selected ? 2px : 1px;
+                border-color: self.selected ? Theme.accent : Theme.line;
+                clicked => { SettingsData.board = "own"; SettingsData.changed(); }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    HorizontalLayout { alignment: center; Icon { source: @image-url("icons/edit.svg"); } }
+                    Text { text: @tr("Own"); color: Theme.text; font-size: Theme.small; horizontal-alignment: center; }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Btn { icon: @image-url("icons/import.svg"); text: @tr("Own picture"); clicked => { SettingsData.own-picture(); } }
+            if SettingsData.has-picture: Btn { kind: Kind.quiet; text: @tr("Plain squares"); clicked => { SettingsData.no-picture(); } }
+        }
+    }
+    Card {
+        title: @tr("Pieces");
+        FlexboxLayout {
+            spacing: 8px;
+            for piece in SettingsData.pieces: PieceTile { piece: piece; clicked => { SettingsData.piece-set = piece.id; SettingsData.changed(); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Btn { kind: SettingsData.piece-set == "" ? Kind.primary : Kind.plain; text: @tr("The pieces of the board"); clicked => { SettingsData.piece-set = ""; SettingsData.changed(); } }
+            if SettingsData.own-look: Btn { kind: SettingsData.piece-set == "own" ? Kind.primary : Kind.plain; text: @tr("Own"); clicked => { SettingsData.piece-set = "own"; SettingsData.changed(); } }
+            Btn { icon: @image-url("icons/import.svg"); text: @tr("Own files"); clicked => { SettingsData.own-pieces(); } }
+        }
+        Caption { text: @tr("Own files: a folder with twelve SVG files, from wK.svg to bP.svg."); }
+    }
+    ColorCard { }
+    Card {
+        title: @tr("Share");
+        Words { text: @tr("A theme is one file with the colors, the pieces, and the sounds."); }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Btn { icon: @image-url("icons/export.svg"); text: @tr("Save this theme"); clicked => { SettingsData.share-theme(); } }
+            Btn { icon: @image-url("icons/import.svg"); text: @tr("Open a theme"); clicked => { SettingsData.open-theme(); } }
+        }
+    }
+}
+
+component BoardSection inherits VerticalLayout {
+    spacing: 14px;
+    Card {
+        title: @tr("Moves");
+        Toggle { text: @tr("Show the legal moves"); checked <=> SettingsData.show-targets; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Show the last move"); checked <=> SettingsData.show-last; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Show a check"); checked <=> SettingsData.show-check; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Show the coordinates"); checked <=> SettingsData.coordinates; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Move before the opponent answers"); note: @tr("The move waits on the board. The Escape key or a click cancels it."); checked <=> SettingsData.premove; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("Always take a queen"); note: @tr("A pawn on the last rank does not ask."); checked <=> SettingsData.queen; toggled => { SettingsData.changed(); } }
+        Slide {
+            text: @tr("Animation");
+            value: SettingsData.slide == 0 ? @tr("Off") : round(SettingsData.slide) + " ms";
+            SliderBar { label: @tr("Animation"); maximum: 600; step: 20; value <=> SettingsData.slide; changed-by-person => { SettingsData.changed(); } }
+        }
+    }
+    Card {
+        title: @tr("Panels");
+        Segments { label: @tr("The place of the moves"); options: [@tr("Right"), @tr("Left"), @tr("Below")]; current <=> SettingsData.panel; selected => { SettingsData.changed(); } }
+        Toggle { text: @tr("The list of moves"); checked <=> SettingsData.show-moves; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("The captured pieces"); checked <=> SettingsData.show-captured; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("The name of the opening"); checked <=> SettingsData.show-opening; toggled => { SettingsData.changed(); } }
+        Toggle { text: @tr("The pictures of the opponents"); checked <=> SettingsData.show-portraits; toggled => { SettingsData.changed(); } }
+    }
+}
+
+component SoundSection inherits Card {
+    title: @tr("Sounds");
+    Slide {
+        text: @tr("Volume");
+        value: SettingsData.volume == 0 ? @tr("Off") : round(SettingsData.volume) + "%";
+        SliderBar { label: @tr("Volume"); step: 5; value <=> SettingsData.volume; changed-by-person => { SettingsData.changed(); SettingsData.listen(0); } }
+    }
+    FlexboxLayout {
+        spacing: 6px;
+        for name[index] in SettingsData.sound-names: Btn {
+            enabled: index < SettingsData.sound-names.length - 1 || SettingsData.own-look;
+            text: name;
+            kind: SettingsData.sounds == index ? Kind.primary : Kind.plain;
+            clicked => { SettingsData.sounds = index; SettingsData.changed(); SettingsData.listen(0); }
+        }
+    }
+    Caption { text: @tr("Listen:"); }
+    FlexboxLayout {
+        spacing: 6px;
+        for name[index] in [@tr("Move"), @tr("Capture"), @tr("Check"), @tr("End"), @tr("Low time")]: Btn {
+            icon: @image-url("icons/sound.svg");
+            text: name;
+            clicked => { SettingsData.listen(index); }
+        }
+    }
+    HorizontalLayout { alignment: start; Btn { icon: @image-url("icons/import.svg"); text: @tr("Own files"); clicked => { SettingsData.own-sounds(); } } }
+    Caption { text: @tr("Own files: a folder with move.wav, capture.wav, check.wav, end.wav, and low_time.wav."); }
+}
+
+component KeySection inherits Card {
+    title: @tr("Keys");
+    for row in SettingsData.keys: HorizontalLayout {
+        spacing: 8px;
+        Text { horizontal-stretch: 1; text: row.name; color: Theme.text; font-size: Theme.body; vertical-alignment: center; wrap: word-wrap; }
+        Text { text: SettingsData.waits == row.id ? @tr("Press a key") : row.keys; color: SettingsData.waits == row.id ? Theme.accent : Theme.quiet; font-size: Theme.body; font-weight: 600; vertical-alignment: center; }
+        Btn { icon: @image-url("icons/edit.svg"); hint: @tr("Change the key: {}", row.name); checked: SettingsData.waits == row.id; clicked => { SettingsData.change-key(row.id); } }
+        Btn { icon: @image-url("icons/close.svg"); hint: @tr("No key: {}", row.name); clicked => { SettingsData.clear-key(row.id); } }
+    }
+    HorizontalLayout { alignment: start; Btn { text: @tr("Use the usual keys"); clicked => { SettingsData.reset-keys(); } } }
+}
+
+component PersonSection inherits Card {
+    title: @tr("You");
+    Named { text: @tr("Name"); Field { label: @tr("Name"); placeholder: @tr("Your name in the games"); text <=> SettingsData.name; edited => { SettingsData.changed(); } } }
+    Named { text: @tr("Other names"); Field { label: @tr("Other names"); placeholder: @tr("For example your Lichess name"); text <=> SettingsData.other-names; edited => { SettingsData.changed(); } } }
+    Caption { text: @tr("The library finds your games in PGN files with these names. Put a comma between two names."); }
+    Named { text: @tr("Rating"); Field { label: @tr("Rating"); placeholder: @tr("Lichess blitz, if you know it"); text <=> SettingsData.rating; edited => { SettingsData.changed(); } } }
+    Caption { text: @tr("The coach compares you with players of this rating."); }
+}
+
+component NetworkSection inherits Card {
+    title: @tr("Network");
+    Words { text: @tr("Imperator sends nothing about you to the author. It uses the network only for this list. Each line has a switch."); }
+    Toggle { text: @tr("Models"); note: @tr("Downloads Maia-3 from huggingface.co and Stockfish from github.com."); checked <=> SettingsData.net-models; toggled => { SettingsData.changed(); } }
+    Toggle { text: @tr("Games with a friend"); note: @tr("Connects to the computer of a friend, directly or through an encrypted relay."); checked <=> SettingsData.net-friend; toggled => { SettingsData.changed(); } }
+    Toggle { text: @tr("Lichess bot"); note: @tr("Plays on lichess.org with your bot account."); checked <=> SettingsData.net-lichess; toggled => { SettingsData.changed(); } }
+    Toggle { text: @tr("Import from Lichess"); note: @tr("Gets the public games of a user name from lichess.org."); checked <=> SettingsData.net-import; toggled => { SettingsData.changed(); } }
+    Toggle { text: @tr("Puzzles"); note: @tr("Downloads the puzzle file from database.lichess.org."); checked <=> SettingsData.net-puzzles; toggled => { SettingsData.changed(); } }
+    Toggle { text: @tr("New versions"); note: @tr("At each start, asks github.com for the number of the newest version."); checked <=> SettingsData.net-update; toggled => { SettingsData.changed(); } }
+}
+
+component ProgramSection inherits VerticalLayout {
+    spacing: 14px;
+    PartsCard { }
+    Card {
+        title: @tr("Program");
+        Words { text: @tr("Imperator {}", SettingsData.version); }
+        if SettingsData.processor != "": Caption { text: SettingsData.processor; }
+        Caption { text: @tr("Your data: {}", SettingsData.data-folder); }
+        FlexboxLayout {
+            spacing: 8px;
+            Btn { text: @tr("Open the folder of the data"); clicked => { SettingsData.open-data(); } }
+            Btn { text: @tr("Search for a new version"); clicked => { SettingsData.search-update(); } }
+            Btn { text: @tr("Report a problem"); clicked => { SettingsData.report(); } }
+            Btn { text: SettingsData.show-licenses ? @tr("Hide the licenses") : @tr("Show the licenses"); clicked => { SettingsData.show-licenses = !SettingsData.show-licenses; } }
+        }
+        if SettingsData.show-licenses: Rectangle {
+            height: 340px;
+            border-radius: Theme.radius;
+            background: Theme.back;
+            ScrollView {
+                VerticalLayout { padding: 10px; Text { text: SettingsData.licenses; color: Theme.text; font-size: Theme.small; wrap: word-wrap; } }
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    ScrollView {
+        mouse-drag-pan-enabled: false;
+        HorizontalLayout {
+            alignment: center;
+            padding: 24px;
+            VerticalLayout {
+                width: min(root.width - 48px, 760px * Theme.zoom);
+                alignment: start;
+                spacing: 14px;
+                Heading { text: @tr("Settings"); }
+                FlexboxLayout {
+                    spacing: 4px;
+                    for name[index] in [@tr("Look"), @tr("Board"), @tr("Sounds"), @tr("Keys"), @tr("You"), @tr("Network"), @tr("Program")]: Chip { text: name; section: index; }
+                }
+                if SettingsData.section == 0: LookSection { }
+                if SettingsData.section == 1: BoardSection { }
+                if SettingsData.section == 2: SoundSection { }
+                if SettingsData.section == 3: KeySection { }
+                if SettingsData.section == 4: PersonSection { }
+                if SettingsData.section == 5: NetworkSection { }
+                if SettingsData.section == 6: ProgramSection { }
+            }
+        }
+    }
+}
