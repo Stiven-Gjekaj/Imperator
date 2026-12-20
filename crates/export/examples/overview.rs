@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use imperator_core::pgn::{Arrow, Brush, Circle, Note, Record, Records};
-use imperator_export::{Board, Film, Picture, Theme};
+use imperator_export::{Board, Film, Picture, ReviewPage, Theme};
 use shakmaty::Square;
 
 /// The "Immortal Game", Anderssen against Kieseritzky, London 1851.
@@ -20,12 +20,58 @@ const GAME: &str = "[White \"Adolf Anderssen\"]\n[Black \"Lionel Kieseritzky\"]\
     15. Bxf4 Qf6 16. Nc3 Bc5 17. Nd5 Qxb2 18. Bd6 Bxg1 19. e5 Qxa1+ 20. Ke2 Na6 \
     21. Nxg7+ Kd8 22. Qf6+ Nxf6 23. Be7# 1-0\n";
 
+const REVIEW: &str = "[Event \"London\"]\n[Date \"1851.06.21\"]\n[White \"Adolf Anderssen\"]\n\
+    [Black \"Lionel Kieseritzky\"]\n[Opening \"King's Gambit Accepted\"]\n[ECO \"C33\"]\n\n\
+    1. e4 { [%eval 0.3] } e5 { [%eval 0.3] } 2. f4 { [%eval -0.2] The King's Gambit. } exf4 \
+    { [%eval -0.3] } 3. Bc4 { [%eval -0.6] } ( 3. Nf3 { is more usual. } g5 4. h4 ( 4. Bc4 Bg7 ) g4 ) \
+    3... Qh4+ { [%eval -0.3] } 4. Kf1 { [%eval -0.4] } b5 $5 { [%eval 0.2] The gambit of Bryan. } \
+    5. Bxb5 { [%eval 0.1] } Nf6 { [%eval 0.2] } 6. Nf3 { [%eval 0.1] } Qh6 { [%eval 0.4] } \
+    7. d3 { [%eval 0.3] } Nh5 { [%eval 0.6] } 8. Nh4 $5 { [%eval 0.1] } Qg5 { [%eval 0.5] } \
+    9. Nf5 { [%eval 0.4] } c6 { [%eval 0.5] } 10. g4 { [%eval 0.1] } Nf6 { [%eval 0.9] } \
+    11. Rg1 $1 { [%eval 0.8] White gives the bishop. } cxb5 $2 { [%eval 2.4] } 12. h4 { [%eval 2.2] } \
+    Qg6 { [%eval 2.3] } 13. h5 { [%eval 2.3] } Qg5 { [%eval 2.4] } 14. Qf3 { [%eval 2.2] } Ng8 \
+    { [%eval 3.4] } 15. Bxf4 { [%eval 3.2] } Qf6 { [%eval 3.6] } 16. Nc3 { [%eval 2.6] } Bc5 $2 \
+    { [%eval 5.2] } ( 16... Bb7 ) 17. Nd5 { [%eval 4.4] [%cal Gd5f6,Gd5c7][%csl Rf6] } Qxb2 { [%eval 5.6] } \
+    18. Bd6 $3 { [%eval 3.9] White gives the two rooks. } Bxg1 $4 { [%eval 9.5] } 19. e5 { [%eval 9.1] \
+    The pawn stops the queen on its way back to g7. [%cal Ra1g7] } Qxa1+ { [%eval #5] } 20. Ke2 { [%eval #4] } Na6 { [%eval #3] } \
+    21. Nxg7+ { [%eval #2] } Kd8 { [%eval #2] } 22. Qf6+ $3 { [%eval #1] } Nxf6 { [%eval #1] } \
+    23. Be7# 1-0\n";
+
 fn main() -> Result<(), Box<dyn Error>> {
     let folder = PathBuf::from(std::env::args().nth(1).ok_or("give a folder")?);
     fs::create_dir_all(&folder)?;
     let record = Records::new(GAME.as_bytes()).next().ok_or("no game")??;
     boards(&folder, &record)?;
     films(&folder, &record)?;
+    review(&folder)?;
+    Ok(())
+}
+
+/// The game with comments as a page.
+fn review(folder: &std::path::Path) -> Result<(), Box<dyn Error>> {
+    let record = Records::new(REVIEW.as_bytes()).next().ok_or("no game")??;
+    let theme = Theme::default();
+    let mut page = ReviewPage::new(&record, &theme);
+    page.summary = "White gives the two rooks, the bishop, and the queen. \
+        The numbers and the comments of this example are not from an engine."
+        .to_string();
+    for row in [["Accuracy", "88%", "71%"], ["Blunders", "0", "2"]] {
+        page.rows.push(row.map(String::from));
+    }
+    let moments = [
+        (
+            22,
+            "Black takes the bishop. The queen then has no good square.",
+        ),
+        (
+            36,
+            "Black takes the rook. White now has an attack that wins.",
+        ),
+        (43, "White gives the queen. The bishop then gives mate."),
+    ];
+    let moments = moments.map(|(moves, text)| (moves, text.to_string()));
+    page.moments = moments.to_vec();
+    fs::write(folder.join("review.html"), page.to_html())?;
     Ok(())
 }
 

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f7f4f2, #17121a);
+  --card: light-dark(#ffffff, #211a25);
+  --ink: light-dark(#241a22, #f1ebee);
+  --soft: light-dark(#66585f, #b3a5ae);
+  --rule: light-dark(#e2d9dd, #3a2f3f);
+  --hover: light-dark(#f1e8ee, #32273a);
+  --strong: light-dark(#8e2a63, #e58bbb);
+  --on-strong: light-dark(#ffffff, #2a0e1e);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+header { padding-top: 24px; padding-bottom: 16px; }
+h1 { font-size: 1.6rem; line-height: 1.25; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 1rem; margin: 0 0 8px; }
+p { margin: 0 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.soft { color: var(--soft); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+#left { position: sticky; top: 12px; max-width: calc(100vh - 290px); min-width: min(100%, 320px); width: 100%; justify-self: end; }
+section { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.player { display: flex; gap: 8px; align-items: baseline; padding: 6px 2px; }
+.player b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player .clock { margin-left: auto; font-variant-numeric: tabular-nums; }
+#board { display: block; width: 100%; border-radius: 4px; }
+.controls { display: flex; gap: 6px; margin: 4px 0 10px; }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 2px 6px; cursor: pointer; text-align: left; }
+button:hover { background: var(--hover); }
+button:focus-visible, #graph:focus-visible { outline: 2px solid var(--strong); outline-offset: 1px; }
+.controls button { flex: 1; min-height: 40px; text-align: center; border: 1px solid var(--rule); background: var(--card); }
+.controls button:hover { background: var(--hover); }
+button[aria-current] { background: var(--strong); color: var(--on-strong); }
+button[aria-current] .soft { color: inherit; }
+#now { min-height: 3.2em; }
+#graph-box { position: relative; padding-bottom: 12px; }
+#graph { display: block; width: 100%; height: 110px; cursor: pointer; touch-action: pan-y; }
+#tip { position: absolute; top: 6px; padding: 4px 8px; border-radius: 6px; background: var(--ink); color: var(--page); font-size: .85rem; pointer-events: none; white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 8px; text-align: right; border-top: 1px solid var(--rule); font-weight: normal; overflow-wrap: anywhere; }
+thead :is(td, th) { border-top: 0; font-weight: 600; }
+th:first-child { text-align: left; padding-left: 0; }
+#moments ul { list-style: none; margin: 0; padding: 0; }
+#moments button { display: block; width: 100%; padding: 8px; overflow-wrap: anywhere; }
+#moves { display: grid; grid-template-columns: auto 1fr 1fr; column-gap: 6px; row-gap: 2px; }
+#moves .number { color: var(--soft); padding: 2px 4px 2px 0; text-align: right; font-variant-numeric: tabular-nums; }
+#moves > button { display: flex; align-items: baseline; gap: 6px; }
+#moves > button .soft { margin-left: auto; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.text { grid-column: 1 / -1; margin: 2px 0 6px; padding: 2px 0 2px 12px; border-left: 2px solid var(--rule); overflow-wrap: anywhere; }
+.text .text { margin-top: 4px; }
+.text p { margin: 0; }
+.text p + p, .text p + .text { margin-top: 4px; }
+.badge { display: inline-block; min-width: 1.6em; padding: 0 .3em; border-radius: .8em; text-align: center; font-weight: 700; font-size: .8rem; line-height: 1.5; color: #fff; }
+footer { padding-top: 8px; padding-bottom: 24px; font-size: .85rem; }
+[hidden] { display: none !important; }
+@media (max-width: 820px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #left { position: static; max-width: none; }
+}
+@media print {
+  main { display: block; }
+  #left { position: static; max-width: 12cm; }
+  .controls { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div id="about" class="soft"></div>
+</header>
+<noscript><main><p>This page needs JavaScript to show the board. It does not use the network.</p></main></noscript>
+<main id="main" hidden>
+  <div id="left">
+    <div class="player" id="top"><b></b><span class="soft"></span><span class="clock"></span></div>
+    <svg id="board" viewBox="0 0 800 800" role="img"></svg>
+    <div class="player" id="bottom"><b></b><span class="soft"></span><span class="clock"></span></div>
+    <div class="controls">
+      <button id="first" aria-label="First position" title="First position (Home)">&#x23EE;&#xFE0E;</button>
+      <button id="back" aria-label="Previous move" title="Previous move (left arrow)">&#x25C0;&#xFE0E;</button>
+      <button id="next" aria-label="Next move" title="Next move (right arrow)">&#x25B6;&#xFE0E;</button>
+      <button id="last" aria-label="Last position" title="Last position (End)">&#x23ED;&#xFE0E;</button>
+      <button id="flip" title="Turn the board (F)">Turn</button>
+    </div>
+  </div>
+  <div id="right">
+    <section id="now-box"><div id="now" aria-live="polite"></div></section>
+    <section id="graph-box">
+      <h2>Chance of White to win</h2>
+      <svg id="graph" role="slider" tabindex="0" aria-label="Chance of White to win, by move" aria-valuemin="0"></svg>
+      <div id="tip" hidden></div>
+    </section>
+    <section id="summary"><h2>Summary</h2><p id="text"></p>
+      <table><thead><tr><td></td><th scope="col">White</th><th scope="col">Black</th></tr></thead><tbody></tbody></table></section>
+    <section id="moments"><h2>Key moments</h2><ul></ul></section>
+    <section><h2>Moves</h2><div id="moves"></div></section>
+  </div>
+</main>
+<footer class="soft">Made with Imperator. This file is complete and does not use the network.</footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+// Each text goes into the page as text and never as HTML.
+const data = JSON.parse(document.getElementById("data").textContent);
+const nodes = data.nodes;
+const $ = id => document.getElementById(id);
+const make = (name, text, style) => {
+  const element = document.createElement(name);
+  if (text !== undefined) element.textContent = text;
+  if (style) element.className = style;
+  return element;
+};
+const draw = (parent, name, values, text) => {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const key in values) element.setAttribute(key, values[key]);
+  if (text !== undefined) element.textContent = text;
+  parent.append(element);
+  return element;
+};
+const marks = {
+  "!!": ["Brilliant move", "#0f6f83"], "!": ["Good move", "#1b7a43"],
+  "!?": ["Interesting move", "#3f5fb0"], "?!": ["Inaccuracy", "#7d6200"],
+  "?": ["Mistake", "#b25000"], "??": ["Blunder", "#b3261e"], "□": ["Only move", "#5c5560"],
+};
+let now = 0, black = data.black, buttons = [];
+
+// The board.
+const corner = (file, rank) => black ? [(7 - file) * 100, rank * 100] : [file * 100, (7 - rank) * 100];
+const place = square => corner(square % 8, square >> 3);
+function arrow(from, to) {
+  const [x0, y0] = place(from), [x1, y1] = place(to);
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const dx = (x1 - x0) / length, dy = (y1 - y0) / length;
+  const point = (along, aside) =>
+    (x0 + 50 + dx * along - dy * aside).toFixed(1) + " " + (y0 + 50 + dy * along + dx * aside).toFixed(1);
+  const tip = length + 8, neck = tip - 42;
+  return "M" + [point(30, -8.5), point(neck, -8.5), point(neck, -25), point(tip, 0),
+    point(neck, 25), point(neck, 8.5), point(30, 8.5)].join("L") + "z";
+}
+function board(node) {
+  const svg = $("board"), colors = data.colors;
+  svg.replaceChildren();
+  svg.setAttribute("aria-label", node.ply ? "The position after " + name(node) : "The first position");
+  const cell = (square, fill) => {
+    const [x, y] = place(square);
+    draw(svg, "rect", {x, y, width: 100, height: 100, fill, "shape-rendering": "crispEdges"});
+  };
+  const light = square => ((square >> 3) + square) % 2 === 1;
+  for (let square = 0; square < 64; square++) cell(square, light(square) ? colors.light : colors.dark);
+  for (const square of node.last) cell(square, colors.last_move);
+  if (node.check !== null) {
+    const gradient = draw(draw(svg, "defs", {}), "radialGradient", {id: "check"});
+    draw(gradient, "stop", {offset: .3, "stop-color": colors.check});
+    draw(gradient, "stop", {offset: 1, "stop-color": colors.check, "stop-opacity": 0});
+    const [x, y] = place(node.check);
+    draw(svg, "circle", {cx: x + 50, cy: y + 50, r: 50, fill: "url(#check)"});
+  }
+  const sign = {"font-size": 18, "font-weight": "bold", "font-family": "system-ui, sans-serif"};
+  for (let index = 0; index < 8; index++) {
+    const file = black ? 56 + index : index, rank = index * 8 + (black ? 7 : 0);
+    const ink = square => light(square) ? colors.dark : colors.light;
+    const [x, y] = place(file), [left, top] = place(rank);
+    draw(svg, "text", {...sign, x: x + 95, y: y + 94, "text-anchor": "end", fill: ink(file)}, "abcdefgh"[index]);
+    draw(svg, "text", {...sign, x: left + 5, y: top + 19, fill: ink(rank)}, index + 1);
+  }
+  let file = 0, rank = 7;
+  for (const sign of node.board) {
+    if (sign === "/") { file = 0; rank--; }
+    else if (sign >= "1" && sign <= "8") file += Number(sign);
+    else {
+      const [x, y] = corner(file++, rank);
+      draw(svg, "image", {x, y, width: 100, height: 100, href: "data:image/svg+xml;base64," + data.pieces[sign]});
+    }
+  }
+  for (const [color, square] of node.circles) {
+    const [x, y] = place(square);
+    draw(svg, "circle", {cx: x + 50, cy: y + 50, r: 46, fill: "none", stroke: color, "stroke-width": 7});
+  }
+  for (const [color, from, to] of node.arrows) draw(svg, "path", {d: arrow(from, to), fill: color});
+}
+
+// The texts.
+const name = node => node.number + " " + node.san;
+const chance = node => Math.round(node.chance) + "%";
+function badge(mark) {
+  const element = make("span", mark, "badge");
+  element.style.background = marks[mark][1];
+  element.title = marks[mark][0];
+  element.setAttribute("aria-label", marks[mark][0]);
+  element.setAttribute("role", "img");
+  return element;
+}
+function player(id, side) {
+  const [title, rating, clock] = $(id).children;
+  title.textContent = data.players[side][0];
+  rating.textContent = data.players[side][1];
+  clock.textContent = nodes[now].clocks[side];
+}
+function button(id, full) {
+  const node = nodes[id], element = make("button", full ? name(node) : node.san);
+  if (node.mark) element.append(full ? " " : "", badge(node.mark));
+  if (!full && node.eval) element.append(make("span", node.eval, "soft"));
+  element.addEventListener("click", () => go(id));
+  (buttons[id] ||= []).push(element);
+  return element;
+}
+function variation(ids) {
+  const box = make("div", undefined, "text");
+  let line = make("p"), fresh = true;
+  box.append(line);
+  ids.forEach((id, index) => {
+    const node = nodes[id];
+    if (node.intro) line.append(node.intro + " ");
+    line.append(button(id, fresh || node.white));
+    if (node.comment) line.append(" " + node.comment + " ");
+    fresh = node.lines.length > 0;
+    for (const other of node.lines) box.append(variation(other));
+    if (node.lines.length && index + 1 < ids.length) box.append(line = make("p"));
+  });
+  return box;
+}
+function moves() {
+  const list = $("moves");
+  if (nodes[0].comment) list.append(text(nodes[0].comment));
+  let open = false;
+  for (const id of data.main.slice(1)) {
+    const node = nodes[id];
+    if (node.white || !open) {
+      list.append(make("span", node.number, "number"));
+      if (!node.white) list.append(make("span"));
+    }
+    list.append(button(id, false));
+    open = node.white;
+    if (node.comment || node.lines.length) {
+      if (node.white) list.append(make("span"));
+      if (node.comment) list.append(text(node.comment));
+      for (const line of node.lines) list.append(variation(line));
+      open = false;
+    }
+  }
+  if (data.result) list.append(text(data.result));
+}
+function text(content) {
+  const box = make("div", undefined, "text");
+  box.append(make("p", content));
+  return box;
+}
+function tell(node) {
+  const line = make("p");
+  line.append(make("b", node.ply ? name(node) : "Start"));
+  if (node.mark) line.append(" ", badge(node.mark), " " + marks[node.mark][0]);
+  if (node.eval) line.append(make("span", "  " + node.eval, "soft"));
+  $("now").replaceChildren(line);
+  if (node.comment) $("now").append(make("p", node.comment));
+}
+
+// The graph. A variation has the place of its move in the game.
+const main = data.main.map(id => nodes[id]);
+const known = main.some(node => node.chance !== null);
+const graph = $("graph");
+let width = 0, cursor = null;
+const across = index => 4 + (width - 8) * index / Math.max(1, main.length - 1);
+const down = value => 4 + (100 - value) * 1.02;
+function plot() {
+  width = graph.clientWidth;
+  if (!known || !width) return;
+  graph.replaceChildren();
+  graph.setAttribute("viewBox", `0 0 ${width} 110`);
+  const color = {stroke: "var(--strong)"};
+  let path = "", area = "", start = null;
+  const close = end => { if (start !== null) area += `L${across(end)} ${down(50)}L${across(start)} ${down(50)}z`; start = null; };
+  main.forEach((node, index) => {
+    if (node.chance === null) return close(index - 1);
+    const point = across(index).toFixed(1) + " " + down(node.chance).toFixed(1);
+    path += (start === null ? "M" : "L") + point;
+    area += (start === null ? "M" : "L") + point;
+    if (start === null) start = index;
+  });
+  close(main.length - 1);
+  draw(graph, "path", {d: area, fill: "var(--strong)", "fill-opacity": .14});
+  draw(graph, "line", {x1: 4, x2: width - 4, y1: down(50), y2: down(50), stroke: "var(--soft)", "stroke-width": 1, "stroke-opacity": .5});
+  draw(graph, "path", {d: path, fill: "none", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", ...color});
+  main.forEach((node, index) => {
+    if (node.chance === null || !["?!", "?", "??"].includes(node.mark)) return;
+    draw(graph, "circle", {cx: across(index), cy: down(node.chance), r: 4.5, fill: marks[node.mark][1], stroke: "var(--card)", "stroke-width": 2});
+  });
+  cursor = draw(graph, "line", {y1: 0, y2: 110, stroke: "var(--ink)", "stroke-width": 1.5});
+  show();
+}
+function show() {
+  const index = nodes[now].ply;
+  if (cursor) { cursor.setAttribute("x1", across(index)); cursor.setAttribute("x2", across(index)); }
+  const node = main[Math.min(index, main.length - 1)];
+  graph.setAttribute("aria-valuemax", main.length - 1);
+  graph.setAttribute("aria-valuenow", Math.min(index, main.length - 1));
+  graph.setAttribute("aria-valuetext", (node.ply ? name(node) : "Start") + (node.chance === null ? "" : ", " + chance(node)));
+}
+const at = event => {
+  const x = event.clientX - graph.getBoundingClientRect().left;
+  const index = Math.round((x - 4) / Math.max(1, width - 8) * (main.length - 1));
+  return Math.max(0, Math.min(main.length - 1, index));
+};
+graph.addEventListener("click", event => go(data.main[at(event)]));
+graph.addEventListener("pointermove", event => {
+  const index = at(event), node = main[index], tip = $("tip");
+  tip.textContent = [node.chance === null ? "" : chance(node), node.ply ? name(node) : "Start", node.mark && marks[node.mark][0]]
+    .filter(Boolean).join("  ");
+  tip.hidden = false;
+  const left = graph.offsetLeft + across(index) - tip.offsetWidth / 2;
+  tip.style.left = Math.max(4, Math.min(left, $("graph-box").clientWidth - tip.offsetWidth - 4)) + "px";
+});
+graph.addEventListener("pointerleave", () => { $("tip").hidden = true; });
+
+// The way through the moves.
+function go(id) {
+  if (id === undefined || id === null) return;
+  for (const element of buttons[now] || []) element.removeAttribute("aria-current");
+  now = id;
+  for (const element of buttons[now] || []) element.setAttribute("aria-current", "true");
+  paint();
+}
+function paint() {
+  const node = nodes[now];
+  board(node);
+  player("top", black ? 0 : 1);
+  player("bottom", black ? 1 : 0);
+  tell(node);
+  show();
+}
+const end = () => { let id = now; while (nodes[id].next !== null) id = nodes[id].next; return id; };
+const turn = () => { black = !black; paint(); };
+const keys = {ArrowLeft: () => go(nodes[now].back), ArrowRight: () => go(nodes[now].next), Home: () => go(0), End: () => go(end()), f: turn, F: turn};
+$("first").addEventListener("click", keys.Home);
+$("back").addEventListener("click", keys.ArrowLeft);
+$("next").addEventListener("click", keys.ArrowRight);
+$("last").addEventListener("click", keys.End);
+$("flip").addEventListener("click", turn);
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(keys, event.key)) return;
+  event.preventDefault();
+  keys[event.key]();
+});
+
+$("title").textContent = data.title;
+$("about").textContent = data.about;
+$("text").textContent = data.summary;
+$("text").hidden = !data.summary;
+for (const row of data.rows) {
+  const line = make("tr"), head = make("th", row[0]);
+  head.scope = "row";
+  line.append(head, make("td", row[1]), make("td", row[2]));
+  document.querySelector("tbody").append(line);
+}
+document.querySelector("table").hidden = !data.rows.length;
+$("summary").hidden = !data.summary && !data.rows.length;
+for (const [id, content] of data.moments) {
+  const item = make("li"), node = nodes[id], element = make("button");
+  element.append(make("b", node.ply ? name(node) : "Start"), " ");
+  if (node.mark) element.append(badge(node.mark), " ");
+  element.append(content);
+  element.addEventListener("click", () => go(id));
+  (buttons[id] ||= []).push(element);
+  item.append(element);
+  $("moments").querySelector("ul").append(item);
+}
+$("moments").hidden = !data.moments.length;
+$("graph-box").hidden = !known;
+moves();
+$("main").hidden = false;
+go(0);
+if (known) new ResizeObserver(plot).observe(graph);
+</script>
+</body>
+</html>

@@ -258,17 +258,7 @@ impl<'a> Film<'a> {
 
     /// The name and the rating in this number of signs.
     fn name(&self, side: Side, room: usize) -> (String, String) {
-        let tag = |name: &str| {
-            let text = self.record.tag(name).unwrap_or_default();
-            crate::clean_line(text, 200)
-        };
-        let mut name = tag(side.fold_wb("White", "Black"));
-        if name.is_empty() || name == "?" {
-            name = side.fold_wb("White", "Black").to_string();
-        }
-        let rating = tag(side.fold_wb("WhiteElo", "BlackElo"));
-        let good = !rating.is_empty() && rating.chars().all(|c| c.is_ascii_digit());
-        let rating = if good { rating } else { String::new() };
+        let (mut name, rating) = player(self.record, side);
         let length = name.chars().count();
         let free = room.saturating_sub(rating.chars().count() + 1);
         if length > free {
@@ -291,8 +281,23 @@ impl<'a> Film<'a> {
     }
 }
 
+/// The name and the rating of a player. A rating that is not a number is
+/// empty.
+pub(crate) fn player(record: &Record, side: Side) -> (String, String) {
+    let tag = |name: &str| crate::clean_line(record.tag(name).unwrap_or_default(), 200);
+    let mut name = tag(side.fold_wb("White", "Black"));
+    if name.is_empty() || name == "?" {
+        name = side.fold_wb("White", "Black").to_string();
+    }
+    let mut rating = tag(side.fold_wb("WhiteElo", "BlackElo"));
+    if !rating.chars().all(|c| c.is_ascii_digit()) {
+        rating.clear();
+    }
+    (name, rating)
+}
+
 /// A clock such as `1:02:03`, `4:59`, or `0:09.8`.
-fn clock_text(time: Duration) -> String {
+pub(crate) fn clock_text(time: Duration) -> String {
     let seconds = time.as_secs();
     let (hours, minutes, rest) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     if hours > 0 {

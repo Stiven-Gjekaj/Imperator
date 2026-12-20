@@ -348,7 +348,7 @@ pub(crate) fn document(width: f32, height: f32, content: &str) -> String {
 }
 
 /// The first brush has the color of the theme.
-fn brush(brush: Brush, first: Color) -> Color {
+pub(crate) fn brush(brush: Brush, first: Color) -> Color {
     let color = |red, green, blue| Color {
         red,
         green,
