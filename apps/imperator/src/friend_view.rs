@@ -136,6 +136,7 @@ impl App {
         data.set_friends(ModelRc::from(self.lists.friends.clone()));
         data.set_chat(ModelRc::from(self.lists.chat.clone()));
         data.set_relay_only(self.prefs.borrow().relay_only);
+        data.set_relay(self.prefs.borrow().relay.as_str().into());
         data.set_chat_on(self.prefs.borrow().chat);
         data.on_make(|| with(|app| app.host(None)));
         data.on_join(|| with(|app| app.join_text()));
@@ -177,8 +178,12 @@ impl App {
         });
         data.on_relay_changed(|| {
             with(|app| {
-                let only = app.window.global::<ui::FriendData>().get_relay_only();
-                app.choose(|prefs| prefs.relay_only = only);
+                let data = app.window.global::<ui::FriendData>();
+                let (only, relay) = (data.get_relay_only(), data.get_relay().trim().to_string());
+                app.choose(|prefs| {
+                    prefs.relay_only = only;
+                    prefs.relay = relay;
+                });
             });
         });
         data.on_keep_friend(|| with(|app| app.keep_friend()));
@@ -409,7 +414,7 @@ impl App {
         };
         let mut config = Config::new(identity, &self.name());
         config.relay_only = self.prefs.borrow().relay_only;
-        config.network = network();
+        config.network = network(&self.prefs.borrow().relay);
         let Link { commands, events } = match imperator_link::open(config, start) {
             Ok(link) => link,
             Err(error) => {
@@ -775,12 +780,16 @@ pub fn sentence(text: &str) -> String {
 }
 
 /// Two windows on one computer test a game with no relay.
-fn network() -> Network {
+fn network(relay: &str) -> Network {
     #[cfg(debug_assertions)]
     if std::env::var_os("IMPERATOR_LOCAL").is_some() {
         return Network::Local;
     }
-    Network::Public
+    if relay.is_empty() {
+        Network::Public
+    } else {
+        Network::Relay(relay.to_string())
+    }
 }
 
 #[cfg(test)]

@@ -1843,6 +1843,10 @@ msgid "A friend needs no new invite: one of you selects \"Invite\", and the othe
 msgstr ""
 
 #: apps/imperator/ui/friend.slint
+msgid "Address of your own relay"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
 msgid "Before you play"
 msgstr ""
 
@@ -1999,6 +2003,10 @@ msgid "The game runs"
 msgstr ""
 
 #: apps/imperator/ui/friend.slint
+msgid "This is optional. It replaces the public relays."
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
 msgid "This second invite is for people who watch."
 msgstr ""
 
@@ -2029,6 +2037,10 @@ msgstr ""
 
 #: apps/imperator/ui/friend.slint
 msgid "Your game with {} is not complete"
+msgstr ""
+
+#: apps/imperator/ui/friend.slint
+msgid "Your own relay, for example https://relay.example.org"
 msgstr ""
 
 #: apps/imperator/ui/friend.slint

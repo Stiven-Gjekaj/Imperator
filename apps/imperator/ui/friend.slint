@@ -33,6 +33,7 @@ export global FriendData {
     in-out property <string> fen;
     in-out property <string> paste;
     in-out property <bool> relay-only;
+    in-out property <string> relay;
 
     in property <[FriendRow]> friends;
     in property <[ChatLine]> chat;
@@ -157,6 +158,13 @@ component Idle inherits VerticalLayout {
             checked <=> FriendData.relay-only;
             toggled => { FriendData.relay-changed(); }
         }
+        Field {
+            label: @tr("Address of your own relay");
+            placeholder: @tr("Your own relay, for example https://relay.example.org");
+            text <=> FriendData.relay;
+            edited => { FriendData.relay-changed(); }
+        }
+        Caption { text: @tr("This is optional. It replaces the public relays."); }
         Words { text: @tr("Nobody can prove that a friend does not use an engine. Thus these games have no rating."); }
     }
 }

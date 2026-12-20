@@ -109,6 +109,8 @@ pub struct Prefs {
     pub net_update: bool,
     /// A friend game goes through a relay, and the friend sees no address.
     pub relay_only: bool,
+    /// The address of your own relay. Empty uses the public relays.
+    pub relay: String,
     pub chat: bool,
 }
 
@@ -182,6 +184,7 @@ impl Default for Prefs {
             net_puzzles: true,
             net_update: false,
             relay_only: false,
+            relay: String::new(),
             chat: true,
         }
     }
