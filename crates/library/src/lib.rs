@@ -20,6 +20,7 @@ mod statistics;
 mod testing;
 
 pub use cards::{Card, NewCard, STEPS};
+pub use date::write as moment;
 pub use documents::Document;
 pub use games::{NewGame, Points, Running, Source, Summary};
 pub use import::Import;
