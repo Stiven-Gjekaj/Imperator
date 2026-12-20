@@ -511,7 +511,7 @@ impl Session {
                 }
                 return;
             }
-            Command::Act(action) => act_of(action),
+            Command::Act(action) => act_of(action, self.table.game.game().mode()),
             Command::NextGame => Act::NextGame,
             Command::Chat(text) => Act::Chat(clean(&text, CHAT_LIMIT)),
         };
@@ -755,9 +755,9 @@ impl Session {
     }
 }
 
-fn act_of(action: Action) -> Act {
+fn act_of(action: Action, mode: CastlingMode) -> Act {
     match action {
-        Action::Play(play) => Act::Play(play.to_uci(CastlingMode::Standard).to_string()),
+        Action::Play(play) => Act::Play(play.to_uci(mode).to_string()),
         Action::Resign => Act::Resign,
         Action::OfferDraw => Act::OfferDraw,
         Action::AnswerDraw(yes) => Act::AnswerDraw(yes),

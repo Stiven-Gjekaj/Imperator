@@ -316,6 +316,22 @@ fn two_programs_play_one_game_with_the_same_record() {
 }
 
 #[test]
+fn a_castling_of_chess960_is_the_same_for_the_two_persons() {
+    let start = "1k2r3/8/8/8/8/8/8/R4K1R w HAe - 0 1";
+    let mut world = World::playing(Settings {
+        fen: Some(start.to_string()),
+        ..settings(None)
+    });
+    world.play(HOST, "f1h1");
+    world.run(1000);
+    world.check_same_record();
+    for i in [HOST, GUEST] {
+        let fen = world.nodes[i].session.table.game.game().fen();
+        assert_eq!(fen, "1k2r3/8/8/8/8/8/8/R4RK1 b e - 1 1");
+    }
+}
+
+#[test]
 fn the_color_comes_from_two_secrets() {
     let colors: Vec<_> = (0..20u8)
         .map(|seed| {
