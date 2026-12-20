@@ -119,7 +119,12 @@ mod tests {
         assert_eq!(above(&program, "some/where"), Some(root.join("some/where")));
         assert_eq!(above(&program, "no-such-folder-here"), None);
         let root_folder = root.ancestors().last().unwrap();
-        let first = root.strip_prefix(root_folder).unwrap().iter().next().unwrap();
+        let first = root
+            .strip_prefix(root_folder)
+            .unwrap()
+            .iter()
+            .next()
+            .unwrap();
         assert_eq!(above(&program, first.to_str().unwrap()), None);
         std::fs::remove_dir_all(&root).unwrap();
     }
