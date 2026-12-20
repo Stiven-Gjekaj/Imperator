@@ -33,6 +33,12 @@ pub struct Prefs {
     pub adaptive: bool,
     /// The games that moved the level that adapts.
     pub adaptive_games: u32,
+    /// The level of the people in the training. 0 is the usual one.
+    pub train_level: u16,
+    pub puzzle_rating: u16,
+    pub puzzle_themes: Vec<String>,
+    /// The line of the puzzle file where the next lesson starts.
+    pub puzzle_line: usize,
     /// The level of the ladder that the person must beat now.
     pub ladder_level: u16,
 
@@ -96,6 +102,10 @@ impl Default for Prefs {
             human_time: true,
             adaptive: false,
             adaptive_games: 0,
+            train_level: 0,
+            puzzle_rating: 0,
+            puzzle_themes: Vec::new(),
+            puzzle_line: 0,
             ladder_level: 400,
             board: "imperial".to_string(),
             pieces: String::new(),
