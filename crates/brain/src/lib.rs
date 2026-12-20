@@ -2,6 +2,7 @@
 
 pub mod policy;
 mod style;
+mod taste;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -15,6 +16,7 @@ use shakmaty::Move;
 
 pub use policy::Tier;
 pub use style::{Calibration, CalibrationError, Level, Style};
+pub use taste::{Book, Manner, Taste};
 
 #[derive(Debug, thiserror::Error)]
 pub enum BrainError {
@@ -156,17 +158,39 @@ impl Brain {
     }
 
     /// Chooses a move. `time` is the longest time for Stockfish.
-    #[tracing::instrument(level = "debug", skip_all, fields(elo = %player.elo))]
     pub fn choose(
         &mut self,
         game: &Game,
         player: Player,
         time: Option<Duration>,
     ) -> Result<Choice, BrainError> {
+        self.choose_as(game, player, &Taste::default(), time)
+    }
+
+    /// Chooses a move with the taste of an opponent.
+    #[tracing::instrument(level = "debug", skip_all, fields(elo = %player.elo))]
+    pub fn choose_as(
+        &mut self,
+        game: &Game,
+        player: Player,
+        taste: &Taste,
+        time: Option<Duration>,
+    ) -> Result<Choice, BrainError> {
         if game.position_is_final() {
             return Err(BrainError::GameOver);
         }
         let prediction = self.predict(game, player)?;
+        let book = taste.book.moves(game.position(), &prediction.moves);
+        // A taste with no book uses no random number here, so that a seed
+        // gives the same moves as without a taste.
+        if !book.is_empty() && self.random.random_bool(taste::LOYALTY) {
+            return Ok(Choice {
+                play: self.sample(&book),
+                prediction,
+                lines: Vec::new(),
+                careless: false,
+            });
+        }
         let mut style = self.config.calibration.style(player.elo);
         style.temperature *= player.temperature;
         let tier = Tier::of(player.elo.get(), style);
@@ -189,6 +213,7 @@ impl Brain {
         } else {
             policy::weights(&prediction.moves, &lines, tier, style)
         };
+        let moves = taste.bend(game.position(), moves);
         Ok(Choice {
             play: self.sample(&moves),
             prediction,
