@@ -51,6 +51,12 @@ impl App {
         data.on_level_changed(|| with(|app| app.show_level()));
         data.on_search_opening(|text| with(|app| app.find_openings(&text)));
         data.on_play(|| with(|app| app.play_from_page()));
+        data.on_edit_position(|| {
+            with(|app| {
+                let fen = app.window.global::<ui::SetupData>().get_fen();
+                app.edit_position(&fen);
+            });
+        });
         self.show_level();
         self.find_openings("");
     }
@@ -108,8 +114,15 @@ impl App {
         data.set_fen_error("".into());
         data.set_status("".into());
         let level = |level: i32| u16::try_from(level.clamp(400, 3000)).expect("a small number");
+        let opponent = {
+            let roster = self.roster.borrow();
+            let place = usize::try_from(data.get_opponent()).ok();
+            let one = place.and_then(|place| roster.list().get(place));
+            one.map_or_else(String::new, |one| one.key.clone())
+        };
         self.choose(|prefs| {
             prefs.mode = data.get_mode();
+            prefs.opponent = opponent;
             if !data.get_ladder() {
                 prefs.level = level(data.get_level());
             }
@@ -147,7 +160,9 @@ impl App {
                     1 => Color::Black,
                     _ => Color::from_white(rand::rng().random()),
                 };
-                Players::Bot(self.name(), side, bot(first, "Imperator".to_string()))
+                let opponent = self.bot_of(data.get_opponent(), data.get_human_time());
+                let usual = || bot(first, "Imperator".to_string());
+                Players::Bot(self.name(), side, opponent.unwrap_or_else(usual))
             }
             1 => Players::People(t("White"), t("Black")),
             _ => {

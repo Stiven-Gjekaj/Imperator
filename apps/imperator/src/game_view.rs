@@ -41,6 +41,7 @@ impl App {
         data.on_again(|| with(|app| app.again()));
         data.on_leave(|| with(|app| app.ask_to_leave()));
         data.on_pause(|| with(|app| app.unpause()));
+        data.on_copy_pgn(|| with(|app| app.copy_pgn()));
         data.on_copy_fen(|| with(|app| app.copy_fen()));
         data.on_menu(|node, action| {
             with(|app| app.menu(usize::try_from(node).unwrap_or(ROOT), &action));
@@ -53,7 +54,11 @@ impl App {
     }
 
     /// Puts a new game on the board.
-    pub fn sit(&self, table: Table) {
+    pub fn sit(&self, mut table: Table) {
+        // The game of before goes to the library first.
+        self.store_table();
+        self.close_review();
+        self.give_tastes(&mut table);
         let bottom = table.bottom();
         self.table.replace(Some(table));
         self.play.paused.set(false);
@@ -79,14 +84,7 @@ impl App {
         match table {
             Ok(table) if !table.over() && !table.remote() => {
                 self.sit(table);
-                self.play.paused.set(true);
-                self.play.turn.set(self.play.turn.get() + 1);
-                self.play.wait.stop();
-                if let Some(table) = &mut *self.table.borrow_mut() {
-                    table.play.pause(self.now());
-                }
-                self.mind.forget();
-                self.show();
+                self.pause();
             }
             Ok(_) => {}
             Err(error) => {
@@ -94,6 +92,19 @@ impl App {
                 let _ = fs::rename(&path, path.with_extension("fault"));
             }
         }
+    }
+
+    /// Stops the clocks until the person continues.
+    pub fn pause(&self) {
+        self.play.paused.set(true);
+        self.play.turn.set(self.play.turn.get() + 1);
+        self.play.wait.stop();
+        self.play.thinks.set(false);
+        if let Some(table) = &mut *self.table.borrow_mut() {
+            table.play.pause(self.now());
+        }
+        self.mind.forget();
+        self.show();
     }
 
     fn unpause(&self) {
@@ -245,7 +256,7 @@ impl App {
     }
 
     /// Goes to a different position in the list of moves.
-    fn walk(&self, step: impl FnOnce(&mut Tree)) {
+    pub fn walk(&self, step: impl FnOnce(&mut Tree)) {
         if let Some(table) = &mut *self.table.borrow_mut() {
             step(&mut table.tree);
         }
@@ -345,6 +356,7 @@ impl App {
                 temperature: 1.0,
                 pace: None,
                 slow: 1.0,
+                taste: Default::default(),
                 before: None,
             }
         };
@@ -410,8 +422,10 @@ impl App {
         }
     }
 
-    /// The game is over: the levels that depend on results change.
+    /// The game is over: it goes to the library, and the levels that depend on
+    /// results change.
     fn ended(&self) {
+        self.store_table();
         let table = self.table.borrow();
         let Some(table) = &*table else { return };
         let Some((side, score)) = table
@@ -495,10 +509,12 @@ impl App {
             .as_ref()
             .is_some_and(|table| !table.over() && !table.play.game().moves().is_empty());
         if runs {
-            let shell = self.window.global::<ui::Shell>();
-            shell.set_question_text(t("The game is not complete. It ends here.").into());
-            shell.set_yes(t("Leave the game").into());
-            shell.set_question(t("Leave this game?").into());
+            self.ask(
+                &t("Leave this game?"),
+                &t("The game is not complete. It waits in the library, and you can continue it later."),
+                &t("Leave the game"),
+                |app| app.leave_game(),
+            );
         } else {
             self.leave_game();
         }
@@ -506,12 +522,26 @@ impl App {
 
     pub fn leave_game(&self) {
         self.mind.forget();
+        self.store_table();
+        self.close_review();
         self.table.replace(None);
         self.play.paused.set(false);
         self.changed();
         self.window.global::<ui::Look>().set_blind(false);
         self.window.global::<ui::Shell>().set_board(false);
         self.run_clock(false);
+    }
+
+    fn copy_pgn(&self) {
+        let text = match &*self.table.borrow() {
+            Some(table) => table.record().to_string(),
+            None => return,
+        };
+        self.toast(if copy(&text) {
+            t("The game is on the clipboard.")
+        } else {
+            t("The clipboard does not answer.")
+        });
     }
 
     fn copy_fen(&self) {
@@ -558,6 +588,8 @@ impl App {
             "home" => self.walk(Tree::start),
             "end" => self.walk(Tree::end),
             "f" => self.flip(),
+            "ctrl+c" | "meta+c" => self.copy_pgn(),
+            "ctrl+shift+C" | "meta+shift+C" => self.copy_fen(),
             "h" => self.hint(),
             "ctrl+z" => self.take_back(),
             "shift+F" | "ctrl+shift+F" => {
@@ -619,6 +651,7 @@ impl App {
         let person = table.person().is_some() || table.hands().white;
         let moves = table.play.game().moves().len();
         data.set_can_ask(person && !over);
+        data.set_can_review(over && moves > 0);
         let alone = person && !over && !table.ladder && !table.remote();
         let mine = table.person();
         let moved = match mine {
@@ -654,6 +687,7 @@ impl App {
             format!("{}  {}", one.eco, one.name).into()
         }));
         self.players(table);
+        self.show_move_review(table);
     }
 
     /// Shows only the names, the clocks, and the captured pieces.
@@ -696,7 +730,9 @@ impl App {
                     SharedString::new()
                 },
                 thinks: runs && seat.bot().is_some() && self.play.thinks.get(),
-                portrait: slint::Image::default(),
+                portrait: seat
+                    .bot()
+                    .map_or_else(Default::default, |bot| self.face(&bot.key)),
             }
         };
         let bottom = self.side_at_bottom();

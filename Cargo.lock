@@ -3569,6 +3569,7 @@ dependencies = [
  "imperator-core",
  "imperator-export",
  "imperator-library",
+ "imperator-lichess",
  "imperator-match",
  "imperator-opponents",
  "imperator-timing",

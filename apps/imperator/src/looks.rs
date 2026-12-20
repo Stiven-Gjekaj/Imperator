@@ -1,7 +1,7 @@
 //! Gives the window the colors, the pieces, and the sizes that the person
 //! selected.
 
-use imperator_export::{Board, Color, PieceSet};
+use imperator_export::{Board, Color, PieceSet, Theme};
 use slint::{ComponentHandle, Image, ModelRc, VecModel};
 
 use crate::app::App;
@@ -31,6 +31,18 @@ pub fn pictures(set: &PieceSet) -> Vec<Image> {
 }
 
 impl App {
+    /// The theme of now, for a picture or a page.
+    pub fn theme(&self) -> Theme {
+        let prefs = self.prefs.borrow();
+        let boards = Board::all();
+        let board = boards.iter().find(|board| board.id == prefs.board);
+        let mut theme = Theme::from_board(board.unwrap_or(&boards[0]));
+        if let Some(set) = PieceSet::find(&prefs.pieces) {
+            theme.pieces = set;
+        }
+        theme
+    }
+
     /// Applies all choices about the look of the window.
     pub fn show_looks(&self) {
         let prefs = self.prefs.borrow().clone();

@@ -3,12 +3,15 @@
 //! This file has no window and no thread. It tells who must do something
 //! next, and the caller does it.
 
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use imperator_brain::Taste;
+use imperator_core::pgn::Record;
 use imperator_core::{Elo, Game};
 use imperator_match::{Action, Ending, Event, Match, MatchError, Reason, Saved, TimeControl};
 use serde::{Deserialize, Serialize};
-use shakmaty::{ByColor, Color, Position};
+use shakmaty::{ByColor, Color, KnownOutcome, Position};
 
 use crate::mind::{Question, Thought, Time};
 use crate::tree::Tree;
@@ -29,6 +32,10 @@ pub struct Bot {
     /// Multiplies the time of a human.
     #[serde(default = "one")]
     pub slow: f32,
+}
+
+fn slot(id: Option<i64>) -> Arc<OnceLock<i64>> {
+    Arc::new(id.map_or_else(OnceLock::new, OnceLock::from))
 }
 
 fn one() -> f32 {
@@ -74,6 +81,20 @@ pub struct Kept {
     /// A game of the ladder, see P15.
     #[serde(default)]
     pub ladder: bool,
+    /// The number of the game in the library, if it is there.
+    #[serde(default)]
+    pub id: Option<i64>,
+    /// The start of the game, in seconds after 1970.
+    #[serde(default)]
+    pub date: i64,
+}
+
+/// A game that a person looks at. Nobody plays it.
+#[derive(Clone, Debug)]
+pub struct Study {
+    pub record: Record,
+    /// The side of the person, if the person played the game.
+    pub side: Option<Color>,
 }
 
 /// What a bot thinks about its game.
@@ -92,6 +113,13 @@ pub struct Table {
     /// The number of hints that the person used.
     pub hints: u32,
     pub ladder: bool,
+    /// The number of the game in the library. The thread of the library
+    /// writes it when the game gets there.
+    pub id: Arc<OnceLock<i64>>,
+    pub date: i64,
+    pub study: Option<Study>,
+    /// The styles of the two bots. The disk does not keep them.
+    pub tastes: ByColor<Arc<Taste>>,
     moods: ByColor<Mood>,
 }
 
@@ -103,6 +131,10 @@ impl Table {
             seats,
             hints: 0,
             ladder: false,
+            id: Arc::default(),
+            date: now_unix(),
+            study: None,
+            tastes: ByColor::default(),
             moods: ByColor::default(),
         }
     }
@@ -114,7 +146,86 @@ impl Table {
             black: self.seats.black.clone(),
             hints: self.hints,
             ladder: self.ladder,
+            id: self.id.get().copied(),
+            date: self.date,
         }
+    }
+
+    /// Opens a game that is complete, with its notes and its variations.
+    pub fn study(record: Record, id: Option<i64>, side: Option<Color>) -> Table {
+        let name = |tag| record.tag(tag).unwrap_or("?").to_string();
+        let seats = ByColor {
+            white: Seat::Remote(name("White")),
+            black: Seat::Remote(name("Black")),
+        };
+        let mut table = Table::new(record.game.at(0), seats, ByColor::default());
+        for play in record.game.moves() {
+            let turn = table.play.turn();
+            // A file can continue a game after a draw by the rules.
+            if table
+                .play
+                .act(turn, Action::Play(*play), Duration::ZERO)
+                .is_err()
+            {
+                break;
+            }
+        }
+        table.tree = Tree::from_record(&record);
+        table.id = slot(id);
+        table.study = Some(Study { record, side });
+        table
+    }
+
+    /// The game with all that the tree has.
+    pub fn record(&self) -> Record {
+        let mut record = match &self.study {
+            Some(study) => study.record.clone(),
+            None => self.plain_record(),
+        };
+        self.tree.write(&mut record);
+        record
+    }
+
+    /// The game as PGN, if the tree has more than the plain game: a note, a
+    /// sign, or a variation.
+    pub fn changed_text(&self) -> Option<String> {
+        let before = match &self.study {
+            Some(study) => study.record.to_string(),
+            None => {
+                let mut record = self.plain_record();
+                Tree::from_game(self.play.game()).write(&mut record);
+                record.clocks = self.play.clocks().to_vec();
+                record.to_string()
+            }
+        };
+        let now = self.record().to_string();
+        (now != before).then_some(now)
+    }
+
+    fn plain_record(&self) -> Record {
+        let mut record = Record::default();
+        let (day, time) = imperator_library::moment(self.date);
+        record.set_tag("Event", "Imperator");
+        record.set_tag("Site", "?");
+        record.set_tag("Date", day.clone());
+        record.set_tag("Round", "?");
+        record.set_tag("White", self.seats.white.name());
+        record.set_tag("Black", self.seats.black.name());
+        record.set_outcome(self.play.ending().map(|ending| match ending.winner {
+            Some(winner) => KnownOutcome::Decisive { winner },
+            None => KnownOutcome::Draw,
+        }));
+        record.set_tag("UTCDate", day);
+        record.set_tag("UTCTime", time);
+        for (side, tag) in [(Color::White, "WhiteElo"), (Color::Black, "BlackElo")] {
+            if let Some(bot) = self.seats.get(side).bot() {
+                record.set_tag(tag, bot.elo.to_string());
+            }
+        }
+        if let Some(control) = self.play.controls().white {
+            record.set_tag("TimeControl", control.to_string());
+        }
+        record
     }
 
     /// Opens a game from the disk. The clocks stop until the game resumes.
@@ -129,12 +240,16 @@ impl Table {
             },
             hints: kept.hints,
             ladder: kept.ladder,
+            id: slot(kept.id),
+            date: kept.date,
+            study: None,
+            tastes: ByColor::default(),
             moods: ByColor::default(),
         })
     }
 
     pub fn over(&self) -> bool {
-        self.play.ending().is_some()
+        self.study.is_some() || self.play.ending().is_some()
     }
 
     /// The sides that the people at this computer move.
@@ -144,6 +259,9 @@ impl Table {
 
     /// The side that sits at the bottom of the board.
     pub fn bottom(&self) -> Color {
+        if let Some(study) = &self.study {
+            return study.side.unwrap_or(Color::White);
+        }
         if self.seats.black.is_person() && !self.seats.white.is_person() {
             Color::Black
         } else {
@@ -153,6 +271,9 @@ impl Table {
 
     /// The side of the only person at this computer.
     pub fn person(&self) -> Option<Color> {
+        if let Some(study) = &self.study {
+            return study.side;
+        }
         let hands = self.hands();
         (hands.white != hands.black).then(|| hands.find(|hand| *hand).expect("one is true"))
     }
@@ -238,6 +359,7 @@ impl Table {
             temperature: 1.0,
             pace: bot.human_time.then_some(time),
             slow: bot.slow,
+            taste: self.tastes.get(side).clone(),
             before: self.moods.get(side).points,
         })
     }
@@ -285,6 +407,12 @@ impl Table {
             None => 0.5,
         })
     }
+}
+
+/// The time of now, in seconds after 1970.
+pub fn now_unix() -> i64 {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    now.map_or(0, |now| now.as_secs() as i64)
 }
 
 /// The level after a game, so that the next result is nearer to even. The

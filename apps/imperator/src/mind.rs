@@ -4,13 +4,14 @@
 //! through a function that the window gives.
 
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use imperator_brain::{Brain, Config, Player};
+use imperator_brain::{Brain, Config, Player, Taste};
+use imperator_coach::Cancel;
 use imperator_core::{Elo, Game};
 use imperator_timing::{Model, Situation, entropy, recaptures};
 use shakmaty::{Move, Position};
@@ -37,6 +38,7 @@ pub struct Question {
     pub pace: Option<Time>,
     /// Multiplies the time of a human. 1 is the usual pace.
     pub slow: f32,
+    pub taste: Arc<Taste>,
     /// The expected points at the last move of this side.
     pub before: Option<f32>,
 }
@@ -72,8 +74,9 @@ enum Ask {
     Work(Work),
 }
 
-/// A part of a longer work. The answer `true` asks for one more turn.
-pub type Work = Box<dyn FnMut(&mut Brain) -> bool + Send>;
+/// A part of a longer work. The answer `true` asks for one more turn. It must
+/// stop soon after somebody cancels it, because a bot then has to move.
+pub type Work = Box<dyn FnMut(&mut Brain, &Cancel) -> bool + Send>;
 
 /// The address of the thread. A copy speaks with the same thread.
 #[derive(Clone)]
@@ -81,6 +84,8 @@ pub struct Mind {
     ask: Sender<Ask>,
     /// The questions with a smaller number are not interesting now.
     ticket: Arc<AtomicU64>,
+    /// Stops the part of the longer work that runs now.
+    cancel: Arc<Mutex<Cancel>>,
 }
 
 impl Mind {
@@ -88,16 +93,26 @@ impl Mind {
         let (ask, questions) = unbounded();
         let ticket = Arc::new(AtomicU64::new(0));
         let valid = ticket.clone();
+        let cancel = Arc::new(Mutex::new(Cancel::default()));
+        let current = cancel.clone();
         thread::Builder::new()
             .name("mind".to_string())
-            .spawn(move || run(&questions, &valid))
+            .spawn(move || run(&questions, &valid, &current))
             .expect("the system starts a thread");
-        Mind { ask, ticket }
+        Mind {
+            ask,
+            ticket,
+            cancel,
+        }
     }
 
     fn send(&self, ask: Ask) {
+        let first = matches!(ask, Ask::Move(..) | Ask::Humans(..));
         // The thread stops only together with the program.
         let _ = self.ask.send(ask);
+        if first {
+            self.cancel.lock().expect("no thread stops here").cancel();
+        }
     }
 
     /// Loads the models of a folder.
@@ -139,6 +154,12 @@ impl Mind {
         self.send(Ask::Work(work));
     }
 
+    /// Stops the part of the longer work that runs now. The work then looks
+    /// if somebody still needs it.
+    pub fn interrupt(&self) {
+        self.cancel.lock().expect("no thread stops here").cancel();
+    }
+
     /// Cancels the questions that have no answer yet. The answers that are
     /// on their way do not arrive.
     pub fn forget(&self) {
@@ -146,7 +167,7 @@ impl Mind {
     }
 }
 
-fn run(questions: &Receiver<Ask>, ticket: &AtomicU64) {
+fn run(questions: &Receiver<Ask>, ticket: &AtomicU64, cancel: &Mutex<Cancel>) {
     let mut brain: Option<Brain> = None;
     let mut works: Vec<Work> = Vec::new();
     loop {
@@ -157,14 +178,25 @@ fn run(questions: &Receiver<Ask>, ticket: &AtomicU64) {
                 Ok(ask) => ask,
                 Err(_) => return,
             }
-        } else if let Ok(ask) = questions.try_recv() {
-            ask
         } else {
-            let mut work = works.remove(0);
-            if brain.as_mut().is_some_and(&mut work) {
-                works.push(work);
+            // A question that comes after this line cancels the new work.
+            let turn = Cancel::default();
+            *cancel.lock().expect("no thread stops here") = turn.clone();
+            if let Ok(ask) = questions.try_recv() {
+                ask
+            } else if let Some(brain) = &mut brain {
+                let mut work = works.remove(0);
+                if work(brain, &turn) {
+                    works.push(work);
+                }
+                continue;
+            } else {
+                // The work waits for the models.
+                match questions.recv() {
+                    Ok(ask) => ask,
+                    Err(_) => return,
+                }
             }
-            continue;
         };
         let current = |number| ticket.load(Ordering::Relaxed) == number;
         match ask {
@@ -227,7 +259,7 @@ fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
         .pace
         .map_or(SEARCH, |time| SEARCH.min(time.left / 20));
     let choice = brain
-        .choose(game, player(question), Some(search))
+        .choose_as(game, player(question), &question.taste, Some(search))
         .map_err(|error| error.to_string())?;
     let points = choice.prediction.value.expectation();
     let moves = &choice.prediction.moves;

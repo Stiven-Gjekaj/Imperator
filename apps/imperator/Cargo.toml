@@ -14,12 +14,17 @@ anyhow.workspace = true
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
 crossbeam-channel.workspace = true
 imperator-brain.workspace = true
+imperator-coach.workspace = true
 imperator-core.workspace = true
 imperator-export.workspace = true
 imperator-library.workspace = true
+imperator-lichess.workspace = true
 imperator-match.workspace = true
+imperator-opponents.workspace = true
 imperator-timing.workspace = true
 rand.workspace = true
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal", "wayland"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "wav"] }
 serde.workspace = true
 serde_json.workspace = true
 shakmaty.workspace = true

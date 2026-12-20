@@ -12,11 +12,16 @@ use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
 
 use crate::board_view::BoardView;
 use crate::disk::Disk;
+use crate::library_view::LibraryView;
 use crate::mind::{Answer, Mind};
+use crate::opponents_view::Maker;
 use crate::prefs::{self, Prefs};
+use crate::review_view::ReviewView;
+use crate::roster::Roster;
+use crate::store::Store;
 use crate::table::Table;
 use crate::ui;
-use crate::words::t;
+use crate::words::{t, tf};
 
 thread_local! {
     static APP: RefCell<Option<Rc<App>>> = const { RefCell::new(None) };
@@ -37,21 +42,41 @@ pub fn with(work: impl FnOnce(&Rc<App>)) {
 }
 
 /// The models that the lists of the window read.
+#[derive(Default)]
 pub struct Lists {
     pub rows: Rc<VecModel<ui::MoveRow>>,
     pub openings: Rc<VecModel<slint::SharedString>>,
+    pub opponents: Rc<VecModel<ui::Opponent>>,
+    pub maker_openings: Rc<VecModel<slint::SharedString>>,
+    pub maker_found: Rc<VecModel<slint::SharedString>>,
+    pub editor: Rc<VecModel<i32>>,
+    pub games: Rc<VecModel<ui::GameRow>>,
 }
+
+/// The work that a button of the window does later.
+pub type Reply<T> = Box<dyn FnOnce(&Rc<App>, T)>;
 
 pub struct App {
     pub window: ui::MainWindow,
     pub board: BoardView,
     pub mind: Mind,
     pub disk: Disk,
+    pub store: Store,
+    /// All requests to Lichess go through one value, because it obeys the
+    /// limits of the site.
+    pub lichess: imperator_lichess::Site,
     pub lists: Lists,
+    pub roster: RefCell<Roster>,
+    pub maker: RefCell<Maker>,
+    pub editor: RefCell<shakmaty::Setup>,
+    pub library: LibraryView,
+    pub review: ReviewView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
     pub play: Play,
+    undo: RefCell<Option<Reply<()>>>,
+    question: RefCell<Option<Reply<String>>>,
     data: PathBuf,
     begin: Instant,
 }
@@ -84,13 +109,19 @@ impl App {
             board,
             mind: Mind::start(),
             disk: Disk::start(),
-            lists: Lists {
-                rows: Rc::default(),
-                openings: Rc::default(),
-            },
+            store: Store::open(data.join("library.db")),
+            lichess: imperator_lichess::Site::default(),
+            lists: Lists::default(),
+            roster: RefCell::new(Roster::read(data.join("opponents"))),
+            maker: RefCell::default(),
+            editor: RefCell::new(shakmaty::Setup::initial()),
+            library: LibraryView::default(),
+            review: ReviewView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
+            undo: RefCell::default(),
+            question: RefCell::default(),
             data,
             begin: Instant::now(),
             window,
@@ -100,6 +131,10 @@ impl App {
         data.set_rows(ModelRc::from(app.lists.rows.clone()));
         app.connect_game();
         app.connect_setup();
+        app.connect_opponents();
+        app.connect_editor();
+        app.connect_library();
+        app.connect_review();
         app.connect_shell();
         app.show_looks();
         app.load_models();
@@ -112,6 +147,7 @@ impl App {
         self.mind.forget();
         self.keep_table();
         self.disk.finish();
+        self.store.finish();
         APP.set(None);
     }
 
@@ -139,11 +175,75 @@ impl App {
 
     /// Shows a short message at the bottom of the window.
     pub fn toast(&self, text: impl Into<slint::SharedString>) {
+        self.show_toast(text.into(), None);
+    }
+
+    /// Shows a message with a button that takes the last action back.
+    pub fn toast_undo(
+        &self,
+        text: impl Into<slint::SharedString>,
+        undo: impl FnOnce(&Rc<App>) + 'static,
+    ) {
+        self.show_toast(text.into(), Some(Box::new(move |app, ()| undo(app))));
+    }
+
+    fn show_toast(&self, text: slint::SharedString, undo: Option<Reply<()>>) {
         let shell = self.window.global::<ui::Shell>();
         // An empty text first starts the time again.
         shell.set_toast("".into());
-        shell.set_can_undo(false);
-        shell.set_toast(text.into());
+        shell.set_can_undo(undo.is_some());
+        shell.set_toast(text);
+        self.undo.replace(undo);
+    }
+
+    /// Asks before a work that a person cannot take back.
+    pub fn ask(&self, title: &str, text: &str, yes: &str, done: impl FnOnce(&Rc<App>) + 'static) {
+        self.show_question(title, text, yes, None, Box::new(move |app, _| done(app)));
+    }
+
+    /// Asks for a line of text.
+    pub fn ask_text(
+        &self,
+        title: &str,
+        text: &str,
+        value: &str,
+        done: impl FnOnce(&Rc<App>, String) + 'static,
+    ) {
+        self.show_question(title, text, &t("OK"), Some(value), Box::new(done));
+    }
+
+    fn show_question(
+        &self,
+        title: &str,
+        text: &str,
+        yes: &str,
+        value: Option<&str>,
+        done: Reply<String>,
+    ) {
+        let shell = self.window.global::<ui::Shell>();
+        shell.set_question_text(text.into());
+        shell.set_yes(yes.into());
+        shell.set_question_field(value.is_some());
+        shell.set_question_value(value.unwrap_or_default().into());
+        shell.set_question(title.into());
+        self.question.replace(Some(done));
+    }
+
+    /// The library file has a fault, so nothing stays after this start.
+    pub fn no_library(&self, error: &str) {
+        self.toast(tf("The library does not open: {}", &[&error]));
+    }
+
+    /// Writes a file that the person asked for.
+    pub fn write_file(&self, path: PathBuf, data: Vec<u8>) {
+        let name = path.file_name().unwrap_or_default();
+        let name = name.to_string_lossy().into_owned();
+        self.disk.save(path, data, move |done| {
+            later(move |app| match done {
+                Ok(()) => app.toast(tf("{} is on the disk.", &[&name])),
+                Err(error) => app.toast(error),
+            });
+        });
     }
 
     fn load_models(self: &Rc<App>) {
@@ -192,12 +292,33 @@ impl App {
         });
         shell.on_answer(|yes| {
             with(|app| {
-                app.window.global::<ui::Shell>().set_question("".into());
-                if yes {
-                    app.leave_game();
+                let shell = app.window.global::<ui::Shell>();
+                shell.set_question("".into());
+                let work = app.question.take();
+                if yes && let Some(work) = work {
+                    work(app, shell.get_question_value().into());
+                }
+                app.window.invoke_focus_board();
+            });
+        });
+        shell.on_undo(|| {
+            with(|app| {
+                app.window.global::<ui::Shell>().set_toast("".into());
+                if let Some(undo) = app.undo.take() {
+                    undo(app, ());
                 }
             });
         });
+        shell.on_toast_done(|| with(|app| drop(app.undo.take())));
+        shell.on_page_changed(|| with(|app| app.page_changed()));
+    }
+
+    /// A page reads its data when it becomes visible.
+    pub fn page_changed(&self) {
+        let page = self.window.global::<ui::Shell>().get_page();
+        if page == ui::Page::Library {
+            self.show_library();
+        }
     }
 
     /// Starts or stops the thread that moves the clocks of the window. With

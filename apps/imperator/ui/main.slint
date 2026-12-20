@@ -1,10 +1,14 @@
 import { Theme, Scheme } from "theme.slint";
 import { Board, BoardData, Look } from "board.slint";
-import { Btn, Kind, Icon, Card, Caption, Words, Field } from "widgets.slint";
+import { Btn, Kind, Icon, Card, Caption, Words, Field, Segments } from "widgets.slint";
 import { GamePage, GameData, SideData, MoveList } from "game.slint";
 import { SetupPage, SetupData } from "setup.slint";
+import { MakerPage, MakerData } from "maker.slint";
+import { EditorPage, EditorData } from "editor.slint";
+import { LibraryPage, LibraryData } from "library.slint";
+import { ReviewPanel, ReviewData } from "review.slint";
 
-export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData }
+export { Theme, Scheme, BoardData, Look, GameData, SideData, SetupData, MakerData, EditorData, LibraryData, ReviewData }
 
 export enum Page { play, library, train, friend, lichess, screen, settings }
 
@@ -18,6 +22,8 @@ export global Shell {
     in property <string> question;
     in property <string> question-text;
     in property <string> yes;
+    in property <bool> question-field;
+    in-out property <string> question-value;
 
     callback undo();
     callback toast-done();
@@ -126,10 +132,20 @@ export component MainWindow inherits Window {
         content := Rectangle {
             x: root.rail;
             width: parent.width - root.rail;
-            if Shell.page == Page.play && !Shell.board: SetupPage { }
+            property <bool> setup: Shell.page == Page.play && !Shell.board;
+            if self.setup && !MakerData.open && !EditorData.open: SetupPage { }
+            if self.setup && MakerData.open: MakerPage { }
+            if self.setup && EditorData.open && !MakerData.open: EditorPage { }
             if Shell.page == Page.play && Shell.board: GamePage {
-                MoveList { }
+                if GameData.can-review: Segments {
+                    label: @tr("Panel");
+                    options: [@tr("Moves"), @tr("Coach")];
+                    current <=> SideData.tab;
+                }
+                if SideData.tab == 0 || !GameData.can-review: MoveList { }
+                if SideData.tab == 1 && GameData.can-review: ReviewPanel { }
             }
+            if Shell.page == Page.library: LibraryPage { }
         }
 
         if Shell.toast != "": Rectangle {
@@ -158,7 +174,13 @@ export component MainWindow inherits Window {
                 width: min(parent.width - 40px, 420px * Theme.zoom);
                 height: self.preferred-height;
                 title: Shell.question;
-                Words { text: Shell.question-text; }
+                if Shell.question-text != "": Words { text: Shell.question-text; }
+                if Shell.question-field: Field {
+                    label: Shell.question;
+                    text <=> Shell.question-value;
+                    accepted => { Shell.answer(true); }
+                    init => { self.take-focus(); }
+                }
                 HorizontalLayout {
                     alignment: end;
                     spacing: 8px;
