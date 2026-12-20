@@ -16,6 +16,7 @@ imperator-analysis.workspace = true
 imperator-brain.workspace = true
 imperator-core.workspace = true
 imperator-maia.workspace = true
+imperator-opponents.workspace = true
 imperator-stockfish.workspace = true
 imperator-timing.workspace = true
 rand.workspace = true

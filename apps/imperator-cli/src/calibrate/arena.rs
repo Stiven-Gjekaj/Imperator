@@ -65,6 +65,7 @@ impl Arena {
         &self,
         elo: u16,
         style: Style,
+        character: Option<&str>,
         opponent: Opponent,
         games: u32,
         seed: u64,
@@ -72,6 +73,11 @@ impl Arena {
         let mut command = Command::new(&self.fastchess);
         command.current_dir(&self.folder);
         self.imperator(&mut command, "Player", Level { elo, style })?;
+        if let Some(key) = character {
+            // The options before this one can come later, and the level of the
+            // character is the same.
+            command.arg(format!("option.Character={key}"));
+        }
         match opponent {
             Opponent::Stockfish(elo) => {
                 command.arg("-engine").args([
@@ -91,7 +97,8 @@ impl Arena {
         command.args(["-rounds", &games.div_ceil(2).to_string()]);
         command.args(["-games", "2", "-repeat", "-maxmoves", "200"]);
         command.args(["-concurrency", &self.concurrency.to_string()]);
-        command.args(["-pgnout", &format!("file=calibration-{elo}.pgn")]);
+        let name = character.map_or_else(|| elo.to_string(), str::to_string);
+        command.args(["-pgnout", &format!("file=calibration-{name}.pgn")]);
         let output = command
             .output()
             .with_context(|| format!("cannot start {}", self.fastchess.display()))?;

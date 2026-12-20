@@ -14,6 +14,7 @@ use std::time::Instant;
 use anyhow::{Context, ensure};
 use imperator_brain::{Brain, Calibration, Config, Level, Player, Style};
 use imperator_core::{Elo, Game, files};
+use imperator_opponents::Opponent as Character;
 
 use arena::{Arena, Opponent, STOCKFISH};
 use fit::{Point, Score, solve, style};
@@ -50,6 +51,9 @@ pub struct Arguments {
     /// Measures the levels of the table and does not change it.
     #[arg(long)]
     verify: bool,
+    /// Measures these opponents and not the levels, for example `pip,bruno`.
+    #[arg(long, value_delimiter = ',', conflicts_with = "levels")]
+    characters: Vec<String>,
 }
 
 fn program(name: &str) -> String {
@@ -97,6 +101,9 @@ pub fn run(arguments: &Arguments) -> anyhow::Result<()> {
     let text = std::fs::read_to_string(&arguments.table)
         .with_context(|| format!("cannot read {}", arguments.table.display()))?;
     let table = Calibration::from_json(&text)?;
+    if !arguments.characters.is_empty() {
+        return verify_characters(&arena, &table, &arguments.characters, arguments.games);
+    }
     if arguments.verify {
         return verify(&arena, &table, &levels, arguments.games);
     }
@@ -149,7 +156,7 @@ fn calibrate(
     for round in 0..arguments.rounds {
         let start = Instant::now();
         let seed = u64::from(elo) * 100 + u64::from(round);
-        let score = arena.play(elo, style(power), opponent, arguments.games, seed)?;
+        let score = arena.play(elo, style(power), None, opponent, arguments.games, seed)?;
         let strength = f64::from(opponent.elo()) + score.difference();
         println!(
             "{elo}: power {power:+.2}, {}, measured {strength:.0}, {:.0?}",
@@ -164,20 +171,57 @@ fn calibrate(
 }
 
 fn verify(arena: &Arena, table: &Calibration, levels: &[u16], games: u32) -> anyhow::Result<()> {
-    println!("| Level | Opponent | Games | Measured | Error | Standard error |");
-    println!("|---|---|---|---|---|---|");
+    title("Level");
     for &elo in levels {
-        let opponent = opponent(table, elo);
-        let style = table.style(Elo::nearest(elo.into()));
-        let score = arena.play(elo, style, opponent, games, u64::from(elo) + 7)?;
-        let strength = f64::from(opponent.elo()) + score.difference();
-        println!(
-            "| {elo} | {opponent} | {} | {strength:.0} | {:+.0} | {:.0} |",
-            score.games(),
-            strength - f64::from(elo),
-            score.error()
-        );
+        measure(arena, table, elo, None, games)?;
     }
+    Ok(())
+}
+
+/// Measures if the style of an opponent changes its level.
+fn verify_characters(
+    arena: &Arena,
+    table: &Calibration,
+    keys: &[String],
+    games: u32,
+) -> anyhow::Result<()> {
+    let all = Character::all();
+    title("Character");
+    for key in keys {
+        let (_, one) = all
+            .iter()
+            .find(|(name, _)| name == key)
+            .with_context(|| format!("there is no opponent {key}"))?;
+        let elo = imperator_opponents::elo(one).get();
+        measure(arena, table, elo, Some(key), games)?;
+    }
+    Ok(())
+}
+
+fn title(first: &str) {
+    println!("| {first} | Opponent | Games | Measured | Error | Standard error |");
+    println!("|---|---|---|---|---|---|");
+}
+
+fn measure(
+    arena: &Arena,
+    table: &Calibration,
+    elo: u16,
+    character: Option<&str>,
+    games: u32,
+) -> anyhow::Result<()> {
+    let opponent = opponent(table, elo);
+    let style = table.style(Elo::nearest(elo.into()));
+    let seed = u64::from(elo) + 7;
+    let score = arena.play(elo, style, character, opponent, games, seed)?;
+    let strength = f64::from(opponent.elo()) + score.difference();
+    let name = character.map_or_else(|| elo.to_string(), |key| format!("{key} ({elo})"));
+    println!(
+        "| {name} | {opponent} | {} | {strength:.0} | {:+.0} | {:.0} |",
+        score.games(),
+        strength - f64::from(elo),
+        score.error()
+    );
     Ok(())
 }
 
