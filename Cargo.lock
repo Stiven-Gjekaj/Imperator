@@ -3574,6 +3574,7 @@ dependencies = [
  "imperator-models",
  "imperator-opponents",
  "imperator-timing",
+ "keyring",
  "rand",
  "rfd",
  "rodio",

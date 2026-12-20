@@ -19,6 +19,7 @@ mod pick;
 mod prefs;
 mod review_view;
 mod roster;
+mod secrets;
 mod settings_view;
 mod setup;
 mod setup_view;
