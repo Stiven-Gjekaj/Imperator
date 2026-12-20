@@ -1,13 +1,18 @@
 //! Writes positions, games, and reviews to files.
 //!
+//! - [`Theme`] has the colors, the pieces, and the sounds. It is one file that
+//!   a person can share.
+//!
 //! Data from a file is never a path, and each part has a size limit.
 
 mod drawing;
 mod error;
+mod theme;
 mod wave;
 
 pub use drawing::svg_to_png;
 pub use error::ExportError;
+pub use theme::{Board, Color, Colors, PieceSet, Sound, SoundSet, Theme};
 
 /// Text from a file for one line: no control signs, no signs that turn the
 /// direction of the text, and not too long.
