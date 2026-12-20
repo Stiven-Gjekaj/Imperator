@@ -1,1 +1,21 @@
-export component MainWindow inherits Window { }
+import { Theme, Scheme } from "theme.slint";
+import { Board, BoardData, Look } from "board.slint";
+
+export { Theme, Scheme, BoardData, Look }
+
+export component MainWindow inherits Window {
+    title: "Imperator";
+    preferred-width: 1080px;
+    preferred-height: 720px;
+    min-width: 480px;
+    min-height: 480px;
+    background: Theme.back;
+    default-font-size: Theme.body;
+
+    Board {
+        x: 16px;
+        y: 16px;
+        width: parent.width - 32px;
+        height: parent.height - 32px;
+    }
+}

@@ -1,0 +1,283 @@
+// The chess board. Rust owns the rules and the state, see src/board.rs. This
+// file draws them, and tells Rust which square the person touches.
+
+import { Theme } from "theme.slint";
+
+export struct Man {
+    // White king, queen, rook, bishop, knight, pawn, then the same for Black.
+    kind: int,
+    file: int,
+    rank: int,
+    alive: bool,
+    glide: bool,
+}
+
+export struct Sign {
+    last: bool,
+    check: bool,
+    selected: bool,
+    target: bool,
+    waits: bool,
+    hint: bool,
+    cursor: bool,
+    full: bool,
+    name: string,
+}
+
+export struct Shape {
+    outline: string,
+    tint: int,
+}
+
+export global Look {
+    in property <[image]> pieces;
+    in property <color> light: #efdcc3;
+    in property <color> dark: #a9704f;
+    in property <color> last: #e3bf6e90;
+    in property <color> select: #8e2a6380;
+    in property <color> wait: #4f78b890;
+    in property <color> check: #e0342f;
+    in property <color> target: #1a0a1459;
+    // The colors of the drawn shapes: the usual one, then with the Shift, Alt,
+    // and Control keys.
+    in property <[color]> tints: [#2f8f46c0, #c8321ec0, #2a68c0c0, #e0a020d0];
+    in property <bool> coordinates: true;
+    in property <bool> show-targets: true;
+    in property <bool> show-last: true;
+    in property <bool> show-check: true;
+    in property <bool> blind: false;
+    in property <duration> slide: 180ms;
+}
+
+export global BoardData {
+    in property <[Man]> men;
+    in property <[Sign]> signs;
+    in property <[Shape]> shapes;
+    in property <bool> flipped;
+    // The file of a pawn that waits for its new piece, or -1.
+    in property <int> promotion: -1;
+    in property <bool> promotion-white;
+    in property <string> summary;
+
+    // The place in `men` of the piece that the hand has, or -1.
+    callback press(square: int) -> int;
+    callback release(square: int);
+    callback draw-from(square: int);
+    callback draw-to(square: int, tint: int);
+    // 0 is a queen, then a rook, a bishop, and a knight. -1 stops the move.
+    callback promote(choice: int);
+    callback step(right: int, up: int);
+    callback enter();
+    callback cancel();
+    callback focus(has: bool);
+}
+
+component Choice inherits Rectangle {
+    in property <int> kind;
+    callback clicked <=> touch.clicked;
+    background: touch.has-hover ? Theme.gold : Theme.raised;
+    accessible-role: button;
+    accessible-label: kind == 1 || kind == 7 ? @tr("Queen") : kind == 2 || kind == 8 ? @tr("Rook") : kind == 3 || kind == 9 ? @tr("Bishop") : @tr("Knight");
+    accessible-action-default => { touch.clicked(); }
+    Image {
+        source: Look.pieces[root.kind];
+        width: 88%;
+        height: 88%;
+    }
+    touch := TouchArea { mouse-cursor: pointer; }
+}
+
+export component Board inherits Rectangle {
+    // The board is a square inside the space that it gets.
+    property <length> side: floor(min(root.width, root.height) / 8px) * 8px;
+    property <length> cell: root.side / 8;
+    property <int> lifted: -1;
+    in property <bool> active: true;
+
+    pure function across(file: int) -> int { BoardData.flipped ? 7 - file : file }
+    pure function down(rank: int) -> int { BoardData.flipped ? rank : 7 - rank }
+    pure function at(x: length, y: length) -> int {
+        x < 0 || y < 0 || x >= root.side || y >= root.side ? -1
+            : across(floor(x / root.cell)) + 8 * (BoardData.flipped ? floor(y / root.cell) : 7 - floor(y / root.cell))
+    }
+
+    accessible-role: groupbox;
+    accessible-label: @tr("Chess board");
+    accessible-description: BoardData.summary;
+
+    keys := FocusScope {
+        enabled: root.active;
+        focus-on-click: false;
+        focus-changed-event => { BoardData.focus(self.has-focus); }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow) { BoardData.step(-1, 0); return accept; }
+            if (event.text == Key.RightArrow) { BoardData.step(1, 0); return accept; }
+            if (event.text == Key.UpArrow) { BoardData.step(0, 1); return accept; }
+            if (event.text == Key.DownArrow) { BoardData.step(0, -1); return accept; }
+            if (event.text == Key.Return || event.text == Key.Space) { BoardData.enter(); return accept; }
+            if (event.text == Key.Escape) { BoardData.cancel(); return accept; }
+            reject
+        }
+    }
+
+    area := Rectangle {
+        width: root.side;
+        height: root.side;
+        clip: true;
+        border-radius: 4px;
+
+        for sign[square] in BoardData.signs: Rectangle {
+            property <int> file: square.mod(8);
+            property <int> rank: floor(square / 8);
+            x: root.across(self.file) * root.cell;
+            y: root.down(self.rank) * root.cell;
+            width: root.cell;
+            height: root.cell;
+            background: (self.file + self.rank).mod(2) == 0 ? Look.dark : Look.light;
+            accessible-role: button;
+            accessible-label: sign.name;
+            accessible-checked: sign.selected;
+            accessible-action-default => {
+                BoardData.press(square);
+                BoardData.release(square);
+            }
+
+            if sign.last && Look.show-last: Rectangle { background: Look.last; }
+            if sign.selected: Rectangle { background: Look.select; }
+            if sign.waits: Rectangle { background: Look.wait; }
+            if sign.check && Look.show-check: Rectangle {
+                background: @radial-gradient(circle, Look.check 10%, Look.check.with-alpha(0.75) 45%, Look.check.with-alpha(0) 95%);
+            }
+            if sign.hint: Rectangle {
+                border-width: root.cell * 0.07;
+                border-color: Theme.accent;
+            }
+            if sign.target && !sign.full && Look.show-targets: Rectangle {
+                width: root.cell * 0.3;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: Look.target;
+            }
+            if sign.target && sign.full && Look.show-targets: Rectangle {
+                width: root.cell * 0.94;
+                height: self.width;
+                border-radius: self.width / 2;
+                border-width: root.cell * 0.09;
+                border-color: Look.target;
+            }
+
+            if Look.coordinates && root.across(self.file) == 0: Text {
+                x: root.cell * 0.05;
+                y: root.cell * 0.02;
+                text: rank + 1;
+                color: (file + rank).mod(2) == 0 ? Look.light : Look.dark;
+                font-size: max(9px, root.cell * 0.17);
+                font-weight: 700;
+            }
+            if Look.coordinates && root.down(self.rank) == 7: Text {
+                x: root.cell * 0.95 - self.width;
+                y: root.cell * 0.97 - self.height;
+                text: file == 0 ? "a" : file == 1 ? "b" : file == 2 ? "c" : file == 3 ? "d" : file == 4 ? "e" : file == 5 ? "f" : file == 6 ? "g" : "h";
+                color: (file + rank).mod(2) == 0 ? Look.light : Look.dark;
+                font-size: max(9px, root.cell * 0.17);
+                font-weight: 700;
+            }
+        }
+
+        for man[place] in BoardData.men: Image {
+            // The animation is on the square and not on the place in pixels.
+            // Thus a piece does not swim when the window changes its size.
+            property <float> across: root.across(man.file);
+            property <float> down: root.down(man.rank);
+            animate across, down {
+                duration: man.glide && Theme.motion ? Look.slide : 0ms;
+                easing: ease-out;
+            }
+            visible: man.alive && root.lifted != place && !Look.blind;
+            x: self.across * root.cell;
+            y: self.down * root.cell;
+            width: root.cell;
+            height: root.cell;
+            source: Look.pieces[man.kind];
+        }
+
+        for shape in BoardData.shapes: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 8;
+            viewbox-height: 8;
+            commands: shape.outline;
+            fill: Look.tints[shape.tint];
+            stroke-width: 0;
+        }
+
+        for sign[square] in BoardData.signs: Rectangle {
+            x: root.across(square.mod(8)) * root.cell;
+            y: root.down(floor(square / 8)) * root.cell;
+            width: root.cell;
+            height: root.cell;
+            if sign.cursor: Rectangle {
+                border-width: max(2px, root.cell * 0.06);
+                border-color: Theme.gold;
+                border-radius: 3px;
+                Rectangle {
+                    x: parent.border-width;
+                    y: parent.border-width;
+                    width: parent.width - 2 * parent.border-width;
+                    height: parent.height - 2 * parent.border-width;
+                    border-width: 1px;
+                    border-color: #1a0a14;
+                }
+            }
+        }
+
+        touch := TouchArea {
+            enabled: root.active;
+            mouse-cursor: root.lifted >= 0 ? grabbing : default;
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left) {
+                    if (event.kind == PointerEventKind.down) {
+                        root.lifted = BoardData.press(root.at(self.mouse-x, self.mouse-y));
+                    } else if (event.kind == PointerEventKind.up && root.lifted >= 0) {
+                        root.lifted = -1;
+                        BoardData.release(root.at(self.mouse-x, self.mouse-y));
+                    } else if (event.kind == PointerEventKind.cancel) {
+                        root.lifted = -1;
+                    }
+                }
+                if (event.button == PointerEventButton.right) {
+                    if (event.kind == PointerEventKind.down) {
+                        root.lifted = -1;
+                        BoardData.draw-from(root.at(self.mouse-x, self.mouse-y));
+                    } else if (event.kind == PointerEventKind.up) {
+                        BoardData.draw-to(
+                            root.at(self.mouse-x, self.mouse-y),
+                            event.modifiers.shift ? 1 : event.modifiers.alt ? 2 : event.modifiers.control ? 3 : 0);
+                    }
+                }
+            }
+        }
+
+        if root.lifted >= 0 && !Look.blind: Image {
+            x: touch.mouse-x - self.width / 2;
+            y: touch.mouse-y - self.height / 2;
+            width: root.cell * 1.12;
+            height: self.width;
+            source: Look.pieces[BoardData.men[root.lifted].kind];
+        }
+
+        if BoardData.promotion >= 0: Rectangle {
+            background: Theme.shade;
+            TouchArea { clicked => { BoardData.promote(-1); } }
+            for kind[place] in [1, 4, 2, 3]: Choice {
+                property <bool> top: BoardData.promotion-white != BoardData.flipped;
+                x: root.across(BoardData.promotion) * root.cell;
+                y: (self.top ? place : 7 - place) * root.cell;
+                width: root.cell;
+                height: root.cell;
+                kind: kind + (BoardData.promotion-white ? 0 : 6);
+                clicked => { BoardData.promote(kind - 1); }
+            }
+        }
+    }
+}
