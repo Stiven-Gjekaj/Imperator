@@ -1,1 +1,3 @@
-//! Makes lessons and training from the analysis of a game.
+//! Turns the analysis of a game into lessons and training.
+
+pub mod phase;
