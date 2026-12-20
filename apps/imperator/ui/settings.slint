@@ -384,7 +384,7 @@ component ProgramSection inherits VerticalLayout {
             ListView {
                 x: 10px;
                 width: parent.width - 20px;
-                for line in SettingsData.licenses: Text { width: parent.viewport-width; text: line; color: Theme.text; font-size: Theme.small; wrap: word-wrap; }
+                for line in SettingsData.licenses: Text { width: parent.content-width; text: line; color: Theme.text; font-size: Theme.small; wrap: word-wrap; }
             }
         }
     }
