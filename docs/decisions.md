@@ -177,3 +177,66 @@ The plan is in [PROGRESS.md](../PROGRESS.md).
 - A CPU uses this file first, if it is in `models/`. The script is optional,
   because it needs the `onnx` package. A graphics card uses fp16.
 - The stronger optimizations of ONNX Runtime do not make it faster.
+
+## 2026-12-20: The window toolkit and the license
+
+- The application uses Slint. Slint has the GPL-3.0-only as one of its
+  licenses, and Imperator uses that one.
+- The source code of Imperator stays under the GPL-3.0-or-later. The complete
+  application is under the GPL version 3, because of Slint.
+- The engine programs do not use Slint. Their license does not change.
+
+## 2026-12-20: The parts on Windows
+
+- ONNX Runtime for Windows has the code for DirectML. Imperator does not use
+  it.
+- The license of `DirectML.dll` does not permit a program with the GPL to
+  carry it. Thus each program loads it only on request, and the packages do
+  not have it.
+
+## 2026-12-20: The video export
+
+- The video export uses OpenH264. Its license is for the code only.
+- In some countries a company needs a separate license for the patents of
+  H.264. `assets/LICENSES.md` tells this.
+
+## 2026-12-20: The memory
+
+- The application keeps an fp16 model as fp32 numbers in memory that is not
+  part of the heap. The system then gets the memory back.
+- This halves the memory of the model and makes it two times faster on the
+  CPU. The 79M fp16 model now gives the move of version 1 in 1,183 of 1,200
+  positions. The fp32 file gives it in 1,200.
+- Stockfish in the application has a hash table of 64 MB, and not 512 MB. A
+  move has 50,000 nodes, so 64 MB is sufficient. With 512 MB, a game at 2800
+  needs more than 1 GB.
+
+## 2026-12-20: A file dragged onto the window
+
+- Wayland does not tell the window about a dragged file. On Wayland, the
+  import buttons do this work.
+
+## 2026-12-20: The backup
+
+- A backup has the library, the settings, the friend list, the own opponents,
+  the own theme, and the boards that the screen player learned.
+- It does not have the key of the friend identity or the Lichess token. These
+  are in the key store of the system, and a file is not a safe place for them.
+- It does not have the puzzle database, because a person can download it
+  again.
+- A restore closes a complete game on the board. A game that runs stays on
+  the board, but it gets a new number in the restored library. A review that
+  runs during a restore does not write its result.
+
+## 2026-12-20: The questions of the specification
+
+The author did not answer the questions of section 24 of
+[SPEC.md](SPEC.md). The work follows each recommendation:
+
+- Signing: no certificate. The packages have no signature.
+- The relay: the public relays of `iroh`. The address of an own relay is a
+  setting.
+- The second language: none yet. All texts are in a translation file, so a
+  person who speaks a language can add it.
+- The screen player: it is in the application, and `imperator-otb` stays. The
+  test on a real screen is not done.
