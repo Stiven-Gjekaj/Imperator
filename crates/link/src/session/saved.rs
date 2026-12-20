@@ -130,6 +130,8 @@ impl Session {
         session.dispute = Duration::from_millis(saved.dispute);
         let elapsed = Duration::from_millis(saved.elapsed);
         session.clock.set(elapsed, false, now);
+        // The window shows the game before the other person is there.
+        session.show_board(now);
         Ok(session)
     }
 }

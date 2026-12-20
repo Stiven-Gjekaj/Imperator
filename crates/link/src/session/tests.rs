@@ -125,7 +125,7 @@ impl World {
             }
         }
         for i in 0..self.nodes.len() {
-            if self.now.as_millis() % 50 == 0 {
+            if self.now.as_millis().is_multiple_of(50) {
                 self.nodes[i].session.tick(self.now);
             }
             self.collect(i);
