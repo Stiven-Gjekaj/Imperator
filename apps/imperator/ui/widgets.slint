@@ -119,13 +119,43 @@ export component Btn inherits Rectangle {
     }
 }
 
-// One choice from a few.
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked <=> area.clicked;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius - 2px;
+    background: root.on ? Theme.accent : area.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => { area.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text {
+            text: root.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: root.on ? Theme.accent-text : Theme.text;
+            font-size: Theme.body;
+            font-weight: 500;
+            overflow: elide;
+        }
+    }
+    area := TouchArea { mouse-cursor: pointer; }
+}
+
+// One choice from a few. A narrow window shows them in two lines.
 export component Segments inherits Rectangle {
     in property <[string]> options;
     in-out property <int> current;
     in property <string> label;
     callback selected(index: int);
-    min-height: Theme.control;
+    property <bool> tight: size.preferred-width + 6px > root.width;
+    property <int> columns: ceil(root.options.length / 2);
+    min-height: root.tight ? 2 * Theme.control - 4px : Theme.control;
     vertical-stretch: 0;
     border-radius: Theme.radius;
     border-width: 1px;
@@ -139,32 +169,36 @@ export component Segments inherits Rectangle {
             root.selected(index);
         }
     }
-    HorizontalLayout {
+    // Only the width of these texts is important.
+    size := HorizontalLayout {
+        visible: false;
+        spacing: 2px;
+        for option in root.options: HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            Text { text: option; font-size: Theme.body; font-weight: 500; overflow: elide; }
+        }
+    }
+    if !root.tight: HorizontalLayout {
         padding: 3px;
         spacing: 2px;
-        for option[index] in root.options: Rectangle {
-            horizontal-stretch: 1;
-            border-radius: Theme.radius - 2px;
-            background: index == root.current ? Theme.accent : area.has-hover ? Theme.hover : transparent;
-            animate background { duration: Theme.quick; }
-            accessible-role: radio-button;
-            accessible-label: option;
-            accessible-checked: index == root.current;
-            accessible-action-default => { root.pick(index); }
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
-                Text {
-                    text: option;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    color: index == root.current ? Theme.accent-text : Theme.text;
-                    font-size: Theme.body;
-                    font-weight: 500;
-                    overflow: elide;
-                }
-            }
-            area := TouchArea { mouse-cursor: pointer; clicked => { root.pick(index); } }
+        for option[index] in root.options: Segment {
+            text: option;
+            on: index == root.current;
+            clicked => { root.pick(index); }
+        }
+    }
+    if root.tight: Rectangle {
+        property <length> part: (self.width - 6px) / root.columns;
+        property <length> line: (self.height - 6px) / 2;
+        for option[index] in root.options: Segment {
+            x: 3px + mod(index, root.columns) * parent.part;
+            y: 3px + floor(index / root.columns) * parent.line;
+            width: parent.part;
+            height: parent.line;
+            text: option;
+            on: index == root.current;
+            clicked => { root.pick(index); }
         }
     }
     keys := FocusScope {
