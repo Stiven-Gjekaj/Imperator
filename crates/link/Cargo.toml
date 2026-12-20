@@ -1,0 +1,12 @@
+[package]
+name = "imperator-link"
+description = "Plays a game between two computers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]

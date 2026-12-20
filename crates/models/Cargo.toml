@@ -1,0 +1,12 @@
+[package]
+name = "imperator-models"
+description = "Downloads the models and Stockfish, and checks them."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
