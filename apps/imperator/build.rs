@@ -1,4 +1,4 @@
-//! Compiles the window and puts the translations into the program.
+//! Compiles the window and puts the translations and the icon into the program.
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
@@ -10,6 +10,7 @@ fn main() {
     let source = home.join("lang");
     println!("cargo:rerun-if-changed={}", source.display());
     println!("cargo:rerun-if-env-changed=IMPERATOR_TEST_LANGUAGE");
+    windows(&home);
 
     // The compiler of the window wants the folders of gettext.
     let target = out.join("lang");
@@ -42,6 +43,34 @@ fn main() {
         config = config.with_bundled_translations(target);
     }
     slint_build::compile_with_config("ui/main.slint", config).expect("the .slint files compile");
+}
+
+/// The icon of the program, and no need for `DirectML.dll`.
+///
+/// ONNX Runtime has the code for DirectML on Windows, but Imperator does not
+/// use it. Windows thus loads the library only if somebody asks for it, and
+/// the package does not have it. Its license does not permit a program with
+/// the GPL to carry it.
+fn windows(home: &Path) {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+        return;
+    }
+    if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-arg-bins=delayimp.lib");
+    }
+    #[cfg(windows)]
+    {
+        let icon = home.join("../../assets/icon/imperator.ico");
+        println!("cargo:rerun-if-changed={}", icon.display());
+        let mut resource = winresource::WindowsResource::new();
+        resource.set_icon(&icon.to_string_lossy());
+        resource.set("ProductName", "Imperator");
+        resource.set("FileDescription", "Imperator");
+        resource.compile().expect("the icon goes into the program");
+    }
+    #[cfg(not(windows))]
+    let _ = home;
 }
 
 fn files(folder: &Path) -> Vec<(String, String)> {
