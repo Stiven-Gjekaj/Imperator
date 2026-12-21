@@ -111,7 +111,7 @@ item in the real application.
 | I1 to I6 | Done against a local server. No game on Lichess, because that needs a bot account of the author. |
 | S1 to S3 | Done. S4 is not done: it needs a real screen and a real mouse. |
 | A1 to A9 | Done, window. Nobody used a screen reader for A6. A7 has English only. |
-| K1, K2 | Done for macOS. The Windows installer and the AppImage are built only by the release workflow, which did not run yet. |
+| K1, K2 | Done for macOS. The release workflow of 2.0.0 built the Windows installer and the two AppImages. Nobody installed them on a real computer. |
 | K3 | Not done. A signature needs a certificate that costs money. `CODESIGN_IDENTITY` in `scripts/package.py` is the place for it. |
 | K4 | Done. |
 | K5 | The files for Homebrew, winget, and Flathub are in `packaging/stores`. Nobody sent them to the stores. |
