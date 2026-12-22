@@ -154,7 +154,7 @@ impl Tracker {
 
 /// The one or two moves from a game to a board. There is no result if two
 /// different answers are possible.
-fn moves_to(game: &Game, board: &Board) -> Option<Vec<Move>> {
+pub(crate) fn moves_to(game: &Game, board: &Board) -> Option<Vec<Move>> {
     let start = game.position();
     let after = |m: Move| {
         let mut next = start.clone();

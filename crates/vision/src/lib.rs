@@ -5,11 +5,13 @@ mod gray;
 mod grid;
 mod patch;
 pub mod permission;
+mod scan;
 mod templates;
 mod tracker;
 
 pub use capture::{Area, CaptureError, Display, Screen};
 pub use grid::Grid;
+pub use scan::{Hint, scan};
 pub use templates::{TemplateError, Templates};
 pub use tracker::{Seen, Tracker};
 
