@@ -2,6 +2,18 @@
 
 Each section lists the changes of one release, newest first.
 
+## Not released
+
+### The screen player
+
+- The player starts from the position on the board. A person makes the first
+  moves, and the program continues for Black or for White. It finds the
+  position, the side at the bottom, and the side that moves next. The page has
+  a choice for the next move, because a board does not always show it.
+- The small window with Pause and Stop is not there now, because it could cover
+  the board. The page has the two buttons. Escape makes a pause in each
+  window, and Shift and Escape stop the player.
+
 ## 2.0.0 - 2026-12-20
 
 Imperator is now a chess game with a window. It has its own opponents and its

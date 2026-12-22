@@ -240,3 +240,22 @@ The author did not answer the questions of section 24 of
   person who speaks a language can add it.
 - The screen player: it is in the application, and `imperator-otb` stays. The
   test on a real screen is not done.
+
+## 2026-12-22: The position on the screen
+
+- With no FEN, the screen player starts from the position on the board. Two
+  equal pictures must show it, because a piece can move in one of them.
+- A board that is one or two moves after the start gives the exact game.
+- In a different position, the pawns tell which side is at the bottom. If they
+  do not tell it, the side of the program is at the bottom.
+- The next move belongs to the side that the person selects, then to the side
+  of the program. A side in check always moves next.
+- A king and a rook on their first squares can castle. The program cannot see
+  that one of them moved before. It also cannot see that a pawn can take in
+  passing. A FEN gives these exactly.
+- `imperator-otb` does not change. It starts from the first position or from
+  `--fen`.
+- The author removed the small window above all other windows, because it could
+  cover the board. The page and Escape do the same work.
+- The rule for the boards does not change: local boards only, where each
+  player knows about the program.
