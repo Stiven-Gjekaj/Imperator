@@ -7,8 +7,8 @@ use std::time::Duration;
 use image::{Rgba, RgbaImage, imageops};
 use imperator_control::{Hand, Method, Mouse, MouseError, Point, Speed};
 use imperator_core::Game;
-use imperator_otb::{Flags, Mind, Note, Table, open};
-use imperator_vision::{Area, CaptureError, Grid, Screen, Templates};
+use imperator_otb::{Flags, Mind, Note, Start, Table, open};
+use imperator_vision::{Area, CaptureError, Grid, Hint, Screen, Templates};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 use shakmaty::{Board, ByColor, Color, Move, Piece, Position, Role, Square};
@@ -228,6 +228,16 @@ impl Scene {
         sides: ByColor<bool>,
         end: impl Fn(&Note) -> bool,
     ) -> Vec<Note> {
+        self.run_from(Game::default(), script, sides, end)
+    }
+
+    fn run_from(
+        &self,
+        start: impl Into<Start>,
+        script: &'static str,
+        sides: ByColor<bool>,
+        end: impl Fn(&Note) -> bool,
+    ) -> Vec<Note> {
         let device = Device(self.world.clone());
         let flags = self.flags.clone();
         let hand = Hand::new(
@@ -236,12 +246,7 @@ impl Scene {
             StdRng::seed_from_u64(1),
             flags.pause.clone(),
         );
-        let eyes = open(
-            device,
-            self.templates.clone(),
-            Game::default(),
-            flags.clone(),
-        );
+        let eyes = open(device, self.templates.clone(), start, flags.clone());
         let mut notes = Vec::new();
         let quit = flags.quit.clone();
         // A test that fails must not run for all time.
@@ -358,4 +363,42 @@ fn follows_a_human_and_a_window_that_moves() {
     let notes = scene.run(game, sides, |note| *note == Note::Played("3... a6".into()));
     human.join().unwrap();
     assert_eq!(scene.moves(), "e7e5 b8c6 a7a6", "{notes:?}");
+}
+
+const BLACK: ByColor<bool> = ByColor {
+    white: false,
+    black: true,
+};
+
+fn scan_for_black() -> Start {
+    Start::Scan(Hint {
+        side: Some(Color::Black),
+        turn: None,
+    })
+}
+
+#[test]
+fn black_continues_after_white_moved() {
+    let scene = Scene::new(0);
+    scene.world.lock().unwrap().game.play_uci("e2e4").unwrap();
+    let played = |note: &Note| *note == Note::Played("1... e5".into());
+    let notes = scene.run_from(scan_for_black(), "- e7e5", BLACK, played);
+    assert_eq!(scene.moves(), "e7e5");
+    let start = Note::Scanned {
+        bottom: Color::White,
+        turn: Color::Black,
+    };
+    assert_eq!(notes[0], start, "{notes:?}");
+}
+
+#[test]
+fn continues_from_the_middle_of_a_game() {
+    let scene = Scene::new(0);
+    let before = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1";
+    for text in before.split_whitespace() {
+        scene.world.lock().unwrap().game.play_uci(text).unwrap();
+    }
+    let played = |note: &Note| matches!(note, Note::Played(_));
+    let notes = scene.run_from(scan_for_black(), "g8f6", BLACK, played);
+    assert_eq!(scene.moves(), "g8f6", "{notes:?}");
 }

@@ -227,7 +227,7 @@ fn watch(arguments: &Look) -> anyhow::Result<()> {
     for event in imperator_otb::open(screen, templates, game, flags) {
         let event = event?;
         match event.what {
-            What::Found => println!("I see the board."),
+            What::Found | What::Scanned => println!("I see the board."),
             What::NewGame => println!("A new game starts."),
             What::Unclear => println!("The board does not show a position of this game."),
             What::Clear => println!("I see the position again."),

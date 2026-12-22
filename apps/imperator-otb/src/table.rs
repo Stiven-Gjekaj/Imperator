@@ -24,6 +24,11 @@ pub enum Note {
     /// There is no board on the screen for some seconds.
     NoBoard,
     Found(Color),
+    /// The program continues from the position on the board.
+    Scanned {
+        bottom: Color,
+        turn: Color,
+    },
     /// A move in standard notation, with its number.
     Played(String),
     NewGame,
@@ -48,6 +53,15 @@ impl fmt::Display for Note {
             Note::Found(bottom) => {
                 let name = bottom.fold_wb("White", "Black");
                 write!(f, "I see the board. {name} is at the bottom.")
+            }
+            Note::Scanned { bottom, turn } => {
+                let bottom = bottom.fold_wb("White", "Black");
+                let turn = turn.fold_wb("White", "Black");
+                write!(
+                    f,
+                    "I continue from the position on the board. {bottom} is at the bottom, \
+                     and {turn} moves next."
+                )
             }
             Note::Played(text) => f.write_str(text),
             Note::NewGame => f.write_str("A new game starts."),
@@ -174,6 +188,10 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             self.unclear = now.what == What::Unclear;
             match now.what {
                 What::Found => (self.note)(Note::Found(now.place.bottom)),
+                What::Scanned => (self.note)(Note::Scanned {
+                    bottom: now.place.bottom,
+                    turn: now.game.position().turn(),
+                }),
                 What::Clear => (self.note)(Note::Clear),
                 What::Unclear => (self.note)(Note::Unclear),
                 What::NewGame => {

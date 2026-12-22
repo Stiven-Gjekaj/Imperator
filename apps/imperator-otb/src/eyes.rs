@@ -7,7 +7,9 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, Sender, bounded};
 use image::RgbaImage;
 use imperator_core::Game;
-use imperator_vision::{Area, CaptureError, Grid, Screen, Seen, Templates, Tracker, read};
+use imperator_vision::{
+    Area, CaptureError, Grid, Hint, Screen, Seen, Templates, Tracker, read, scan,
+};
 use shakmaty::{Board, Color, Move, Position};
 
 use crate::Flags;
@@ -32,11 +34,29 @@ pub struct Place {
     pub bottom: Color,
 }
 
+/// The position at the start.
+#[derive(Clone, Debug)]
+pub enum Start {
+    /// The board must show the last position of this game, or the first
+    /// position of a game.
+    Game(Game),
+    /// The program takes the position that the board shows.
+    Scan(Hint),
+}
+
+impl From<Game> for Start {
+    fn from(game: Game) -> Start {
+        Start::Game(game)
+    }
+}
+
 /// What changed on the board.
 #[derive(Clone, Debug, PartialEq)]
 pub enum What {
     /// The program found the board, or found it at a different place.
     Found,
+    /// The program found the board, and its position is the start of the game.
+    Scanned,
     Played(Vec<Move>),
     NewGame,
     /// The board does not show a position of the game.
@@ -58,12 +78,11 @@ pub type Eyes = Receiver<Result<Event, CaptureError>>;
 /// The area for the next picture. `None` is the full screen.
 type Target = Arc<Mutex<Option<Area>>>;
 
-/// Starts to look at a screen. The board must show the last position of
-/// `game`, or the first position of a game.
+/// Starts to look at a screen.
 pub fn open(
     screen: impl Screen + Send + 'static,
     templates: Templates,
-    game: Game,
+    start: impl Into<Start>,
     flags: Flags,
 ) -> Eyes {
     let target = Target::default();
@@ -72,7 +91,8 @@ pub fn open(
     let full = screen.area();
     let reader = Reader {
         templates,
-        game,
+        start: start.into(),
+        scanned: None,
         full,
         target: target.clone(),
         tracker: None,
@@ -120,8 +140,10 @@ fn capture(
 
 struct Reader {
     templates: Templates,
-    /// The game that the board must show at the start.
-    game: Game,
+    start: Start,
+    /// The result of the last scan. A piece that moves can give a wrong one,
+    /// so the program waits for two equal results.
+    scanned: Option<(Color, Game)>,
     full: Area,
     target: Target,
     tracker: Option<(Tracker, Place)>,
@@ -170,9 +192,23 @@ impl Reader {
     /// Looks for the board on the full screen.
     fn search(&mut self, image: &RgbaImage) -> Option<What> {
         let grid = Grid::find(image)?;
-        let game = match &self.tracker {
-            Some((tracker, _)) => tracker.game().clone(),
-            None => self.game.clone(),
+        let game = match (&self.tracker, &self.start) {
+            (Some((tracker, _)), _) => tracker.game().clone(),
+            (None, Start::Game(game)) => game.clone(),
+            (None, Start::Scan(hint)) => {
+                let now = scan(image, &grid, &self.templates, *hint);
+                let last = std::mem::replace(&mut self.scanned, now.clone());
+                let (bottom, game) = now?;
+                let same = last.is_some_and(|(side, old)| {
+                    side == bottom && old.positions() == game.positions()
+                });
+                if same {
+                    self.watch(image, grid, bottom, game);
+                    self.told = false;
+                    return Some(What::Scanned);
+                }
+                return None;
+            }
         };
         let shows = |board: &Board| {
             [Color::White, Color::Black]
@@ -190,6 +226,13 @@ impl Reader {
             read(image, &grid, bottom, &self.templates).ok()?;
             (bottom, game, None)
         };
+        self.watch(image, grid, bottom, game);
+        self.told &= what.is_none();
+        what
+    }
+
+    /// Follows the game on the part of the screen with the board.
+    fn watch(&mut self, image: &RgbaImage, grid: Grid, bottom: Color, game: Game) {
         let (area, grid) = self.full.around(&grid, image.width());
         let scale = image.width() as f32 / self.full.width as f32;
         let place = Place {
@@ -200,9 +243,7 @@ impl Reader {
         };
         let tracker = Tracker::new(self.templates.clone(), grid, bottom, game);
         self.tracker = Some((tracker, place));
-        self.told &= what.is_none();
         self.look_at(Some(area));
-        what
     }
 
     fn follow(&mut self, image: RgbaImage) -> Option<What> {
