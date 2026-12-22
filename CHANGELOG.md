@@ -2,7 +2,14 @@
 
 Each section lists the changes of one release, newest first.
 
-## Not released
+## 2.1.0 - 2026-12-22
+
+The screen player continues a game from the position on the board.
+
+**Not tested before this release:** the screen player on a real screen with the
+real mouse. The tests use a board in the memory. The packages do not have a
+signature from Apple or Microsoft, so the system can show a warning at the
+first start.
 
 ### The screen player
 
