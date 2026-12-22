@@ -200,30 +200,3 @@ export component ScreenPage inherits Rectangle {
         }
     }
 }
-
-// A small window above all other windows. It tells who has the mouse.
-export component MouseSign inherits Window {
-    in property <bool> paused;
-    // The program waits for the next game.
-    in property <bool> over;
-    in property <bool> dark;
-    callback pause();
-    callback stop();
-    title: "Imperator";
-    always-on-top: true;
-    resize-border-width: 0px;
-    width: 330px;
-    height: 96px;
-    background: root.paused || root.over ? #2c2331 : #b3301f;
-    VerticalLayout {
-        padding: 12px;
-        spacing: 10px;
-        Text { text: root.paused ? @tr("Pause. You have the mouse.") : root.over ? @tr("The game is over.") : @tr("Imperator controls the mouse"); color: #ffffff; font-size: 16px; font-weight: 700; }
-        HorizontalLayout {
-            alignment: start;
-            spacing: 8px;
-            Btn { text: root.paused ? @tr("Continue") : @tr("Pause"); clicked => { root.pause(); } }
-            Btn { text: @tr("Stop"); clicked => { root.stop(); } }
-        }
-    }
-}

@@ -858,7 +858,6 @@ msgid "The game is over, and the bot is offline."
 msgstr ""
 
 #: apps/imperator/src/lichess_view.rs
-#: apps/imperator/ui/screen.slint
 msgid "The game is over."
 msgstr ""
 
@@ -2748,10 +2747,6 @@ msgstr ""
 
 #: apps/imperator/ui/screen.slint
 msgid "Pause"
-msgstr ""
-
-#: apps/imperator/ui/screen.slint
-msgid "Pause. You have the mouse."
 msgstr ""
 
 #: apps/imperator/ui/screen.slint

@@ -48,15 +48,10 @@ const CLOCKS: [Option<(u64, u64)>; 6] = [
     Some((30, 20)),
 ];
 
-/// The player that runs, and the window that tells it.
-struct Live {
-    flags: Flags,
-    sign: ui::MouseSign,
-}
-
 #[derive(Default)]
 pub struct ScreenView {
-    live: RefCell<Option<Live>>,
+    /// The switches of the player that runs.
+    live: RefCell<Option<Flags>>,
     boards: RefCell<Vec<Known>>,
     learned: RefCell<Option<Templates>>,
     /// Counts the pictures, so that an old one changes nothing.
@@ -101,7 +96,7 @@ impl App {
         data.on_start(|| with(|app| app.start_screen()));
         data.on_pause(|| with(|app| app.pause_screen()));
         data.on_stop(|| with(|app| app.stop_screen()));
-        // The small window must not keep the program alive.
+        // Nobody can stop the player without the window.
         self.window.window().on_close_requested(|| {
             with(|app| app.stop_screen());
             slint::CloseRequestResponse::HideWindow
@@ -296,10 +291,6 @@ impl App {
             Ok(templates) => templates,
             Err(error) => return self.toast(error.to_string()),
         };
-        let sign = match ui::MouseSign::new() {
-            Ok(sign) => sign,
-            Err(error) => return self.toast(error.to_string()),
-        };
         let prefs = self.prefs.borrow();
         let order = Order {
             sides: ByColor {
@@ -328,19 +319,7 @@ impl App {
         data.set_runs(true);
         self.screen.notes.borrow_mut().clear();
         update(&self.lists.notes, Vec::new());
-        sign.on_pause(|| with(|app| app.pause_screen()));
-        sign.on_stop(|| with(|app| app.stop_screen()));
-        sign.window().on_close_requested(|| {
-            with(|app| app.stop_screen());
-            slint::CloseRequestResponse::HideWindow
-        });
-        if let Err(error) = sign.show() {
-            log::say(format!("the sign of the mouse has a fault: {error}"));
-        }
-        self.screen.live.replace(Some(Live {
-            flags: flags.clone(),
-            sign,
-        }));
+        self.screen.live.replace(Some(flags.clone()));
         let number = data.get_screen() as usize;
         let mind = self.mind.clone();
         thread::spawn(move || {
@@ -352,18 +331,17 @@ impl App {
     }
 
     fn pause_screen(&self) {
-        if let Some(live) = &*self.screen.live.borrow() {
-            live.flags.pause.fetch_xor(true, Ordering::Relaxed);
+        if let Some(flags) = &*self.screen.live.borrow() {
+            flags.pause.fetch_xor(true, Ordering::Relaxed);
         }
     }
 
     /// Stops the player. The mouse stops in the middle of a movement, and a
     /// piece goes back to its square.
     pub fn stop_screen(&self) {
-        if let Some(live) = &*self.screen.live.borrow() {
-            live.flags.pause.store(true, Ordering::Relaxed);
-            live.flags.quit.store(true, Ordering::Relaxed);
-            let _ = live.sign.hide();
+        if let Some(flags) = &*self.screen.live.borrow() {
+            flags.pause.store(true, Ordering::Relaxed);
+            flags.quit.store(true, Ordering::Relaxed);
         }
     }
 
@@ -375,9 +353,6 @@ impl App {
         };
         if let Some(pause) = pause {
             self.window.global::<ui::ScreenData>().set_paused(pause);
-            if let Some(live) = &*self.screen.live.borrow() {
-                live.sign.set_paused(pause);
-            }
         }
         let over = match note {
             Note::Over(_) => Some(true),
@@ -385,17 +360,9 @@ impl App {
             _ => None,
         };
         if let Some(over) = over {
-            self.screen_over(over);
+            self.window.global::<ui::ScreenData>().set_over(over);
         }
         self.screen_line(words(note));
-    }
-
-    /// The program waits for the next game, so it does not use the mouse.
-    fn screen_over(&self, over: bool) {
-        self.window.global::<ui::ScreenData>().set_over(over);
-        if let Some(live) = &*self.screen.live.borrow() {
-            live.sign.set_over(over);
-        }
     }
 
     fn screen_line(&self, text: String) {
@@ -407,9 +374,7 @@ impl App {
     }
 
     fn screen_ended(&self, result: Result<(), String>) {
-        if let Some(live) = self.screen.live.take() {
-            let _ = live.sign.hide();
-        }
+        self.screen.live.take();
         let data = self.window.global::<ui::ScreenData>();
         data.set_runs(false);
         data.set_paused(false);
