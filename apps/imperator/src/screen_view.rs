@@ -14,8 +14,8 @@ use imperator_control::{Hand, Method, Speed};
 use imperator_core::{Elo, Game, files};
 use imperator_export::{Picture, Theme};
 use imperator_match::TimeControl;
-use imperator_otb::{Flags, Mind as Chooser, Note, Table};
-use imperator_vision::{CaptureError, Grid, Screen, Templates, read};
+use imperator_otb::{Flags, Mind as Chooser, Note, Start, Table};
+use imperator_vision::{CaptureError, Grid, Hint, Screen, Templates, read};
 use shakmaty::{Board, ByColor, Chess, Color, Move, Position};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString};
 
@@ -281,12 +281,12 @@ impl App {
         self.screen_choices();
         let data = self.window.global::<ui::ScreenData>();
         let fen = data.get_fen();
-        let game = match fen.trim() {
-            "" => Ok(Game::default()),
-            fen => Game::from_fen(fen),
+        let start = match fen.trim() {
+            "" => Ok(Start::Scan(hint(data.get_side(), data.get_next()))),
+            fen => Game::from_fen(fen).map(Start::Game),
         };
-        let game = match game {
-            Ok(game) => game,
+        let start = match start {
+            Ok(start) => start,
             Err(error) => return self.toast(error.to_string()),
         };
         let Some(board) = self.screen_board() else {
@@ -344,7 +344,7 @@ impl App {
         let number = data.get_screen() as usize;
         let mind = self.mind.clone();
         thread::spawn(move || {
-            let result = play(number, templates, game, mind, &order, &flags);
+            let result = play(number, templates, start, mind, &order, &flags);
             // Escape stops only with Shift, and a fault also ends the threads.
             flags.quit.store(true, Ordering::Relaxed);
             later(move |app| app.screen_ended(result));
@@ -416,6 +416,7 @@ impl App {
         data.set_over(false);
         // The next board can have different players.
         data.set_agreed(false);
+        data.set_next(0);
         let text = match result {
             Ok(()) => t("The screen player stopped."),
             Err(error) => {
@@ -438,6 +439,20 @@ struct Order {
     speed: Speed,
 }
 
+/// What the person tells about the position on the board. `next` is 0 if the
+/// program must find the side that moves.
+fn hint(side: i32, next: i32) -> Hint {
+    let color = |white| match white {
+        0 => Some(Color::White),
+        1 => Some(Color::Black),
+        _ => None,
+    };
+    Hint {
+        side: color(side),
+        turn: color(next - 1),
+    }
+}
+
 /// The side of the person gets the level of the program, because the program
 /// does not know the person.
 fn levels(side: i32, white: u16, black: u16) -> ByColor<Elo> {
@@ -455,14 +470,14 @@ fn levels(side: i32, white: u16, black: u16) -> ByColor<Elo> {
 fn play(
     number: usize,
     templates: Templates,
-    game: Game,
+    start: Start,
     mind: Mind,
     order: &Order,
     flags: &Flags,
 ) -> Result<(), String> {
     let screen = source::screen(number).map_err(|error| error.to_string())?;
     let mouse = source::mouse().map_err(|error| error.to_string())?;
-    let eyes = imperator_otb::open(screen, templates, game, flags.clone());
+    let eyes = imperator_otb::open(screen, templates, start, flags.clone());
     let hand = Hand::new(mouse, order.speed, rand::make_rng(), flags.pause.clone());
     let players = Players::new(mind, order.levels, order.clock, flags.clone());
     let table = Table::new(
@@ -672,6 +687,17 @@ fn words(note: &Note) -> String {
         ),
         Note::Found(Color::White) => t("The program sees the board. White is at the bottom."),
         Note::Found(Color::Black) => t("The program sees the board. Black is at the bottom."),
+        Note::Scanned { bottom, turn } => {
+            let bottom = match bottom {
+                Color::White => t("The program sees the board. White is at the bottom."),
+                Color::Black => t("The program sees the board. Black is at the bottom."),
+            };
+            let turn = match turn {
+                Color::White => t("White moves next."),
+                Color::Black => t("Black moves next."),
+            };
+            format!("{bottom} {turn}")
+        }
         Note::Played(text) => text.clone(),
         Note::NewGame => t("A new game starts."),
         Note::Over(outcome) => tf("The game is over: {}", &[outcome]),
@@ -737,6 +763,17 @@ mod tests {
         assert_eq!(free_name(" Blue  ", &names).as_deref(), Some("Blue"));
         assert_eq!(free_name("../..", &names), None);
         assert_eq!(free_name(" - ", &names), None);
+    }
+
+    #[test]
+    fn the_page_tells_the_side_and_the_next_move() {
+        let of = |side, next| {
+            let hint = hint(side, next);
+            (hint.side, hint.turn)
+        };
+        assert_eq!(of(1, 0), (Some(Color::Black), None));
+        assert_eq!(of(0, 2), (Some(Color::White), Some(Color::Black)));
+        assert_eq!(of(2, 1), (None, Some(Color::White)));
     }
 
     #[test]

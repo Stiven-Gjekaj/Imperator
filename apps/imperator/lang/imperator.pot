@@ -1096,6 +1096,10 @@ msgid "A new game starts."
 msgstr ""
 
 #: apps/imperator/src/screen_view.rs
+msgid "Black moves next."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
 msgid "Pause."
 msgstr ""
 
@@ -1141,6 +1145,10 @@ msgstr ""
 
 #: apps/imperator/src/screen_view.rs
 msgid "The screen player stopped."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
+msgid "White moves next."
 msgstr ""
 
 #: apps/imperator/src/settings_view.rs
@@ -2666,6 +2674,10 @@ msgid "You can look at the moves that are ready."
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
+msgid "Automatic"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
 msgid "Check again"
 msgstr ""
 
@@ -2682,11 +2694,11 @@ msgid "Each player at this board knows that a program plays"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
-msgid "FEN of the position on the board"
+msgid "Empty: the program reads the position from the board"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
-msgid "FEN, if it is not the first position of a game"
+msgid "FEN of the position on the board"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
@@ -2813,6 +2825,10 @@ msgid "The clock of the board. The program cannot read it, so it counts its own 
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
+msgid "The game can start from each position. A board does not show who moves next. If the program cannot know it, it takes the side that it plays."
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
 msgid "The game is over. The program waits for the next game."
 msgstr ""
 
@@ -2826,6 +2842,10 @@ msgstr ""
 
 #: apps/imperator/ui/screen.slint
 msgid "The name of the board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "The next move"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint

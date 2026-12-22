@@ -27,6 +27,8 @@ export global ScreenData {
     in-out property <bool> clicks;
     in-out property <float> speed: 1;
     in-out property <string> fen;
+    // The program finds the side that moves next, or White, or Black.
+    in-out property <int> next;
     in-out property <bool> agreed;
 
     in property <bool> runs;
@@ -154,7 +156,9 @@ component Play inherits Card {
         SliderBar { horizontal-stretch: 1; label: @tr("Speed of the mouse"); minimum: 0.5; maximum: 5; step: 0.5; value <=> ScreenData.speed; changed-by-person => { ScreenData.changed(); } }
         Words { width: 44px * Theme.zoom; text: ScreenData.speed; vertical-alignment: center; horizontal-alignment: right; }
     }
-    Field { label: @tr("FEN of the position on the board"); placeholder: @tr("FEN, if it is not the first position of a game"); text <=> ScreenData.fen; }
+    Field { label: @tr("FEN of the position on the board"); placeholder: @tr("Empty: the program reads the position from the board"); text <=> ScreenData.fen; }
+    if ScreenData.fen == "": Segments { label: @tr("The next move"); options: [@tr("Automatic"), @tr("White"), @tr("Black")]; current <=> ScreenData.next; }
+    if ScreenData.fen == "": Caption { text: @tr("The game can start from each position. A board does not show who moves next. If the program cannot know it, it takes the side that it plays."); }
     Toggle { text: @tr("Each player at this board knows that a program plays"); checked <=> ScreenData.agreed; }
     HorizontalLayout {
         alignment: start;
