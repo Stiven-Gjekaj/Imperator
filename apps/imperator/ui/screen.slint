@@ -157,8 +157,8 @@ component Play inherits Card {
         Words { width: 44px * Theme.zoom; text: ScreenData.speed; vertical-alignment: center; horizontal-alignment: right; }
     }
     Field { label: @tr("FEN of the position on the board"); placeholder: @tr("Empty: the program reads the position from the board"); text <=> ScreenData.fen; }
+    if ScreenData.fen == "": Caption { text: @tr("Who moves next? A board does not always show it. Automatic then takes the side that the program plays."); }
     if ScreenData.fen == "": Segments { label: @tr("The next move"); options: [@tr("Automatic"), @tr("White"), @tr("Black")]; current <=> ScreenData.next; }
-    if ScreenData.fen == "": Caption { text: @tr("The game can start from each position. A board does not show who moves next. If the program cannot know it, it takes the side that it plays."); }
     Toggle { text: @tr("Each player at this board knows that a program plays"); checked <=> ScreenData.agreed; }
     HorizontalLayout {
         alignment: start;

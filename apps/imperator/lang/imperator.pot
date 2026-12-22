@@ -2820,10 +2820,6 @@ msgid "The clock of the board. The program cannot read it, so it counts its own 
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
-msgid "The game can start from each position. A board does not show who moves next. If the program cannot know it, it takes the side that it plays."
-msgstr ""
-
-#: apps/imperator/ui/screen.slint
 msgid "The game is over. The program waits for the next game."
 msgstr ""
 
@@ -2885,6 +2881,10 @@ msgstr ""
 
 #: apps/imperator/ui/screen.slint
 msgid "Which board"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Who moves next? A board does not always show it. Automatic then takes the side that the program plays."
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
