@@ -1,0 +1,16 @@
+# The keyboard: the page follows the focus, and a dialog keeps it.
+import sys;sys.path.insert(0,'workbench/briefs');src=open('workbench/briefs/t14.py').read().split('from lichess')[0];exec(src)
+d='/private/tmp/claude-501/s/287471830613/scratchpad/data_kb';shutil.rmtree(d,ignore_errors=True);os.makedirs(d);json.dump({"welcomed":True},open(d+'/settings.json','w'))
+a=App(9393,env={'IMPERATOR_DATA':d,'IMPERATOR_SILENT':'1'})
+try:
+    time.sleep(2)
+    for n in range(26): a.key('Tab')
+    time.sleep(.5);a.shot('kb0')
+    a.act('Settings','Tab')
+    for n in range(30): a.key('Tab')
+    time.sleep(.5);a.shot('kb1')
+    a.key('?');time.sleep(.3)
+    for n in range(45): a.key('Tab')
+    time.sleep(.5);a.shot('kb2')
+except Exception as e: print('FAIL',repr(e)[:500])
+finally: a.close()
