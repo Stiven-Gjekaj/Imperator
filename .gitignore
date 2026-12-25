@@ -3,5 +3,7 @@
 /models/
 # scripts/package.py writes this folder.
 /dist/
+# This folder holds compiled programs for matches.
+/workbench/arena/
 __pycache__/
 .DS_Store
