@@ -181,6 +181,7 @@ impl Engine {
             elo: level,
             opponent: self.settings.opponent.unwrap_or(level),
             temperature: self.settings.temperature as f32 / 100.0,
+            left: None,
         };
         let nodes = go.nodes.unwrap_or(self.settings.nodes);
         self.brain()?;

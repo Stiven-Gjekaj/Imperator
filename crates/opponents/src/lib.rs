@@ -32,6 +32,7 @@ pub fn taste(opponent: &Opponent) -> Taste {
             trade: part(opponent.style.exchange),
         },
         book,
+        person: None,
     }
 }
 

@@ -71,6 +71,7 @@ impl Mind for Players {
             elo: *self.levels.get(side),
             opponent: *self.levels.get(!side),
             temperature: 1.0,
+            left: None,
         };
         let choice = self.brain.choose(game, player, Some(SEARCH))?;
         let points = choice.prediction.value.expectation();

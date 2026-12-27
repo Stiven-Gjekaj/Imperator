@@ -1,6 +1,7 @@
 //! Chooses a move for an Elo level from Maia-3 and Stockfish.
 
 pub mod habit;
+mod persona;
 pub mod policy;
 mod style;
 mod taste;
@@ -13,8 +14,9 @@ use imperator_maia::{Maia, MaiaError, Prediction, Provider};
 use imperator_stockfish::{Limit, Line, Options, Stockfish, StockfishError};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
-use shakmaty::Move;
+use shakmaty::{Color, Move, Position};
 
+pub use persona::{Change, Lesson, Persona, Turn};
 pub use policy::Tier;
 pub use style::{Calibration, CalibrationError, Level, Style};
 pub use taste::{Book, Manner, Taste};
@@ -36,6 +38,8 @@ pub struct Player {
     pub opponent: Elo,
     /// Multiplies the temperature of the level. The usual value is 1.
     pub temperature: f32,
+    /// The time on the clock. A person plays worse with a short clock.
+    pub left: Option<Duration>,
 }
 
 impl Player {
@@ -44,6 +48,7 @@ impl Player {
             elo,
             opponent: elo,
             temperature: 1.0,
+            left: None,
         }
     }
 }
@@ -192,6 +197,13 @@ impl Brain {
         if game.position_is_final() {
             return Err(BrainError::GameOver);
         }
+        let mut player = player;
+        if let Some(person) = &taste.person {
+            player.elo = Elo::nearest(i64::from(player.elo.get()) + person.form().round() as i64);
+            if let Some(left) = player.left {
+                player.temperature *= person.temperature(left);
+            }
+        }
         let prediction = self.predict(game, player)?;
         let book = taste.book.moves(game.position(), &prediction.moves);
         // A taste with no book uses no random number here, so that a seed
@@ -226,13 +238,55 @@ impl Brain {
         } else {
             policy::weights(&prediction.moves, &lines, tier, style)
         };
-        let moves = taste.bend(game.position(), moves);
+        let moves = taste.bend(game, moves);
+        let favorite = match &taste.person {
+            Some(person) if self.random.random_bool(person.loyalty(game).into()) => {
+                person.favorite(game, &moves)
+            }
+            _ => None,
+        };
         Ok(Choice {
-            play: self.sample(&moves),
+            play: favorite.unwrap_or_else(|| self.sample(&moves)),
             prediction,
             lines,
             careless,
         })
+    }
+
+    /// The human moves and the points at one half move of a game, for
+    /// [`Persona::learn`].
+    pub fn recall(&mut self, game: &Game, ply: usize, player: Player) -> Result<Turn, BrainError> {
+        let Prediction { moves, value } = self.predict(&game.at(ply), player)?;
+        Ok(Turn {
+            ply,
+            moves,
+            points: value.expectation(),
+        })
+    }
+
+    /// The game that a person likes most: the person plays its favorite moves,
+    /// and the other side plays the most frequent move of the humans.
+    pub fn favorite_line(
+        &mut self,
+        person: &Persona,
+        side: Color,
+        start: &Game,
+        moves: usize,
+        player: Player,
+    ) -> Result<Game, BrainError> {
+        let mut game = start.clone();
+        while game.moves().len() < moves && !game.position_is_final() {
+            let Prediction { moves, .. } = self.predict(&game, player)?;
+            let play = if game.position().turn() == side {
+                person.favorite(&game, &moves)
+            } else {
+                let best = moves.iter().max_by(|a, b| a.1.total_cmp(&b.1));
+                best.map(|(m, _)| *m)
+            };
+            let Some(play) = play else { break };
+            game.play(play).expect("the model gives legal moves");
+        }
+        Ok(game)
     }
 
     fn sample(&mut self, moves: &[(Move, f32)]) -> Move {

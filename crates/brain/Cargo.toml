@@ -14,6 +14,7 @@ imperator-core.workspace = true
 imperator-maia.workspace = true
 imperator-stockfish.workspace = true
 rand.workspace = true
+rand_distr.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 shakmaty.workspace = true

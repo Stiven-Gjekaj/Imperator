@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 
+use crate::Persona;
 use imperator_core::{Game, game::key};
 use shakmaty::attacks::king_attacks;
 use shakmaty::{Bitboard, Chess, Color, Move, Position, Role};
@@ -68,11 +69,18 @@ impl Book {
 pub struct Taste {
     pub manner: Manner,
     pub book: Book,
+    /// The person that plays. The built-in opponents have none.
+    pub person: Option<Persona>,
 }
 
 impl Taste {
     /// Changes the weights of the moves. A neutral manner changes nothing.
-    pub(crate) fn bend(&self, position: &Chess, moves: Vec<(Move, f32)>) -> Vec<(Move, f32)> {
+    pub(crate) fn bend(&self, game: &Game, moves: Vec<(Move, f32)>) -> Vec<(Move, f32)> {
+        let moves = match &self.person {
+            Some(person) => person.bend(game, moves),
+            None => moves,
+        };
+        let position = game.position();
         let Manner { attack, trade } = self.manner;
         if attack == 0.0 && trade == 0.0 {
             return moves;
@@ -165,9 +173,9 @@ mod tests {
         });
         let taste = Taste {
             manner,
-            book: Book::default(),
+            ..Taste::default()
         };
-        let out = taste.bend(game.position(), equal.to_vec());
+        let out = taste.bend(&game, equal.to_vec());
         assert!((out.iter().map(|(_, weight)| weight).sum::<f32>() - 1.0).abs() < 1e-5);
         [out[0].1, out[1].1]
     }
@@ -201,10 +209,10 @@ mod tests {
                 attack: 1.0,
                 trade: 0.0,
             },
-            book: Book::default(),
+            ..Taste::default()
         };
         let moves = vec![(play("f3e1"), 0.97), (play("f3g5"), 0.03)];
-        let out = taste.bend(game.position(), moves);
+        let out = taste.bend(&game, moves);
         assert!(out[0].1 > 0.95, "{}", out[0].1);
     }
 

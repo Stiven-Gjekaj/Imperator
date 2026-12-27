@@ -275,6 +275,7 @@ fn player(question: &Question) -> Player {
         elo: question.elo,
         opponent: question.opponent,
         temperature: question.temperature,
+        left: question.pace.map(|time| time.left),
     }
 }
 
@@ -290,6 +291,9 @@ fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
         .map_err(|error| error.to_string())?;
     let points = choice.prediction.value.expectation();
     let moves = &choice.prediction.moves;
+    let swing = points - question.before.unwrap_or(points);
+    let person = question.taste.person.as_ref();
+    let slow = question.slow * person.map_or(1.0, |person| person.slowness(swing));
     let wait = question.pace.map_or(Duration::ZERO, |time| {
         Model::default()
             .sample(
@@ -298,7 +302,7 @@ fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
                     ply: game.moves().len(),
                     legal_moves: moves.len(),
                     entropy: entropy(moves.iter().map(|(_, chance)| *chance)),
-                    swing: points - question.before.unwrap_or(points),
+                    swing,
                     recapture: recaptures(game, choice.play),
                     start: time.start,
                     left: time.left,
@@ -306,7 +310,7 @@ fn think(brain: &mut Brain, question: &Question) -> Result<Thought, String> {
                 },
                 &mut rand::rng(),
             )
-            .mul_f32(question.slow)
+            .mul_f32(slow)
             .min(time.left / 8 + time.increment / 2)
     });
     debug_assert!(game.position().is_legal(choice.play));
