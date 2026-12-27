@@ -2,10 +2,10 @@
 
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::Context;
-use imperator_brain::{Brain, Calibration, Choice, Config, Player, Taste};
+use imperator_brain::{Brain, Calibration, Choice, Config, Persona, Player, Taste};
 use imperator_core::{Game, files};
 use imperator_opponents::{Opponent, elo, slowness, taste};
 use imperator_protocol::{Command, Go, Settings, Wait};
@@ -69,6 +69,7 @@ impl Engine {
                 Command::NewGame => {
                     self.start = Duration::ZERO;
                     self.points = None;
+                    self.sit_down();
                     if let Some(brain) = &mut self.brain {
                         brain.new_game()?;
                     }
@@ -107,10 +108,23 @@ impl Engine {
         if name.eq_ignore_ascii_case("character") {
             self.become_character();
         }
+        if name.eq_ignore_ascii_case("personality") {
+            let number = self.settings.personality;
+            self.taste.person = (number != 0).then(|| Persona::born(number));
+            self.sit_down();
+        }
         if self.brain.is_some() {
             self.configure()?;
         }
         Ok(())
+    }
+
+    /// Gives the personality its form for a new game.
+    fn sit_down(&mut self) {
+        if let Some(person) = &mut self.taste.person {
+            let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+            person.sit_down(now.map_or(0, |now| now.as_secs()), &mut rand::rng());
+        }
     }
 
     /// Takes the style, the pace, and the level of an opponent.
@@ -181,7 +195,10 @@ impl Engine {
             elo: level,
             opponent: self.settings.opponent.unwrap_or(level),
             temperature: self.settings.temperature as f32 / 100.0,
-            left: None,
+            left: match go.wait {
+                Wait::Clock(clock) => clock.left(side),
+                _ => None,
+            },
         };
         let nodes = go.nodes.unwrap_or(self.settings.nodes);
         self.brain()?;
@@ -215,13 +232,16 @@ impl Engine {
         if !self.settings.human_timing {
             return Duration::ZERO;
         }
+        let swing = points - last;
+        let person = self.taste.person.as_ref();
+        let slow = self.slow * person.map_or(1.0, |person| person.slowness(swing));
         let moves = &choice.prediction.moves;
         let situation = Situation {
             elo: self.settings.level().get(),
             ply: game.moves().len(),
             legal_moves: moves.len(),
             entropy: entropy(moves.iter().map(|(_, chance)| *chance)),
-            swing: points - last,
+            swing,
             recapture: recaptures(game, choice.play),
             start: self.start,
             left,
@@ -229,7 +249,7 @@ impl Engine {
         };
         self.timing
             .sample(&situation, &mut rand::rng())
-            .mul_f32(self.slow)
+            .mul_f32(slow)
             .min(left / 4)
     }
 

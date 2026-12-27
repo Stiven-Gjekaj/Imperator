@@ -24,6 +24,8 @@ pub struct Settings {
     pub character: Option<String>,
     /// A seed makes the choices the same each time. Zero means no seed.
     pub seed: u64,
+    /// The number of a personality. Zero means the mean of all humans.
+    pub personality: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +64,7 @@ impl Settings {
             calibration: None,
             character: None,
             seed: 0,
+            personality: 0,
         }
     }
 
@@ -101,6 +104,7 @@ impl Settings {
             spin("Hash", self.hash as u64, 1, MAX_HASH as u64),
             spin("Nodes", self.nodes, 1, 1_000_000_000),
             spin("Seed", self.seed, 0, i32::MAX as u64),
+            spin("Personality", self.personality, 0, i32::MAX as u64),
             "option name Calibration type string default <empty>".to_string(),
             "option name Character type string default <empty>".to_string(),
         ]
@@ -135,6 +139,7 @@ impl Settings {
             "hash" => self.hash = number(1, MAX_HASH as u64)? as usize,
             "nodes" => self.nodes = number(1, 1_000_000_000)?,
             "seed" => self.seed = number(0, i32::MAX as u64)?,
+            "personality" => self.personality = number(0, i32::MAX as u64)?,
             "calibration" => self.calibration = text(value),
             "character" => self.character = text(value),
             _ => return Err(SettingError::Name(name.into())),
