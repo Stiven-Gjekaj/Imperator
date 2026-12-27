@@ -37,6 +37,8 @@ pub enum Note {
     Clear,
     /// The board did not take a move of the program.
     Refused(String),
+    /// The board does not take a move after a scan, so the other side moves.
+    Waits,
     Paused,
     Resumed,
 }
@@ -75,6 +77,9 @@ impl fmt::Display for Note {
                 "The board does not take the move {m}. Press Escape to try again, or make \
                  the move yourself."
             ),
+            Note::Waits => f.write_str(
+                "The board does not take my move. I wait for the move of the other side.",
+            ),
             Note::Paused => f.write_str("Pause. Press Escape to continue."),
             Note::Resumed => f.write_str("I continue."),
         }
@@ -108,6 +113,10 @@ pub struct Table<M, B, N> {
     place: Option<Place>,
     unclear: bool,
     over: bool,
+    /// A picture gave the position, so the side that moves next is a guess.
+    guess: bool,
+    /// The guess was wrong. The other side moves.
+    waits: bool,
     /// Counts the changes of the position.
     changes: usize,
     /// The time of the last change.
@@ -138,6 +147,8 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             place: None,
             unclear: false,
             over: false,
+            guess: false,
+            waits: false,
             changes: 0,
             since: Instant::now(),
             plan: None,
@@ -154,6 +165,8 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             let wait = self.plan.as_ref().map_or(TICK, |plan| {
                 plan.due.saturating_duration_since(Instant::now()).min(TICK)
             });
+            // An event that ends the doubt comes before the end of the doubt.
+            let doubts = self.flags.doubts();
             self.look(wait)?;
             if !warned && self.place.is_none() && start.elapsed() > NO_BOARD {
                 warned = true;
@@ -161,9 +174,11 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             }
             if paused != self.flags.paused() {
                 paused = !paused;
+                // The person can ask for the same move again.
+                self.waits = false;
                 (self.note)(if paused { Note::Paused } else { Note::Resumed });
             }
-            if !paused {
+            if !paused && !doubts {
                 self.step()?;
             }
         }
@@ -181,17 +196,30 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             Err(error) => anyhow::bail!("the program cannot see the screen: {error}"),
         };
         while let Some(now) = event {
-            if self.place.replace(now.place).is_none() {
+            let first = self.place.replace(now.place).is_none();
+            if first {
                 // The first move of the program starts its time now.
                 self.since = Instant::now();
             }
+            let new = matches!(now.what, What::NewGame | What::Scanned);
+            // A program with the two sides keeps them.
+            if new && !first && self.flags.live() && self.sides.white != self.sides.black {
+                let bottom = now.place.bottom;
+                self.sides = ByColor::new_with(|side| side == bottom);
+            }
             self.unclear = now.what == What::Unclear;
+            let scanned = now.what == What::Scanned;
             match now.what {
                 What::Found => (self.note)(Note::Found(now.place.bottom)),
-                What::Scanned => (self.note)(Note::Scanned {
-                    bottom: now.place.bottom,
-                    turn: now.game.position().turn(),
-                }),
+                What::Scanned => {
+                    if !first {
+                        self.mind.new_game()?;
+                    }
+                    (self.note)(Note::Scanned {
+                        bottom: now.place.bottom,
+                        turn: now.game.position().turn(),
+                    });
+                }
                 What::Clear => (self.note)(Note::Clear),
                 What::Unclear => (self.note)(Note::Unclear),
                 What::NewGame => {
@@ -209,6 +237,8 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
             if now.game.positions() != self.game.positions() {
                 self.plan = None;
                 self.changes += 1;
+                self.waits = false;
+                self.guess = self.flags.live() && scanned;
                 self.since = Instant::now();
             }
             self.game = now.game;
@@ -231,7 +261,7 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
         let Some(place) = self.place else {
             return Ok(());
         };
-        if self.unclear || self.over || !*self.sides.get(side) {
+        if self.unclear || self.over || self.waits || !*self.sides.get(side) {
             return Ok(());
         }
         let Some(plan) = &self.plan else {
@@ -263,17 +293,24 @@ impl<M: Mouse, B: Mind, N: FnMut(Note)> Table<M, B, N> {
                 result => result?,
             }
             let end = Instant::now() + ANSWER;
+            let mut doubts = false;
             while Instant::now() < end && !self.flags.stopped() {
+                doubts = self.flags.doubts();
                 self.look(TICK)?;
                 if self.changes != before {
                     return Ok(());
                 }
             }
             // It is not safe to click on a board that is not clear.
-            if self.unclear || self.flags.paused() {
+            if self.unclear || doubts || self.flags.paused() {
                 return Ok(());
             }
             tracing::warn!(%play, ?method, "the board did not take the move");
+        }
+        if self.guess {
+            self.waits = true;
+            (self.note)(Note::Waits);
+            return Ok(());
         }
         self.flags.pause.store(true, Ordering::Relaxed);
         let text = describe(&self.game, self.game.moves().len(), play);

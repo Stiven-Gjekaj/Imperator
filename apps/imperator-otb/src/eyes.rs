@@ -8,7 +8,7 @@ use crossbeam_channel::{Receiver, Sender, bounded};
 use image::RgbaImage;
 use imperator_core::Game;
 use imperator_vision::{
-    Area, CaptureError, Grid, Hint, Screen, Seen, Templates, Tracker, read, scan,
+    Area, CaptureError, Grid, Hint, Screen, Seen, Templates, Tracker, jump, other_turn, read, scan,
 };
 use shakmaty::{Board, Color, Move, Position};
 
@@ -55,7 +55,8 @@ impl From<Game> for Start {
 pub enum What {
     /// The program found the board, or found it at a different place.
     Found,
-    /// The program found the board, and its position is the start of the game.
+    /// The position on the board is the start of the game. It can also replace
+    /// a game before it, see [`Flags::live`].
     Scanned,
     Played(Vec<Move>),
     NewGame,
@@ -95,6 +96,7 @@ pub fn open(
         scanned: None,
         full,
         target: target.clone(),
+        flags: flags.clone(),
         tracker: None,
         unclear: None,
         told: false,
@@ -146,6 +148,7 @@ struct Reader {
     scanned: Option<(Color, Game)>,
     full: Area,
     target: Target,
+    flags: Flags,
     tracker: Option<(Tracker, Place)>,
     /// The time since the board is not clear.
     unclear: Option<Instant>,
@@ -165,6 +168,7 @@ impl Reader {
                 None => self.search(&image).or_else(|| self.tell()),
                 Some(_) => self.follow(image),
             };
+            let sure = what.as_ref().is_some_and(|what| *what != What::Unclear);
             if let Some(what) = what
                 && let Some((tracker, place)) = &self.tracker
             {
@@ -176,6 +180,10 @@ impl Reader {
                 if self.events.send(Ok(event)).is_err() {
                     return;
                 }
+            }
+            // The main thread must get the new position before this.
+            if sure {
+                self.flags.doubt.store(false, Ordering::Relaxed);
             }
         }
     }
@@ -191,23 +199,14 @@ impl Reader {
 
     /// Looks for the board on the full screen.
     fn search(&mut self, image: &RgbaImage) -> Option<What> {
+        let last = self.scanned.take();
         let grid = Grid::find(image)?;
         let game = match (&self.tracker, &self.start) {
             (Some((tracker, _)), _) => tracker.game().clone(),
             (None, Start::Game(game)) => game.clone(),
             (None, Start::Scan(hint)) => {
-                let now = scan(image, &grid, &self.templates, *hint);
-                let last = std::mem::replace(&mut self.scanned, now.clone());
-                let (bottom, game) = now?;
-                let same = last.is_some_and(|(side, old)| {
-                    side == bottom && old.positions() == game.positions()
-                });
-                if same {
-                    self.watch(image, grid, bottom, game);
-                    self.told = false;
-                    return Some(What::Scanned);
-                }
-                return None;
+                let now = scan(image, &grid, &self.templates, *hint)?;
+                return self.take(image, grid, last, now);
             }
         };
         let shows = |board: &Board| {
@@ -219,6 +218,8 @@ impl Reader {
             (bottom, game, Some(What::Found))
         } else if let Some(bottom) = shows(&Board::new()) {
             (bottom, Game::default(), Some(What::NewGame))
+        } else if let Some(now) = self.different(image, &grid) {
+            return self.take(image, grid, last, now);
         } else {
             // The players can make a move while the program looks for the
             // board. A tracker finds it.
@@ -229,6 +230,40 @@ impl Reader {
         self.watch(image, grid, bottom, game);
         self.told &= what.is_none();
         what
+    }
+
+    /// Finds a position that is not from the game, if the program can continue
+    /// from it.
+    fn different(&self, image: &RgbaImage, grid: &Grid) -> Option<(Color, Game)> {
+        let (tracker, place) = self.tracker.as_ref()?;
+        if !self.flags.live() {
+            return None;
+        }
+        let corrected = read(image, grid, place.bottom, &self.templates)
+            .ok()
+            .and_then(|board| other_turn(tracker.game(), &board))
+            .map(|game| (place.bottom, game));
+        let before = (place.bottom, tracker.game());
+        corrected.or_else(|| jump(image, grid, &self.templates, before))
+    }
+
+    /// Starts from a position if the picture before this one shows it too.
+    fn take(
+        &mut self,
+        image: &RgbaImage,
+        grid: Grid,
+        last: Option<(Color, Game)>,
+        (bottom, game): (Color, Game),
+    ) -> Option<What> {
+        let same =
+            last.is_some_and(|(side, old)| side == bottom && old.positions() == game.positions());
+        if !same {
+            self.scanned = Some((bottom, game));
+            return None;
+        }
+        self.watch(image, grid, bottom, game);
+        self.told = false;
+        Some(What::Scanned)
     }
 
     /// Follows the game on the part of the screen with the board.
@@ -252,6 +287,7 @@ impl Reader {
             Seen::Moving => None,
             Seen::Same => {
                 self.unclear = None;
+                self.flags.doubt.store(false, Ordering::Relaxed);
                 std::mem::take(&mut self.told).then_some(What::Clear)
             }
             Seen::Played(moves) => {
@@ -265,6 +301,7 @@ impl Reader {
                 Some(What::NewGame)
             }
             Seen::Unclear => {
+                self.flags.doubt.store(true, Ordering::Relaxed);
                 let since = *self.unclear.get_or_insert_with(Instant::now);
                 if since.elapsed() < PATIENCE {
                     return None;

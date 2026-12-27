@@ -674,6 +674,9 @@ fn words(note: &Note) -> String {
             "The board does not take the move {}. Make the move yourself, or select Continue to try again.",
             &[play],
         ),
+        Note::Waits => t(
+            "The board does not take the move of the program. The program waits for the move of the other side.",
+        ),
         Note::Paused => t("Pause."),
         Note::Resumed => t("The program continues."),
     }

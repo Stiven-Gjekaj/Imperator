@@ -24,6 +24,7 @@ const FULL: Area = Area {
 /// A board that takes drags and clicks, as the board of a website.
 struct World {
     game: Game,
+    bottom: Color,
     /// The place of the board on the screen.
     corner: (u32, u32),
     pointer: Point,
@@ -37,12 +38,17 @@ struct World {
 }
 
 impl World {
+    /// The square at the place of a square of White.
+    fn turned(&self, square: Square) -> Square {
+        self.bottom.fold_wb(square, square.rotate_180())
+    }
+
     fn under(&self) -> Option<Square> {
         let cell = |v: f32, start: u32| ((v - start as f32) / SIZE as f32).floor() as i32;
         let file = cell(self.pointer.0, self.corner.0);
         let rank = 7 - cell(self.pointer.1, self.corner.1);
         let inside = (0..8).contains(&file) && (0..8).contains(&rank);
-        inside.then(|| Square::new((rank * 8 + file) as u32))
+        inside.then(|| self.turned(Square::new((rank * 8 + file) as u32)))
     }
 
     fn play(&mut self, from: Square, to: Square, promotion: &str) {
@@ -107,6 +113,7 @@ impl World {
         };
         for (square, piece) in board {
             let (_, picture) = self.pieces.iter().find(|(p, _)| *p == piece).unwrap();
+            let square = self.turned(square);
             let x = left + u32::from(square.file()) * SIZE;
             let y = top + (7 - u32::from(square.rank())) * SIZE;
             imageops::overlay(&mut image, picture, x.into(), y.into());
@@ -168,6 +175,23 @@ impl Mind for Script {
     }
 }
 
+/// Plays one move for each position that a test uses.
+struct Turns;
+
+impl Mind for Turns {
+    fn think(&mut self, game: &Game) -> anyhow::Result<(Move, Duration)> {
+        let mut game = game.clone();
+        let found = ["e2e4", "d5d2", "d7d5"]
+            .into_iter()
+            .find_map(|text| game.play_uci(text).ok());
+        Ok((found.unwrap(), Duration::ZERO))
+    }
+
+    fn new_game(&mut self) -> anyhow::Result<()> {
+        Ok(())
+    }
+}
+
 fn pieces() -> (Templates, Vec<(Piece, RgbaImage)>) {
     let file = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -206,6 +230,7 @@ impl Scene {
         let (templates, pieces) = pieces();
         let world = World {
             game: Game::default(),
+            bottom: Color::White,
             corner: (90, 60),
             pointer: (5.0, 5.0),
             chosen: None,
@@ -238,6 +263,27 @@ impl Scene {
         sides: ByColor<bool>,
         end: impl Fn(&Note) -> bool,
     ) -> Vec<Note> {
+        let script = Script(script.split_whitespace().collect());
+        self.play(start.into(), script, sides, end)
+    }
+
+    /// Starts from the first position with a different player.
+    fn run_with(
+        &self,
+        mind: impl Mind,
+        sides: ByColor<bool>,
+        end: impl Fn(&Note) -> bool,
+    ) -> Vec<Note> {
+        self.play(Game::default().into(), mind, sides, end)
+    }
+
+    fn play(
+        &self,
+        start: Start,
+        mind: impl Mind,
+        sides: ByColor<bool>,
+        end: impl Fn(&Note) -> bool,
+    ) -> Vec<Note> {
         let device = Device(self.world.clone());
         let flags = self.flags.clone();
         let hand = Hand::new(
@@ -255,20 +301,12 @@ impl Scene {
             std::thread::sleep(Duration::from_secs(60));
             stop.store(true, Ordering::Relaxed);
         });
-        let table = Table::new(
-            eyes,
-            hand,
-            Script(script.split_whitespace().collect()),
-            sides,
-            Method::Drag,
-            flags,
-            |note| {
-                if end(&note) {
-                    quit.store(true, Ordering::Relaxed);
-                }
-                notes.push(note);
-            },
-        );
+        let table = Table::new(eyes, hand, mind, sides, Method::Drag, flags, |note| {
+            if end(&note) {
+                quit.store(true, Ordering::Relaxed);
+            }
+            notes.push(note);
+        });
         table.run(None).unwrap();
         notes
     }
@@ -401,4 +439,111 @@ fn continues_from_the_middle_of_a_game() {
     let played = |note: &Note| matches!(note, Note::Played(_));
     let notes = scene.run_from(scan_for_black(), "g8f6", BLACK, played);
     assert_eq!(scene.moves(), "g8f6", "{notes:?}");
+}
+
+/// Puts a different game on the board after some moves.
+fn change_after(scene: &Scene, moves: usize, fen: &str, bottom: Color) {
+    let world = scene.world.clone();
+    let game = Game::from_fen(fen).unwrap();
+    std::thread::spawn(move || {
+        while world.lock().unwrap().moves.len() < moves {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        std::thread::sleep(Duration::from_millis(300));
+        let mut world = world.lock().unwrap();
+        world.game = game;
+        world.bottom = bottom;
+    });
+}
+
+const OTHER: &str = "4k3/ppp2ppp/8/3r4/8/2N5/PPP2PPP/4K3 b - - 0 1";
+const WHITE: ByColor<bool> = ByColor {
+    white: true,
+    black: false,
+};
+
+#[test]
+fn continues_live_with_the_pieces_at_the_bottom() {
+    let scene = Scene::new(0);
+    scene.flags.live.store(true, Ordering::Relaxed);
+    change_after(&scene, 1, OTHER, Color::Black);
+    let played = |note: &Note| matches!(note, Note::Played(text) if text.starts_with("1..."));
+    let notes = scene.run_with(Turns, WHITE, played);
+    assert_eq!(scene.moves(), "e2e4 d5d2", "{notes:?}");
+    let start = Note::Scanned {
+        bottom: Color::Black,
+        turn: Color::Black,
+    };
+    assert!(notes.contains(&start), "{notes:?}");
+}
+
+#[test]
+fn continues_live_in_a_new_game_with_the_other_color() {
+    let scene = Scene::new(0);
+    scene.flags.live.store(true, Ordering::Relaxed);
+    let fen = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1";
+    change_after(&scene, 1, fen, Color::Black);
+    let played = |note: &Note| matches!(note, Note::Played(text) if text.starts_with("1..."));
+    let notes = scene.run_with(Turns, WHITE, played);
+    assert_eq!(scene.moves(), "e2e4 d7d5", "{notes:?}");
+}
+
+#[test]
+fn waits_at_a_different_position_without_the_live_choice() {
+    let scene = Scene::new(0);
+    change_after(&scene, 1, OTHER, Color::Black);
+    let quit = scene.flags.quit.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(6));
+        quit.store(true, Ordering::Relaxed);
+    });
+    let notes = scene.run_with(Turns, WHITE, |_| false);
+    assert_eq!(scene.moves(), "e2e4", "{notes:?}");
+    let scanned = |note: &Note| matches!(note, Note::Scanned { .. });
+    assert!(!notes.iter().any(scanned), "{notes:?}");
+}
+
+/// The board shows a different game before the first move arrives.
+struct Late(Arc<Mutex<World>>);
+
+impl Mind for Late {
+    fn think(&mut self, game: &Game) -> anyhow::Result<(Move, Duration)> {
+        let answer = Turns.think(game)?;
+        if game.position().board() == &Board::new() {
+            let mut world = self.0.lock().unwrap();
+            world.game = Game::from_fen(OTHER).unwrap();
+            world.bottom = Color::Black;
+        }
+        Ok(answer)
+    }
+
+    fn new_game(&mut self) -> anyhow::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn continues_live_if_the_board_changes_before_a_move() {
+    let scene = Scene::new(0);
+    scene.flags.live.store(true, Ordering::Relaxed);
+    let end = |note: &Note| matches!(note, Note::Played(_) | Note::Paused);
+    let notes = scene.run_with(Late(scene.world.clone()), WHITE, end);
+    assert_eq!(scene.moves(), "d5d2", "{notes:?}");
+}
+
+#[test]
+fn waits_live_if_the_other_side_moves_first() {
+    let scene = Scene::new(0);
+    scene.flags.live.store(true, Ordering::Relaxed);
+    // The scan gives the first move to Black at the bottom.
+    change_after(&scene, 1, &OTHER.replace(" b ", " w "), Color::Black);
+    let world = scene.world.clone();
+    let end = move |note: &Note| {
+        if *note == Note::Waits {
+            world.lock().unwrap().game.play_uci("e1f1").unwrap();
+        }
+        matches!(note, Note::Played(text) if text.contains("...")) || *note == Note::Paused
+    };
+    let notes = scene.run_with(Turns, WHITE, end);
+    assert_eq!(scene.moves(), "e2e4 d5d2", "{notes:?}");
 }

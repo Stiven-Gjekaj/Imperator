@@ -15,6 +15,11 @@ pub struct Flags {
     pub quit: Arc<AtomicBool>,
     /// The left button of the mouse is down.
     pub button: Arc<AtomicBool>,
+    /// After a new game or a large change of the board, the program continues
+    /// and plays the side at the bottom.
+    pub live: Arc<AtomicBool>,
+    /// The last picture does not show the position of the game.
+    pub(crate) doubt: Arc<AtomicBool>,
 }
 
 /// The time between two looks at the keys.
@@ -27,6 +32,14 @@ impl Flags {
 
     pub fn stopped(&self) -> bool {
         self.quit.load(Ordering::Relaxed)
+    }
+
+    pub fn live(&self) -> bool {
+        self.live.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn doubts(&self) -> bool {
+        self.doubt.load(Ordering::Relaxed)
     }
 
     /// Reads the keys in a different thread. Returns false if the system does

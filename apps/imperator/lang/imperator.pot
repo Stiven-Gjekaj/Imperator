@@ -1111,6 +1111,10 @@ msgid "The board does not show a position of this game. The program waits until 
 msgstr ""
 
 #: apps/imperator/src/screen_view.rs
+msgid "The board does not take the move of the program. The program waits for the move of the other side."
+msgstr ""
+
+#: apps/imperator/src/screen_view.rs
 msgid "The board does not take the move {}. Make the move yourself, or select Continue to try again."
 msgstr ""
 
