@@ -72,6 +72,16 @@ pub struct Prefs {
     /// The player continues by itself when the board shows a different game.
     pub sc_live: bool,
 
+    // The personality of Imperator.
+    /// Imperator plays as one person, and not as a crowd.
+    pub persona_on: bool,
+    /// It has good days and bad days.
+    pub persona_form: bool,
+    /// It learns from its games.
+    pub persona_learns: bool,
+    /// It also learns from the games on the screen.
+    pub persona_screen: bool,
+
     // The board.
     pub board: String,
     pub pieces: String,
@@ -159,6 +169,10 @@ impl Default for Prefs {
             sc_clicks: false,
             sc_speed: 1.0,
             sc_live: false,
+            persona_on: true,
+            persona_form: true,
+            persona_learns: true,
+            persona_screen: true,
             board: "imperial".to_string(),
             pieces: String::new(),
             sounds: "wood".to_string(),
