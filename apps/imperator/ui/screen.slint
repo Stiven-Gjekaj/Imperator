@@ -29,6 +29,8 @@ export global ScreenData {
     in-out property <string> fen;
     // The program finds the side that moves next, or White, or Black.
     in-out property <int> next;
+    // The player continues by itself when the board shows a different game.
+    in-out property <bool> live;
     in-out property <bool> agreed;
 
     in property <bool> runs;
@@ -159,7 +161,14 @@ component Play inherits Card {
     Field { label: @tr("FEN of the position on the board"); placeholder: @tr("Empty: the program reads the position from the board"); text <=> ScreenData.fen; }
     if ScreenData.fen == "": Caption { text: @tr("Who moves next? A board does not always show it. Automatic then takes the side that the program plays."); }
     if ScreenData.fen == "": Segments { label: @tr("The next move"); options: [@tr("Automatic"), @tr("White"), @tr("Black")]; current <=> ScreenData.next; }
-    Toggle { text: @tr("Each player at this board knows that a program plays"); checked <=> ScreenData.agreed; }
+    Toggle {
+        text: @tr("Continue live");
+        note: @tr("When the board shows a different game or position, the program continues by itself. It then plays the pieces at the bottom.");
+        checked <=> ScreenData.live;
+        // The person agrees to a different text now.
+        toggled => { ScreenData.agreed = false; ScreenData.changed(); }
+    }
+    Toggle { text: ScreenData.live ? @tr("Each player at this board, also in each later game, knows that a program plays") : @tr("Each player at this board knows that a program plays"); checked <=> ScreenData.agreed; }
     HorizontalLayout {
         alignment: start;
         Btn { kind: Kind.primary; enabled: ScreenData.agreed && ScreenData.can-see && ScreenData.can-move && ScreenData.themes.length > 0; icon: @image-url("icons/play.svg"); text: @tr("Start"); clicked => { ScreenData.start(); } }

@@ -69,6 +69,8 @@ pub struct Prefs {
     pub sc_clock: i32,
     pub sc_clicks: bool,
     pub sc_speed: f32,
+    /// The player continues by itself when the board shows a different game.
+    pub sc_live: bool,
 
     // The board.
     pub board: String,
@@ -156,6 +158,7 @@ impl Default for Prefs {
             sc_clock: 3,
             sc_clicks: false,
             sc_speed: 1.0,
+            sc_live: false,
             board: "imperial".to_string(),
             pieces: String::new(),
             sounds: "wood".to_string(),

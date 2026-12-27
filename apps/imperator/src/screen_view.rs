@@ -108,6 +108,7 @@ impl App {
         data.set_clock(prefs.sc_clock);
         data.set_clicks(prefs.sc_clicks);
         data.set_speed(prefs.sc_speed);
+        data.set_live(prefs.sc_live);
     }
 
     pub fn show_screen(&self) {
@@ -182,6 +183,7 @@ impl App {
             prefs.sc_clock = data.get_clock();
             prefs.sc_clicks = data.get_clicks();
             prefs.sc_speed = data.get_speed();
+            prefs.sc_live = data.get_live();
         });
     }
 
@@ -314,6 +316,7 @@ impl App {
         };
         drop(prefs);
         let flags = Flags::default();
+        flags.live.store(data.get_live(), Ordering::Relaxed);
         data.set_keys(source::listen(&flags));
         data.set_paused(false);
         data.set_runs(true);
@@ -356,7 +359,7 @@ impl App {
         }
         let over = match note {
             Note::Over(_) => Some(true),
-            Note::NewGame | Note::Played(_) => Some(false),
+            Note::NewGame | Note::Scanned { .. } | Note::Played(_) => Some(false),
             _ => None,
         };
         if let Some(over) = over {

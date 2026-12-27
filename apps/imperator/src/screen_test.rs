@@ -22,10 +22,14 @@ const FULL: Area = Area {
 };
 const PLACE: (u32, u32) = (60, 50);
 const SIZE: u32 = 640;
+const NEXT: &str = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 b kq - 0 5";
 
 /// A board that takes the mouse, and an opponent with random moves.
 pub struct Board {
     game: Game,
+    bottom: Color,
+    /// The number of moves until the board shows a different game.
+    change: Option<usize>,
     /// The side of the random opponent.
     rival: Option<Color>,
     place: Point,
@@ -38,16 +42,20 @@ pub struct Board {
 static BOARD: OnceLock<Option<Arc<Mutex<Board>>>> = OnceLock::new();
 
 /// `IMPERATOR_SCREEN` is `white` or `black` for the side of the opponent, or
-/// a different text for no opponent.
+/// a different text for no opponent. With `next`, the opponent is Black, and
+/// after four moves the board shows a different game with Black at the bottom.
 fn board() -> Option<Arc<Mutex<Board>>> {
     let make = || {
-        let rival = match std::env::var("IMPERATOR_SCREEN").ok()?.as_str() {
+        let choice = std::env::var("IMPERATOR_SCREEN").ok()?;
+        let rival = match choice.as_str() {
             "white" => Some(Color::White),
-            "black" => Some(Color::Black),
+            "black" | "next" => Some(Color::Black),
             _ => None,
         };
         let board = Arc::new(Mutex::new(Board {
             game: Game::default(),
+            bottom: Color::White,
+            change: (choice == "next").then_some(4),
             rival,
             place: (5.0, 5.0),
             from: None,
@@ -68,6 +76,14 @@ fn board() -> Option<Arc<Mutex<Board>>> {
 
 impl Board {
     fn answer(&mut self) {
+        if self.change == Some(self.game.moves().len()) {
+            self.change = None;
+            self.game = Game::from_fen(NEXT).unwrap();
+            self.bottom = Color::Black;
+            self.rival = Some(Color::White);
+            self.picture = None;
+            return;
+        }
         let position = self.game.position();
         let moves = position.legal_moves();
         if Some(position.turn()) == self.rival && !moves.is_empty() {
@@ -82,10 +98,11 @@ impl Board {
         let file = (self.place.0 - PLACE.0 as f32) / size;
         let row = (self.place.1 - PLACE.1 as f32) / size;
         let inside = |v: f32| (0.0..8.0).contains(&v).then_some(v as u32);
-        Some(Square::from_coords(
+        let square = Square::from_coords(
             shakmaty::File::new(inside(file)?),
             shakmaty::Rank::new(7 - inside(row)?),
-        ))
+        );
+        Some(self.bottom.fold_wb(square, square.rotate_180()))
     }
 
     fn press(&mut self) {
@@ -145,9 +162,10 @@ impl Screen for AnyScreen {
             AnyScreen::Test(board) => board,
         };
         let mut board = board.lock().unwrap();
-        let game = board.game.clone();
+        let (game, bottom) = (board.game.clone(), board.bottom);
         let image = board.picture.get_or_insert_with(|| {
-            let picture = Picture::new(game.position());
+            let mut picture = Picture::new(game.position());
+            picture.side = bottom;
             let file = picture.to_png(&Theme::default(), SIZE).unwrap();
             let picture = image::load_from_memory(&file).unwrap().into_rgba8();
             let mut full = RgbaImage::from_pixel(FULL.width, FULL.height, Rgba([80, 84, 90, 255]));

@@ -2689,11 +2689,19 @@ msgid "Click on the two squares"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
+msgid "Continue live"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
 msgid "Delete this board"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
 msgid "Each player at this board knows that a program plays"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "Each player at this board, also in each later game, knows that a program plays"
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
@@ -2881,6 +2889,10 @@ msgstr ""
 
 #: apps/imperator/ui/screen.slint
 msgid "Try again"
+msgstr ""
+
+#: apps/imperator/ui/screen.slint
+msgid "When the board shows a different game or position, the program continues by itself. It then plays the pieces at the bottom."
 msgstr ""
 
 #: apps/imperator/ui/screen.slint
