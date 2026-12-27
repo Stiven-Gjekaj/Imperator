@@ -13,6 +13,9 @@ A lean is a number for one habit. The chance of a move is the chance of the
 human model multiplied by exp(lean * habit). The script finds the leans of
 each human in the even games and in the odd games. A habit is real if the two
 halves agree. Then it uses the leans of one half to predict the other half.
+
+It writes `crates/brain/person.json`, which describes the differences between
+humans. A habit that is not real has no spread in this file.
 """
 
 import argparse
@@ -26,6 +29,10 @@ NAMES = (
     "attack trade capture check pawn knight bishop rook queen king castle "
     "forward center kingside risk long"
 ).split()
+ROOT = Path(__file__).resolve().parent.parent
+# From `scripts/form.py`: the spread in Elo, the part that stays for the next
+# game, and the part that stays after one hour with no game.
+FORM = {"elo": 33.0, "keep": 0.85, "hour": 0.5}
 # The leans start after the opening, because the opening is a different habit.
 OPENING = 16
 
@@ -40,7 +47,8 @@ def read(path):
             row["x"] = np.array([m[2] for m in row["moves"]])
             row["names"] = [m[0] for m in row.pop("moves")]
             people[row["who"]].append(row)
-    return people
+    # The last human of a file can have only some of the games.
+    return {k: rows for k, rows in people.items() if rows[-1]["game"] >= 19}
 
 
 def fit(rows, ridge, middle=0.0):
@@ -105,20 +113,52 @@ def leans(people):
         error = values.std() / len(values) ** 0.5
         print(f"{name:>20}  {values.mean() * 1000:+6.2f} +-{error * 1000:.2f} millinats")
     full = np.array([fit(both[0] + both[1], ridge, shift) for both in halves.values()])
-    print("\nPairs of habits that go together (correlation above 0.3)")
+    print("\nPairs of habits that go together (correlation above 0.4)")
     table = np.corrcoef(full.T)
     for i in range(len(NAMES)):
         for j in range(i):
-            if abs(table[i, j]) > 0.3:
+            if abs(table[i, j]) > 0.4:
                 print(f"{NAMES[j]:>10} and {NAMES[i]:<10} {table[i, j]:+.2f}")
-    return shared, table
+    # The noise is not in the product of two different halves.
+    middle = pairs.mean((0, 1))
+    cross = (a - a.mean(0)).T @ (b - b.mean(0)) / len(a)
+    cross = (cross + cross.T) / 2
+    limit = 2 / len(halves) ** 0.5
+    real = [np.corrcoef(a[:, i], b[:, i])[0, 1] > limit for i in range(len(NAMES))]
+    cross = cross * np.outer(real, real)
+    values, vectors = np.linalg.eigh(cross)
+    factor = vectors * np.sqrt(np.maximum(values, 0))
+    print("Real habits:", ", ".join(n for n, yes in zip(NAMES, real) if yes))
+    return {"middle": middle.round(3).tolist(), "factor": factor.round(4).tolist()}
+
+
+def recognize(people):
+    """Finds the owner of the odd games from the leans of the even games."""
+    halves = []
+    for rows in people.values():
+        late = [r for r in rows if r["ply"] >= OPENING and len(r["q"]) > 1]
+        halves.append([[r for r in late if r["game"] % 2 == half] for half in (0, 1)])
+    # The pull is strong, because the leans come from few games.
+    ridge = np.full(len(NAMES), 40.0)
+    found = [fit(first, ridge) for first, _ in halves]
+    table = np.array([[gain(second, lean) for lean in found] for _, second in halves])
+    # Some leans are good for each player. That is not a sign of the owner.
+    table = table - table.mean(0)
+    count = len(table)
+    place = np.array([(row >= row[i]).sum() for i, row in enumerate(table)])
+    pairs = np.mean([table[i, i] > table[i, j] for i in range(count) for j in range(count) if i != j])
+    error = np.std([(place - 1) / (count - 1)]) / count**0.5
+    print(f"\nRecognize one of {count} players from the habits only")
+    print(f"the correct player of two: {pairs * 100:.0f}% +-{error * 100:.0f} (chance 50%)")
+    print(f"the correct player first: {np.mean(place == 1) * 100:.0f}% (chance {100 / count:.0f}%)")
 
 
 def openings(people):
     """How often a human repeats its own move in a position it saw before."""
     print("\nThe same opening move as in an earlier game (% of moves)")
     print(f"{'move':>10}  {'human':>6}  {'model':>6}  {'n':>6}")
-    groups = ((0, 2), (2, 6), (6, 10), (10, 16), (16, 24))
+    groups = ((0, 2), (2, 6), (6, 10), (10, 16))
+    loyalty = []
     for low, high in groups:
         human, model = [], []
         for rows in people.values():
@@ -138,6 +178,12 @@ def openings(people):
                 f"{f'{low // 2 + 1} to {high // 2}':>10}  {np.mean(human) * 100:6.1f}"
                 f"  {np.mean(model) * 100:6.1f}  {len(human):>6}"
             )
+            # Two games have the same move if the human plays its favorite in
+            # the two, or by chance.
+            r, m = np.mean(human), np.mean(model)
+            chance = float(np.sqrt(max(r - m, 0) / (1 - m)))
+            loyalty.append({"before": high, "chance": round(chance, 3)})
+    return loyalty
 
 
 def pace(people):
@@ -153,6 +199,33 @@ def pace(people):
     spread = np.sqrt(((a - a.mean()) * (b - b.mean())).mean())
     print(f"\nPace: agree {np.corrcoef(a, b)[0, 1]:+.2f}, spread x{np.exp(spread):.2f},")
     print(f"all humans x{np.exp((a.mean() + b.mean()) / 2):.2f} of the time model")
+    return round(float(spread), 3)
+
+
+def tempers(people):
+    """Looks if the change of the pace after a loss is a personality."""
+    pairs = []
+    for rows in people.values():
+        halves = []
+        for half in (0, 1):
+            some = [
+                r
+                for r in rows
+                if r["game"] % 2 == half and r["seconds"] is not None and len(r["q"]) > 1
+                and r["left"] >= 40 and 0.1 < r["points"] < 0.9
+            ]
+            ratio = lambda r: np.log((r["seconds"] + 0.3) / (r["median"] + 0.3))
+            loss = [ratio(r) for r in some if r["swing"] < -0.1]
+            rest = [ratio(r) for r in some if abs(r["swing"]) < 0.05]
+            halves.append((np.mean(loss) - np.mean(rest), len(loss)) if len(loss) > 4 else (np.nan, 0))
+        pairs.append(halves)
+    pairs = np.array(pairs)
+    good = ~np.isnan(pairs[:, :, 0]).any(1)
+    a, b = pairs[good, 0, 0], pairs[good, 1, 0]
+    print(f"\nPace after a loss, against the usual pace: {good.sum()} humans,")
+    print(f"mean x{np.exp((a.mean() + b.mean()) / 2):.2f}, agree {np.corrcoef(a, b)[0, 1]:+.2f}")
+    spread = np.sqrt(max(((a - a.mean()) * (b - b.mean())).mean(), 0))
+    return {"mean": round(float((a.mean() + b.mean()) / 2), 3), "spread": round(float(spread), 3)}
 
 
 def surprise(rows):
@@ -211,20 +284,53 @@ def mood(people):
                     groups["quiet game"].append(row)
     print("\nMood: a temperature above 1 is a human that is more random than the model")
     print(f"{'':>22}  {'n':>6}  temperature (90% range)  time / model")
+    found = {}
     for name in sorted(groups):
         rows = groups[name]
         best, low, high, time = surprise(rows)
+        found[name] = best
         print(f"{name:>22}  {len(rows):>6}  {best:.2f} ({low:.2f} to {high:.2f})        x{time:.2f}")
+    # The middle of each group of clocks, and the end of the effect.
+    clocks = {5: "clock below 10 s", 15: "clock 10 to 20 s", 30: "clock 20 to 40 s"}
+    quiet = found["quiet game"]
+    hurry = [[left, round(float(max(found[n] / quiet, 1)), 3)] for left, n in clocks.items()]
+    return [*hurry, [60, 1.0]]
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("jsonl", type=Path)
-    people = read(parser.parse_args().jsonl)
-    leans(people)
-    openings(people)
-    pace(people)
-    mood(people)
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        help="a file of `people --born`: compares it with the same humans, and writes nothing",
+    )
+    arguments = parser.parse_args()
+    people = read(arguments.jsonl)
+    if arguments.compare:
+        born = read(arguments.compare)
+        games = {name: max(r["game"] for r in rows) for name, rows in born.items()}
+        same = {
+            name: [r for r in people[name] if r["game"] <= games[name]]
+            for name in born
+            if name in people
+        }
+        born = {name: born[name] for name in same}
+        for title, group in (("HUMANS", same), ("PERSONALITIES", born)):
+            print(f"\n{title}")
+            recognize(group)
+            openings(group)
+        return
+    person = leans(people)
+    person["loyalty"] = openings(people)
+    person["pace"] = pace(people)
+    person["loss"] = tempers(people)
+    person["hurry"] = mood(people)
+    person["form"] = FORM
+    lines = [f"  {json.dumps(key)}: {json.dumps(value)}" for key, value in person.items()]
+    target = ROOT / "crates/brain/person.json"
+    target.write_text("{\n" + ",\n".join(lines) + "\n}\n")
+    print(f"\nwrote {target.relative_to(ROOT)} from {len(people)} humans")
 
 
 if __name__ == "__main__":
