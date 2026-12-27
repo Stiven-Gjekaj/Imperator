@@ -217,7 +217,7 @@ fn fit(points: impl Iterator<Item = (usize, f32)>) -> Option<(f32, f32)> {
     let value = points.iter().map(|p| p.1).sum::<f32>() / count;
     let up: f32 = points.iter().map(|p| (p.0 - index) * (p.1 - value)).sum();
     let down: f32 = points.iter().map(|p| (p.0 - index).powi(2)).sum();
-    (down > 0.0).then(|| (value - up / down * index, up / down))
+    (down > 0.0).then_some((value - up / down * index, up / down))
 }
 
 #[cfg(test)]
