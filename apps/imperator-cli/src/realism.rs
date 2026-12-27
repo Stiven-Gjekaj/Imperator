@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 use anyhow::{Context, ensure};
-use imperator_brain::{Calibration, Config, Tier, policy};
+use imperator_brain::{Calibration, Config, Persona, Tier, policy};
 use imperator_core::pgn::{Record, Records};
 use imperator_core::{Elo, Game, files};
 use imperator_maia::{Maia, Prediction, Provider};
@@ -57,6 +57,10 @@ pub struct Arguments {
     /// The Stockfish processes at the same time.
     #[arg(long, default_value_t = 4)]
     jobs: usize,
+    /// The level has the mean of this number of personalities. 0 is a level
+    /// with no personality.
+    #[arg(long, default_value_t = 0)]
+    persons: u64,
 }
 
 /// One move of a human.
@@ -115,7 +119,7 @@ pub fn run(arguments: &Arguments) -> anyhow::Result<()> {
                 let Some(sample) = samples.get(index) else {
                     return Ok(());
                 };
-                let line = measure(sample, &predictions[index], &mut stockfish, arguments.nodes)?;
+                let line = measure(sample, &predictions[index], &mut stockfish, arguments)?;
                 writeln!(out.lock().expect("no thread stopped"), "{line}")?;
             }
         };
@@ -214,10 +218,15 @@ fn measure(
     sample: &Sample,
     prediction: &Prediction,
     stockfish: &mut Stockfish,
-    nodes: u64,
+    arguments: &Arguments,
 ) -> anyhow::Result<Value> {
     let game = &sample.game;
-    let style = Calibration::default().style(Elo::nearest(sample.level.into()));
+    let mut style = Calibration::default().style(Elo::nearest(sample.level.into()));
+    let persons: Vec<Persona> = (1..=arguments.persons).map(Persona::born).collect();
+    if let Some(person) = persons.first() {
+        // A short clock has the same effect on all of them.
+        style.temperature *= person.temperature(sample.situation.left);
+    }
     let tier = Tier::of(sample.level, style);
     let config = Config::default();
     stockfish.new_game()?;
@@ -226,14 +235,24 @@ fn measure(
     } else {
         stockfish.analyse(game, config.lines, Limit::nodes(config.nodes))?
     };
-    let usual = policy::weights(&prediction.moves, &lines, tier, style);
+    let mut usual = policy::weights(&prediction.moves, &lines, tier, style);
+    if !persons.is_empty() {
+        let part = 1.0 / persons.len() as f32;
+        let bent = persons.iter().flat_map(|one| one.bend(game, usual.clone()));
+        let mut sum: Vec<(Move, f32)> = usual.iter().map(|(m, _)| (*m, 0.0)).collect();
+        let places = usual.len();
+        for (index, (_, weight)) in bent.enumerate() {
+            sum[index % places].1 += part * weight;
+        }
+        usual = sum;
+    }
     let careless = policy::careless(&prediction.moves);
     let chance = |list: &[(Move, f32)], m: Move| {
         let found = list.iter().find(|(other, _)| *other == m);
         found.map_or(0.0, |(_, chance)| *chance)
     };
     stockfish.new_game()?;
-    let costs = stockfish.analyse(game, prediction.moves.len(), Limit::nodes(nodes))?;
+    let costs = stockfish.analyse(game, prediction.moves.len(), Limit::nodes(arguments.nodes))?;
     let best = costs.first().context("Stockfish gave no line")?.score;
     let board = game.position().board();
     let moves: Vec<Value> = costs
