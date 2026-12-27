@@ -551,6 +551,7 @@ impl App {
         self.store_table();
         let table = self.table.borrow();
         let Some(table) = &*table else { return };
+        self.learn_from_table(table);
         if let Some((drill, good)) = table.drill.zip(table.drill_done()) {
             return self.drill_ended(drill.id, good);
         }

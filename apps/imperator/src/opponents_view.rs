@@ -13,7 +13,7 @@ use crate::board_view::update;
 use crate::pick;
 use crate::roster::Entry;
 use crate::setup_view::level_words;
-use crate::table::{Bot, Table};
+use crate::table::{Bot, Seat, Table};
 use crate::ui;
 use crate::words::{t, tf};
 
@@ -145,7 +145,19 @@ impl App {
     }
 
     /// The styles are not on the disk, so a game that returns needs them.
+    ///
+    /// A bot with no character is the Imperator of this computer. In an
+    /// endgame of the training, it plays with no personality.
     pub fn give_tastes(&self, table: &mut Table) {
+        let own = |seat: &Seat| seat.bot().is_some_and(|bot| bot.key.is_empty());
+        if table.drill.is_none() && table.seats.iter().any(own) {
+            let taste = Arc::new(self.persona_sits());
+            for side in shakmaty::Color::ALL {
+                if own(table.seats.get(side)) {
+                    *table.tastes.get_mut(side) = taste.clone();
+                }
+            }
+        }
         let roster = self.roster.borrow();
         for side in shakmaty::Color::ALL {
             let bot = table.seats.get(side).bot();
