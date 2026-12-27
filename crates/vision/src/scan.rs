@@ -30,6 +30,54 @@ pub fn scan(
     understand(board, hint)
 }
 
+/// Finds a position that does not belong to the game before it. The side at
+/// the bottom moves next, if the board does not tell it. There is no result
+/// if the change is small, because a player can hold a piece.
+pub fn jump(
+    image: &RgbaImage,
+    grid: &Grid,
+    templates: &Templates,
+    before: (Color, &Game),
+) -> Option<(Color, Game)> {
+    let board = read(image, grid, Color::White, templates).ok()?;
+    leap(board, before)
+}
+
+/// One move changes four squares or fewer.
+const LARGE: usize = 5;
+
+fn leap(board: Board, (old, before): (Color, &Game)) -> Option<(Color, Game)> {
+    let with = |side| {
+        let hint = Hint {
+            side: Some(side),
+            turn: None,
+        };
+        understand(board.clone(), hint)
+    };
+    let (bottom, _) = with(old)?;
+    let (bottom, game) = with(bottom)?;
+    let now = game.position().board();
+    let last = before.position().board();
+    let changes = Square::ALL
+        .into_iter()
+        .filter(|&square| now.piece_at(square) != last.piece_at(square))
+        .count();
+    (changes >= LARGE || opening(now).is_some()).then_some((bottom, game))
+}
+
+/// The game, if the board shows that the other side moved first. A scan can
+/// give the first move to the wrong side.
+pub fn other_turn(game: &Game, board: &Board) -> Option<Game> {
+    if !game.moves().is_empty() {
+        return None;
+    }
+    let mut game = Game::from_position(game.position().clone().swap_turn().ok()?);
+    for m in moves_to(&game, board)? {
+        game.play(m).ok()?;
+    }
+    Some(game)
+}
+
 /// The board has White at the bottom. A turn of the board gives the other
 /// possible position.
 fn understand(board: Board, hint: Hint) -> Option<(Color, Game)> {
@@ -185,6 +233,53 @@ mod tests {
             };
             assert_eq!(found(fen, bottom, hint).unwrap().0, bottom);
         }
+    }
+
+    /// The answer for a new board after a game with White at the bottom.
+    fn after(old: &str, new: &str, bottom: Color) -> Option<(Color, String)> {
+        let mut board = Board::from_ascii_board_fen(new.as_bytes()).unwrap();
+        if bottom == Color::Black {
+            board.rotate_180();
+        }
+        let old = Game::from_fen(old).unwrap();
+        leap(board, (Color::White, &old)).map(|(bottom, game)| (bottom, game.fen()))
+    }
+
+    const MIDDLE: &str = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 b kq - 0 5";
+
+    #[test]
+    fn a_different_position_gives_the_turn_to_the_bottom() {
+        let new = "4k3/ppp2ppp/8/3r4/8/2N5/PPP2PPP/4K3";
+        for (bottom, turn) in [(Color::White, " w "), (Color::Black, " b ")] {
+            let (seen, fen) = after(MIDDLE, new, bottom).unwrap();
+            assert_eq!(seen, bottom);
+            assert!(fen.contains(turn), "{fen}");
+        }
+    }
+
+    #[test]
+    fn a_new_game_can_have_its_first_move() {
+        let old = "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1";
+        let new = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR";
+        let (seen, fen) = after(old, new, Color::Black).unwrap();
+        assert_eq!(seen, Color::Black);
+        assert!(fen.contains(" b KQkq "), "{fen}");
+    }
+
+    #[test]
+    fn a_piece_in_the_hand_is_not_a_new_position() {
+        let new = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQ1RK1";
+        assert_eq!(after(MIDDLE, new, Color::White), None);
+    }
+
+    #[test]
+    fn a_move_of_the_other_side_corrects_the_turn() {
+        let game = Game::from_fen("4k3/ppp5/8/8/8/8/PPP5/4K3 w - - 0 1").unwrap();
+        let board = Board::from_ascii_board_fen(b"3k4/ppp5/8/8/8/8/PPP5/4K3").unwrap();
+        let game = other_turn(&game, &board).unwrap();
+        assert_eq!(game.moves().len(), 1);
+        assert_eq!(game.position().turn(), Color::White);
+        assert!(other_turn(&game, &Board::new()).is_none());
     }
 
     #[test]

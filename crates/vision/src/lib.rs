@@ -11,7 +11,7 @@ mod tracker;
 
 pub use capture::{Area, CaptureError, Display, Screen};
 pub use grid::Grid;
-pub use scan::{Hint, scan};
+pub use scan::{Hint, jump, other_turn, scan};
 pub use templates::{TemplateError, Templates};
 pub use tracker::{Seen, Tracker};
 
