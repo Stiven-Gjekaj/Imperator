@@ -5,23 +5,26 @@ use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use crossbeam_channel::{RecvTimeoutError, bounded};
+use crossbeam_channel::{Receiver, RecvTimeoutError, bounded};
 use image::{Rgba, RgbaImage};
+use imperator_brain::Taste;
 use imperator_control::{Hand, Method, Speed};
 use imperator_core::{Elo, Game, files};
 use imperator_export::{Picture, Theme};
 use imperator_match::TimeControl;
 use imperator_otb::{Flags, Mind as Chooser, Note, Start, Table};
 use imperator_vision::{CaptureError, Grid, Hint, Screen, Templates, read};
-use shakmaty::{Board, ByColor, Chess, Color, Move, Position};
+use shakmaty::{Board, ByColor, Chess, Color, KnownOutcome, Move, Position};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString};
 
 use crate::app::{App, later, with};
 use crate::board_view::update;
 use crate::mind::{Mind, Question, Time};
+use crate::persona_view::Past;
 use crate::words::{t, tf};
 use crate::{log, system, ui};
 
@@ -447,7 +450,11 @@ fn play(
     let mouse = source::mouse().map_err(|error| error.to_string())?;
     let eyes = imperator_otb::open(screen, templates, start, flags.clone());
     let hand = Hand::new(mouse, order.speed, rand::make_rng(), flags.pause.clone());
-    let players = Players::new(mind, order.levels, order.clock, flags.clone());
+    let result = Arc::default();
+    let mut players = Players::new(mind, order.levels, order.clock, flags.clone());
+    players.result = Arc::clone(&result);
+    // A program that plays the two sides learns nothing from itself.
+    players.learns = order.sides.white != order.sides.black;
     let table = Table::new(
         eyes,
         hand,
@@ -455,7 +462,12 @@ fn play(
         order.sides,
         order.method,
         flags.clone(),
-        |note| later(move |app| app.screen_note(&note)),
+        |note| {
+            if let Note::Over(outcome) = &note {
+                *result.lock().expect("no thread stops here") = Some(*outcome);
+            }
+            later(move |app| app.screen_note(&note));
+        },
     );
     table
         .run(None)
@@ -471,6 +483,12 @@ struct Players {
     flags: Flags,
     left: ByColor<Duration>,
     points: ByColor<Option<f32>>,
+    /// The personality in this game. The window gives it at the first move.
+    taste: Option<Arc<Taste>>,
+    /// The game after the last move of the program, and its side.
+    last: Option<(Game, Color)>,
+    result: Arc<Mutex<Option<KnownOutcome>>>,
+    learns: bool,
 }
 
 impl Players {
@@ -483,7 +501,60 @@ impl Players {
             flags,
             left: ByColor::new_with(|_| left),
             points: ByColor::new_with(|_| None),
+            taste: None,
+            last: None,
+            result: Arc::default(),
+            learns: false,
         }
+    }
+
+    /// Waits for an answer, but not after the stop of the person.
+    fn wait<T>(&self, answer: &Receiver<T>) -> anyhow::Result<T> {
+        loop {
+            match answer.recv_timeout(TICK) {
+                Ok(answer) => return Ok(answer),
+                Err(RecvTimeoutError::Timeout) if !self.flags.stopped() => {}
+                Err(_) => anyhow::bail!("the player stopped"),
+            }
+        }
+    }
+
+    fn taste(&mut self) -> anyhow::Result<Arc<Taste>> {
+        if let Some(taste) = &self.taste {
+            return Ok(taste.clone());
+        }
+        let (reply, answer) = bounded(1);
+        later(move |app| {
+            let _ = reply.send(app.persona_sits());
+        });
+        let taste = Arc::new(self.wait(&answer)?);
+        self.taste = Some(taste.clone());
+        Ok(taste)
+    }
+
+    /// The game is over, or the board shows a different one.
+    fn learn(&mut self) {
+        let result = self.result.lock().expect("no thread stops here").take();
+        let Some((game, side)) = self.last.take().filter(|_| self.learns) else {
+            return;
+        };
+        let elo = *self.levels.get(side);
+        let past = Past::new(game, side, elo, result.map(|result| score(result, side)));
+        later(move |app| app.learn_from_screen(past));
+    }
+}
+
+/// The person can stop the player after a game, and no next game comes.
+impl Drop for Players {
+    fn drop(&mut self) {
+        self.learn();
+    }
+}
+
+fn score(result: KnownOutcome, side: Color) -> f32 {
+    match result {
+        KnownOutcome::Decisive { winner } => f32::from(u8::from(winner == side)),
+        KnownOutcome::Draw => 0.5,
     }
 }
 
@@ -501,20 +572,17 @@ impl Chooser for Players {
                 left: *self.left.get(side),
             }),
             slow: 1.0,
-            taste: Default::default(),
+            taste: self.taste()?,
             before: *self.points.get(side),
         };
         let (reply, answer) = bounded(1);
         self.mind.think_apart(question, move |thought| {
             let _ = reply.send(thought);
         });
-        let thought = loop {
-            match answer.recv_timeout(TICK) {
-                Ok(thought) => break thought.map_err(anyhow::Error::msg)?,
-                Err(RecvTimeoutError::Timeout) if !self.flags.stopped() => {}
-                Err(_) => anyhow::bail!("the player stopped"),
-            }
-        };
+        let thought = self.wait(&answer)?.map_err(anyhow::Error::msg)?;
+        let mut after = game.clone();
+        after.play(thought.play)?;
+        self.last = Some((after, side));
         self.points.get_mut(side).replace(thought.points);
         if let Some(clock) = self.clock {
             let left = self.left.get_mut(side);
@@ -524,6 +592,8 @@ impl Chooser for Players {
     }
 
     fn new_game(&mut self) -> anyhow::Result<()> {
+        self.learn();
+        self.taste = None;
         if let Some(clock) = self.clock {
             self.left = ByColor::new_with(|_| clock.start);
         }
