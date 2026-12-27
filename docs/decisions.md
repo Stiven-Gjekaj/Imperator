@@ -259,3 +259,22 @@ The author did not answer the questions of section 24 of
   cover the board. The page and Escape do the same work.
 - The rule for the boards does not change: local boards only, where each
   player knows about the program.
+
+## 2026-12-27: Continue live
+
+- The author asked for a player that continues by itself after a large change
+  of the board. It then plays the pieces at the bottom. The choice is off at
+  the start.
+- A change is large if five squares or more are different. One move changes
+  four squares or fewer. A piece in the hand changes one square. The first two
+  moves of a game are exact, so they need no large change.
+- Two equal pictures must show the new position, as at the start.
+- If the board does not tell which side moves next, the side at the bottom
+  moves. If the board does not take that move, the program waits for the other
+  side and corrects the turn.
+- The clock of the program starts again with each new position, because the
+  program cannot read the clock of the board.
+- A program that plays the two sides keeps them.
+- The rule for the boards does not change. A later game can have different
+  players, so the text that the person confirms also names the later games. A
+  change of the choice removes the confirmation.
