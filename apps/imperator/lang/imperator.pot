@@ -989,6 +989,199 @@ msgstr ""
 msgid "{}, license {}"
 msgstr ""
 
+#: apps/imperator/src/persona_view.rs
+msgid "A different Imperator comes, with different habits and different openings. The person of now goes away."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Against 1. d4: {}"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Against 1. e4: {}"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Forget"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Forget its games?"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Imperator is different now."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Imperator stays the same person. It loses all that it learned from its games."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It castles early."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It castles late."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It goes forward."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It has no games yet."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It is careful with its pieces."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It is slow to capture."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It keeps its pieces on the board."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It learned from 1 game."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It learned from {} games."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes its bishops."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes its knights."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes its rooks."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes long moves."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes short moves."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes to attack the king."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes to capture."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes to exchange pieces."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes to give check."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It likes to go back and wait."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It moves its king often."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It moves its pawns often."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It moves its queen often."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It plays at the edge of the board."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It plays faster than most players."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It plays in the center."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It plays on the side of the king."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It plays on the side of the queen."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom attacks the king."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom gives check."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its bishops."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its king."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its knights."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its pawns."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its queen."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It seldom moves its rooks."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It takes risks."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "It thinks longer than most players."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Its habits are near the middle of all players."
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+#: apps/imperator/ui/settings.slint
+msgid "Make a new person"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "Make a new person?"
+msgstr ""
+
+#: apps/imperator/src/persona_view.rs
+msgid "With White: {}"
+msgstr ""
+
 #: apps/imperator/src/review_view.rs
 msgid "All moves"
 msgstr ""
@@ -2972,7 +3165,15 @@ msgid "Downloads the puzzle file from database.lichess.org."
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
+msgid "Each game changes it a little. It leaves an opening that loses many games."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
 msgid "For example your Lichess name"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Forget its games"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
@@ -2984,7 +3185,15 @@ msgid "Gets the public games of a user name from lichess.org."
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
+msgid "Good days and bad days"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
 msgid "Hide the licenses"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Imperator"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
@@ -3000,6 +3209,10 @@ msgid "Import from Lichess"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
+msgid "It plays a little better or worse for some games. The mean stays at the level."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
 msgid "Keys"
 msgstr ""
 
@@ -3009,6 +3222,14 @@ msgstr ""
 
 #: apps/imperator/ui/settings.slint
 msgid "Last move"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Learn from games on the screen"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Learn from its games"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
@@ -3112,6 +3333,10 @@ msgid "Plain squares"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
+msgid "Play as one person"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
 msgid "Plays on lichess.org with your bot account."
 msgstr ""
 
@@ -3189,11 +3414,19 @@ msgid "Strength"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
+msgid "The Imperator on this computer is one person. It has its own habits and its own openings, and it keeps them at each level. The level tells how well it plays, and not how."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
 msgid "The captured pieces"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
 msgid "The coach compares you with players of this rating."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The games that it plays on a different board also change it."
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
@@ -3210,6 +3443,18 @@ msgstr ""
 
 #: apps/imperator/ui/settings.slint
 msgid "The name of the opening"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The openings that it left:"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The openings that it likes:"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "The personality of Imperator"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint
@@ -3242,6 +3487,14 @@ msgstr ""
 
 #: apps/imperator/ui/settings.slint
 msgid "Window"
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Without this, each move comes from a different human of the same level."
+msgstr ""
+
+#: apps/imperator/ui/settings.slint
+msgid "Your Imperator"
 msgstr ""
 
 #: apps/imperator/ui/settings.slint

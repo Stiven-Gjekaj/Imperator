@@ -213,6 +213,11 @@ impl App {
         data.set_queen(prefs.queen);
         data.set_slide(prefs.slide as f32);
         data.set_volume((prefs.volume * 100.0).round());
+        data.set_persona_on(prefs.persona_on);
+        data.set_persona_form(prefs.persona_form);
+        data.set_persona_learns(prefs.persona_learns);
+        data.set_persona_screen(prefs.persona_screen);
+        self.show_persona();
         data.set_name(prefs.name.into());
         data.set_other_names(prefs.other_names.into());
         data.set_rating(if prefs.rating == 0 {
@@ -269,6 +274,10 @@ impl App {
             } else {
                 0
             };
+            prefs.persona_on = data.get_persona_on();
+            prefs.persona_form = data.get_persona_form();
+            prefs.persona_learns = data.get_persona_learns();
+            prefs.persona_screen = data.get_persona_screen();
             prefs.net_models = data.get_net_models();
             prefs.net_friend = data.get_net_friend();
             prefs.net_lichess = data.get_net_lichess();

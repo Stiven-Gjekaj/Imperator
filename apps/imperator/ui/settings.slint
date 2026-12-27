@@ -76,6 +76,18 @@ export global SettingsData {
     in-out property <string> other-names;
     in-out property <string> rating;
 
+    // The personality of Imperator.
+    in-out property <bool> persona-on;
+    in-out property <bool> persona-form;
+    in-out property <bool> persona-learns;
+    in-out property <bool> persona-screen;
+    in property <string> persona-games;
+    in property <[string]> persona-habits;
+    in property <[string]> persona-openings;
+    in property <[string]> persona-story;
+    callback persona-forget();
+    callback persona-new();
+
     // The network.
     in-out property <bool> net-models;
     in-out property <bool> net-friend;
@@ -352,6 +364,32 @@ component PersonSection inherits Card {
     Caption { text: @tr("The coach compares you with players of this rating."); }
 }
 
+component PersonaSection inherits VerticalLayout {
+    spacing: 14px;
+    Card {
+        title: @tr("The personality of Imperator");
+        Words { text: @tr("The Imperator on this computer is one person. It has its own habits and its own openings, and it keeps them at each level. The level tells how well it plays, and not how."); }
+        Toggle { text: @tr("Play as one person"); note: @tr("Without this, each move comes from a different human of the same level."); checked <=> SettingsData.persona-on; toggled => { SettingsData.changed(); } }
+        Toggle { enabled: SettingsData.persona-on; text: @tr("Good days and bad days"); note: @tr("It plays a little better or worse for some games. The mean stays at the level."); checked <=> SettingsData.persona-form; toggled => { SettingsData.changed(); } }
+        Toggle { enabled: SettingsData.persona-on; text: @tr("Learn from its games"); note: @tr("Each game changes it a little. It leaves an opening that loses many games."); checked <=> SettingsData.persona-learns; toggled => { SettingsData.changed(); } }
+        Toggle { enabled: SettingsData.persona-on && SettingsData.persona-learns; text: @tr("Learn from games on the screen"); note: @tr("The games that it plays on a different board also change it."); checked <=> SettingsData.persona-screen; toggled => { SettingsData.changed(); } }
+    }
+    if SettingsData.persona-on: Card {
+        title: @tr("Your Imperator");
+        Caption { text: SettingsData.persona-games; }
+        for line in SettingsData.persona-habits: Words { text: line; }
+        if SettingsData.persona-openings.length > 0: Caption { text: @tr("The openings that it likes:"); }
+        for line in SettingsData.persona-openings: Words { text: line; }
+        if SettingsData.persona-story.length > 0: Caption { text: @tr("The openings that it left:"); }
+        for line in SettingsData.persona-story: Words { text: line; }
+        FlexboxLayout {
+            spacing: 8px;
+            Btn { text: @tr("Forget its games"); clicked => { SettingsData.persona-forget(); } }
+            Btn { text: @tr("Make a new person"); clicked => { SettingsData.persona-new(); } }
+        }
+    }
+}
+
 component NetworkSection inherits Card {
     title: @tr("Network");
     Words { text: @tr("Imperator sends nothing about you to the author. It uses the network only for this list. Each line has a switch."); }
@@ -403,15 +441,16 @@ export component SettingsPage inherits Rectangle {
                 Heading { text: @tr("Settings"); }
                 FlexboxLayout {
                     spacing: 4px;
-                    for name[index] in [@tr("Look"), @tr("Board"), @tr("Sounds"), @tr("Keys"), @tr("You"), @tr("Network"), @tr("Program")]: Chip { text: name; section: index; }
+                    for name[index] in [@tr("Look"), @tr("Board"), @tr("Sounds"), @tr("Keys"), @tr("You"), @tr("Imperator"), @tr("Network"), @tr("Program")]: Chip { text: name; section: index; }
                 }
                 if SettingsData.section == 0: LookSection { }
                 if SettingsData.section == 1: BoardSection { }
                 if SettingsData.section == 2: SoundSection { }
                 if SettingsData.section == 3: KeySection { }
                 if SettingsData.section == 4: PersonSection { }
-                if SettingsData.section == 5: NetworkSection { }
-                if SettingsData.section == 6: ProgramSection { }
+                if SettingsData.section == 5: PersonaSection { }
+                if SettingsData.section == 6: NetworkSection { }
+                if SettingsData.section == 7: ProgramSection { }
             }
         }
     }

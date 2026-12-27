@@ -20,6 +20,7 @@ use crate::looks::Looks;
 use crate::mind::{Answer, Mind};
 use crate::opponents_view::Maker;
 use crate::parts_view::PartsView;
+use crate::persona_view::PersonaView;
 use crate::prefs::{self, Prefs};
 use crate::review_view::ReviewView;
 use crate::roster::Roster;
@@ -104,6 +105,7 @@ pub struct App {
     pub train: TrainView,
     pub lichess_view: LichessView,
     pub screen: ScreenView,
+    pub persona: PersonaView,
     pub prefs: RefCell<Prefs>,
     pub table: RefCell<Option<Table>>,
     /// The state of the game that only the window needs.
@@ -162,6 +164,7 @@ impl App {
             train: TrainView::default(),
             lichess_view: LichessView::default(),
             screen: ScreenView::default(),
+            persona: PersonaView::default(),
             prefs: RefCell::new(Prefs::read(&prefs::path(&data))),
             table: RefCell::default(),
             play: Play::default(),
@@ -197,6 +200,7 @@ impl App {
             let size = slint::LogicalSize::new(width, height);
             app.window.window().set_size(size);
         }
+        app.connect_persona();
         app.connect_settings();
         app.connect_welcome();
         app.connect_friend();

@@ -24,6 +24,7 @@ mod looks;
 mod mind;
 mod opponents_view;
 mod parts_view;
+mod persona_view;
 mod pick;
 mod prefs;
 mod review_view;

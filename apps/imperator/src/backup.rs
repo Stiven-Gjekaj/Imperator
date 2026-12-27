@@ -151,6 +151,7 @@ impl App {
                     app.replace_files(&files);
                 }
                 app.show_library();
+                app.load_persona();
                 let text = t("The data of the backup is here.");
                 match copy {
                     Some(copy) => app.toast_undo(text, move |app| app.restore(copy)),
