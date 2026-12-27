@@ -2,6 +2,26 @@
 
 Each section lists the changes of one release, newest first.
 
+## 2.2.0 - 2026-12-27
+
+The screen player can continue by itself when the board shows a different game.
+
+**Not tested before this release:** the screen player on a real screen with the
+real mouse. The tests use a board in the memory. The packages do not have a
+signature from Apple or Microsoft, so the system can show a warning at the
+first start.
+
+### The screen player
+
+- The page has the choice "Continue live". It is off at the start. When the
+  board shows a different game or position, the program continues from it and
+  plays the pieces at the bottom. If the program plays the two sides, it keeps
+  the two sides.
+- With this choice, the person confirms that each player at the board, also in
+  each later game, knows that a program plays.
+- The program does not move a piece while the board shows a different position.
+  Before, it could try a move two times on that board and then make a pause.
+
 ## 2.1.0 - 2026-12-22
 
 The screen player continues a game from the position on the board.
