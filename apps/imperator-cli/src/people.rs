@@ -11,8 +11,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, ensure};
 use imperator_brain::habit::habits;
+use imperator_brain::{Brain, Config, Persona, Player, Taste};
 use imperator_core::pgn::{Record, Records};
-use imperator_core::{Game, files, game::key};
+use imperator_core::{Elo, Game, files, game::key};
 use imperator_maia::{Maia, Provider};
 use imperator_timing::{Model, Situation, entropy, recaptures};
 use serde_json::json;
@@ -38,6 +39,32 @@ pub struct Arguments {
     /// The limits between the groups of ratings.
     #[arg(long, value_delimiter = ',', default_value = "800,1300,1800,2500")]
     ratings: Vec<u16>,
+    /// Puts a new personality of Imperator in the place of each human. It
+    /// chooses its moves in the positions of that human.
+    #[arg(long)]
+    born: bool,
+}
+
+/// A personality in the place of a human.
+struct Double {
+    brain: Brain,
+    people: HashMap<String, Persona>,
+}
+
+impl Double {
+    fn choose(&mut self, seat: &Seat, game: &Game) -> anyhow::Result<Move> {
+        let number = self.people.len() as u64 + 1;
+        let person = self.people.entry(seat.name.clone());
+        let taste = Taste {
+            person: Some(person.or_insert_with(|| Persona::born(number)).clone()),
+            ..Taste::default()
+        };
+        let player = Player {
+            opponent: Elo::nearest(seat.other.into()),
+            ..Player::new(Elo::nearest(seat.own.into()))
+        };
+        Ok(self.brain.choose_as(game, player, &taste, None)?.play)
+    }
 }
 
 /// One human in one game.
@@ -107,6 +134,13 @@ pub fn run(arguments: &Arguments) -> anyhow::Result<()> {
     let chosen = select(arguments)?;
     ensure!(!chosen.is_empty(), "no human has enough games");
     let mut maia = Maia::from_folder(&files::models(), Provider::Auto)?;
+    let mut double = None;
+    if arguments.born {
+        double = Some(Double {
+            brain: Brain::load(&files::models(), Config::default())?,
+            people: HashMap::new(),
+        });
+    }
     let out = File::create(&arguments.out)
         .with_context(|| format!("cannot write {}", arguments.out.display()))?;
     let mut out = BufWriter::new(out);
@@ -118,7 +152,14 @@ pub fn run(arguments: &Arguments) -> anyhow::Result<()> {
             }
             let number = used.entry(seat.name.clone()).or_default();
             if *number < arguments.games {
-                write(&record, &seat, *number, &mut maia, &mut out)?;
+                write(
+                    &record,
+                    &seat,
+                    *number,
+                    &mut maia,
+                    double.as_mut(),
+                    &mut out,
+                )?;
                 *number += 1;
             }
         }
@@ -133,6 +174,7 @@ fn write(
     seat: &Seat,
     number: usize,
     maia: &mut Maia,
+    mut double: Option<&mut Double>,
     out: &mut impl Write,
 ) -> anyhow::Result<()> {
     let plays = record.game.moves();
@@ -151,13 +193,17 @@ fn write(
         let swing = points - before.unwrap_or(points);
         before = Some(points);
         let position = game.position();
+        let play = match &mut double {
+            Some(double) => double.choose(seat, game)?,
+            None => plays[*ply],
+        };
         let moves: Vec<(Move, f32)> = prediction
             .moves
             .iter()
             .copied()
-            .filter(|(m, chance)| *chance >= SEEN || *m == plays[*ply])
+            .filter(|(m, chance)| *chance >= SEEN || *m == play)
             .collect();
-        let played = moves.iter().position(|(m, _)| *m == plays[*ply]);
+        let played = moves.iter().position(|(m, _)| *m == play);
         let think = think(record, seat, *ply, game, &prediction.moves, swing);
         let list: Vec<_> = moves
             .iter()
