@@ -2,6 +2,7 @@
 
 mod analyse;
 mod calibrate;
+mod people;
 mod realism;
 mod timing;
 
@@ -22,6 +23,8 @@ enum Command {
     Analyse(analyse::Arguments),
     /// Finds the style of each level with matches against Stockfish.
     Calibrate(calibrate::Arguments),
+    /// Measures the habits of single humans.
+    People(people::Arguments),
     /// Compares the moves of the levels with the moves of humans.
     Realism(realism::Arguments),
     /// Compares the think times of the model with the times of humans.
@@ -33,6 +36,7 @@ fn main() -> ExitCode {
     let result = match Arguments::parse().command {
         Command::Analyse(arguments) => analyse::run(&arguments),
         Command::Calibrate(arguments) => calibrate::run(&arguments),
+        Command::People(arguments) => people::run(&arguments),
         Command::Realism(arguments) => realism::run(&arguments),
         Command::Timing(arguments) => timing::run(&arguments),
     };
