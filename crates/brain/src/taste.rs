@@ -96,7 +96,7 @@ fn normal(mut moves: Vec<(Move, f32)>) -> Vec<(Move, f32)> {
 }
 
 /// How much a move goes for the king of the other side, from -1 to 2.
-fn attacks(position: &Chess, play: Move) -> f32 {
+pub(crate) fn attacks(position: &Chess, play: Move) -> f32 {
     let side = position.turn();
     let Ok(after) = position.clone().play(play) else {
         return 0.0;
@@ -130,7 +130,7 @@ fn attacks(position: &Chess, play: Move) -> f32 {
 }
 
 /// 1 for an exchange of two pieces with the same value.
-fn trades(position: &Chess, play: Move) -> f32 {
+pub(crate) fn trades(position: &Chess, play: Move) -> f32 {
     let value = |role: Role| match role {
         Role::Pawn => 1,
         Role::Knight | Role::Bishop => 3,

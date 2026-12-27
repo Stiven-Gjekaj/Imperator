@@ -1,5 +1,6 @@
 //! Chooses a move for an Elo level from Maia-3 and Stockfish.
 
+pub mod habit;
 pub mod policy;
 mod style;
 mod taste;
