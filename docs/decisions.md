@@ -278,3 +278,77 @@ The author did not answer the questions of section 24 of
 - The rule for the boards does not change. A later game can have different
   players, so the text that the person confirms also names the later games. A
   change of the choice removes the confirmation.
+
+## 2026-12-28: The human model alone from 800 to 2400
+
+- This replaces the calibration of 2026-12-19 for the levels below 2679.
+- The levels of version 2.2.0 were compared with real blitz games on Lichess
+  from April 2017. From 1700 to 2400, they made fewer errors than humans and
+  found more of the best moves. At 800, they made more errors.
+- The human model with the temperature 1 and with no Stockfish was nearer to
+  the humans. The levels from 800 to 2400 use this now.
+- The cost is strength against Stockfish. The table is in the
+  [README](../README.md). The level is a Lichess blitz rating, and not the
+  `UCI_Elo` of Stockfish.
+- The levels from 500 to 700 go in equal steps from 400 to 800, and the levels
+  2500 and 2600 close the step to 2679. No games with ratings below 800 were
+  there to compare, so nobody measured the levels from 400 to 700.
+
+## 2026-12-28: The personality
+
+- The author asked for an Imperator that has its own way to play, and not the
+  usual human move, because each person is different.
+- A personality changes the chance of a move by the factor `exp(lean * habit)`,
+  for 16 habits. Examples are trades, moves of a pawn, and early castling. The
+  habits operate from half move 16.
+- 102 real players with 20 games or more gave the spread of each habit. In 15
+  of 16 habits, the two halves of the games of one player agree. The habit
+  "risk" does not agree, so it is equal in each person.
+- The leans of a player predict other games of this player better than the
+  human model alone: +7.6 +-1.4 millinats for each move. The leans of a
+  different player are worse: -4.0 +-0.8.
+- In the opening, real players repeat their own move in 72% to 83% of the
+  positions that they saw before. The human model does it in 35% to 43%. A
+  person thus has a favorite move in each position, and plays it that often.
+- The pace of a player is the same in the two halves of the games (agreement
+  0.93), so each person has its own pace.
+- The program has less personality from 2680, because Stockfish selects the
+  moves there.
+
+### The results
+
+- 42 new persons played the positions of 42 real players, and 37 of them had
+  20 games or more. From the habits only, the correct one of two is found in
+  74% +-4 of the cases for the persons, and in 76% +-4 for the real players.
+  Chance is 50%.
+- With 20 persons, the rate of blunders is within 1.4 points of the real
+  players at 1100, 1500, 1900, and 2300, in 400 positions for each level. No
+  difference is larger than 1.3 times its error.
+- Six persons played 30 games each against the same level with no
+  personality. They got 52.5% at 1500 and 48.9% at 2200. Three persons
+  with a large difference played 200 new games each and got 50.8%, 45.8%, and 46.5%.
+  The error is 3.5 points or less, so no person is clearly stronger or weaker.
+
+## 2026-12-28: The learning, the form, and the mood
+
+- After each game, a habit becomes a little stronger if its moves went better
+  than expected. The core of the birth pulls it back. A habit cannot go
+  farther from the core than one spread of the real players.
+- An opening move that lost 2.5 points more than the ratings predict goes
+  away. The person then has a different favorite move there.
+- The form changes the level by 33 Elo (one standard deviation). A longer swing
+  was not in the data. The mean of the form is zero.
+- With less than 40 seconds on the clock, real players are more random, so the
+  temperature goes from 1.1 to 1.4.
+- After a loss of points, real players are not much more random (1.05 to
+  1.10), so the temperature does not change there. They take 1.2 times as
+  long, and this is different for each person. The program does this.
+- The personality learns from the screen player too. The author asked for this,
+  and a setting stops it.
+
+## 2026-12-28: The rating in brackets
+
+- The author asked for the rating against Stockfish next to the level, as
+  "2000 (1757)". The level stays the Lichess blitz rating.
+- The numbers are from matches. A new calibration needs new matches.
+- An opponent that a person made has no brackets, because nobody measured it.
