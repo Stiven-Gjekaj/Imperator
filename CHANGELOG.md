@@ -2,9 +2,14 @@
 
 Each section lists the changes of one release, newest first.
 
-## Not released
+## 2.3.0 - 2026-12-28
 
 Each Imperator is now one person, with its own way to play.
+
+**Not tested before this release:** a personality after 50 or more real games,
+the levels from 400 to 700 against real players, and the screen player on a
+real screen with the real mouse. The packages do not have a signature from
+Apple or Microsoft, so the system can show a warning at the first start.
 
 ### The personality
 
