@@ -15,6 +15,7 @@ use crate::app::{App, copy, later, with};
 use crate::board::{Board, ends};
 use crate::board_view::{kind, update};
 use crate::mind::{Answer, Question, Thought};
+use crate::rating::{bot_text, level_text};
 use crate::table::{Kept, Place, Seat, Table, adapted, captured, clock_text, result_text};
 use crate::tree::{Cell, ROOT, Row, Tree};
 use crate::words::{mark, t, tf};
@@ -579,7 +580,10 @@ impl App {
                 let next = (step + 100).min(Elo::MAX.get());
                 self.choose(|prefs| prefs.ladder_level = next);
                 data.set_ladder_level(next.into());
-                self.toast(tf("You beat level {}. Level {} is open.", &[&step, &next]));
+                self.toast(tf(
+                    "You beat level {}. Level {} is open.",
+                    &[&step, &level_text(next)],
+                ));
             }
         } else if self.prefs.borrow().adaptive && bot.key.is_empty() {
             let games = self.prefs.borrow().adaptive_games;
@@ -589,7 +593,7 @@ impl App {
                 prefs.adaptive_games += 1;
             });
             data.set_level(level.into());
-            self.toast(tf("The next level is {}.", &[&level]));
+            self.toast(tf("The next level is {}.", &[&level_text(level)]));
         }
         self.show_level();
     }
@@ -911,7 +915,7 @@ impl App {
                 name: seat.name().into(),
                 level: seat
                     .bot()
-                    .map_or_else(SharedString::new, |bot| bot.elo.to_string().into()),
+                    .map_or_else(SharedString::new, |bot| bot_text(bot).into()),
                 clock: left.map_or_else(SharedString::new, |left| clock_text(left).into()),
                 runs: runs && left.is_some(),
                 low: !over

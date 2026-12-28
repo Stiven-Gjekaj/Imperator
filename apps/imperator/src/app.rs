@@ -201,6 +201,7 @@ impl App {
             app.window.window().set_size(size);
         }
         app.connect_persona();
+        crate::rating::connect(&app.window);
         app.connect_settings();
         app.connect_welcome();
         app.connect_friend();

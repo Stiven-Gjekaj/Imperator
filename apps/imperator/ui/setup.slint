@@ -1,7 +1,7 @@
 // The page that starts a new game.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, Rating } from "theme.slint";
 import { PartsCard } from "parts.slint";
 import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, RowArea } from "widgets.slint";
 
@@ -9,6 +9,8 @@ export struct Opponent {
     key: string,
     name: string,
     level: int,
+    // The level and the rating, as text.
+    level-text: string,
     text: string,
     portrait: image,
     // A person made this opponent, so nobody measured its level.
@@ -81,13 +83,13 @@ component Face inherits RowArea {
     height: 132px * Theme.zoom;
     border-width: root.selected ? 2px : 1px;
     border-color: root.selected ? Theme.accent : Theme.line;
-    label: who.name + ", " + who.level;
+    label: who.name + ", " + who.level-text;
     VerticalLayout {
         padding: 8px;
         spacing: 3px;
         Image { source: who.portrait; height: 72px * Theme.zoom; image-fit: contain; }
         Text { text: who.name; horizontal-alignment: center; color: Theme.text; font-size: Theme.body; font-weight: 600; overflow: elide; }
-        Text { text: (who.own ? "~" : "") + who.level; horizontal-alignment: center; color: Theme.quiet; font-size: Theme.small; }
+        Text { text: (who.own ? "~" : "") + who.level-text; horizontal-alignment: center; color: Theme.quiet; font-size: Theme.small; }
     }
 }
 
@@ -136,7 +138,7 @@ export component SetupPage inherits Rectangle {
                         spacing: 4px;
                         HorizontalLayout {
                             alignment: space-between;
-                            Text { text: @tr("Level {}", SetupData.level); color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                            Text { text: @tr("Level {}", Rating.text(SetupData.level)); color: Theme.text; font-size: Theme.large; font-weight: 700; }
                             Caption { text: SetupData.level-text; vertical-alignment: center; }
                         }
                         SliderBar {
@@ -152,7 +154,7 @@ export component SetupPage inherits Rectangle {
                     title: @tr("Black");
                     HorizontalLayout {
                         alignment: space-between;
-                        Text { text: @tr("Level {}", SetupData.other-level); color: Theme.text; font-size: Theme.large; font-weight: 700; }
+                        Text { text: @tr("Level {}", Rating.text(SetupData.other-level)); color: Theme.text; font-size: Theme.large; font-weight: 700; }
                         Caption { text: SetupData.other-level-text; vertical-alignment: center; }
                     }
                     SliderBar {
@@ -230,7 +232,7 @@ export component SetupPage inherits Rectangle {
                         checked <=> SetupData.adaptive;
                     }
                     if SetupData.mode == 0: Toggle {
-                        text: @tr("Ladder: level {}", SetupData.ladder-level);
+                        text: @tr("Ladder: level {}", Rating.text(SetupData.ladder-level));
                         note: @tr("Beat this level without odds to open the next one. Hints and takebacks are off.");
                         checked <=> SetupData.ladder;
                         toggled => { SetupData.level-changed(); }

@@ -3,6 +3,7 @@
 use slint::ComponentHandle;
 
 use crate::app::{App, with};
+use crate::rating::level_text;
 use crate::ui;
 
 /// The first level for an answer. `None` is a rating that is not a number or
@@ -36,7 +37,7 @@ impl App {
         let level = first_level(data.get_skill(), &data.get_rating());
         // An empty field is not a fault before the person writes.
         data.set_wrong(level.is_none());
-        data.set_level(level.map_or("?".into(), |level| level.to_string().into()));
+        data.set_level(level.map_or("?".into(), |level| level_text(level).into()));
     }
 
     fn welcome_done(&self) {

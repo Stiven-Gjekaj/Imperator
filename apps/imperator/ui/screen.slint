@@ -1,7 +1,7 @@
 // The page for the player that uses the mouse on a different board.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, Rating } from "theme.slint";
 import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field, Icon } from "widgets.slint";
 import { ThemeRow } from "train.slint";
 
@@ -84,7 +84,7 @@ component Level inherits HorizontalLayout {
     spacing: 12px;
     Text { width: 130px * Theme.zoom; text: root.text; color: Theme.quiet; font-size: Theme.body; vertical-alignment: center; }
     SliderBar { horizontal-stretch: 1; label: root.text; minimum: 400; maximum: 3000; step: 50; value <=> root.value; changed-by-person => { ScreenData.changed(); } }
-    Words { width: 44px * Theme.zoom; text: round(root.value); vertical-alignment: center; horizontal-alignment: right; }
+    Words { width: 88px * Theme.zoom; text: Rating.text(round(root.value)); vertical-alignment: center; horizontal-alignment: right; }
 }
 
 component Now inherits Card {

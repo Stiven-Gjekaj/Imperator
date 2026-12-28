@@ -11,6 +11,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use crate::app::{App, with};
 use crate::board_view::update;
 use crate::pick;
+use crate::rating::opponent_text;
 use crate::roster::Entry;
 use crate::setup_view::level_words;
 use crate::table::{Bot, Seat, Table};
@@ -122,6 +123,7 @@ impl App {
             key: one.key.as_str().into(),
             name: one.opponent.name.as_str().into(),
             level: one.opponent.level as i32,
+            level_text: opponent_text(&one.key, one.opponent.level as u16).into(),
             // The text of an own opponent has no translation, and stays.
             text: t(&one.opponent.text).into(),
             portrait: picture(&one.opponent.portrait),

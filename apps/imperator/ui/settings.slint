@@ -368,7 +368,7 @@ component PersonaSection inherits VerticalLayout {
     spacing: 14px;
     Card {
         title: @tr("The personality of Imperator");
-        Words { text: @tr("The Imperator on this computer is one person. It has its own habits and its own openings, and it keeps them at each level. The level tells how well it plays, and not how."); }
+        Words { text: @tr("The Imperator on this computer is one person. It has its own habits and its own openings, and it keeps them at each level. The level tells how well it plays, and not how. The number in brackets is its rating against Stockfish."); }
         Toggle { text: @tr("Play as one person"); note: @tr("Without this, each move comes from a different human of the same level."); checked <=> SettingsData.persona-on; toggled => { SettingsData.changed(); } }
         Toggle { enabled: SettingsData.persona-on; text: @tr("Good days and bad days"); note: @tr("It plays a little better or worse for some games. The mean stays at the level."); checked <=> SettingsData.persona-form; toggled => { SettingsData.changed(); } }
         Toggle { enabled: SettingsData.persona-on; text: @tr("Learn from its games"); note: @tr("Each game changes it a little. It leaves an opening that loses many games."); checked <=> SettingsData.persona-learns; toggled => { SettingsData.changed(); } }

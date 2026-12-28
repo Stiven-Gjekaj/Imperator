@@ -27,6 +27,7 @@ mod parts_view;
 mod persona_view;
 mod pick;
 mod prefs;
+mod rating;
 mod review_view;
 mod roster;
 mod screen_view;

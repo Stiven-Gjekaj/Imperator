@@ -1,7 +1,7 @@
 // The page for the bot account on Lichess.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { Theme, Rating } from "theme.slint";
 import { Btn, Kind, Segments, Toggle, SliderBar, Card, Caption, Words, Heading, Field } from "widgets.slint";
 import { ThemeRow } from "train.slint";
 
@@ -62,10 +62,11 @@ component Slide inherits HorizontalLayout {
     in property <float> maximum;
     in property <float> step: 1;
     in-out property <float> value;
+    in property <string> shown: round(root.value);
     spacing: 12px;
     Text { width: 130px * Theme.zoom; text: root.text; color: Theme.quiet; font-size: Theme.body; vertical-alignment: center; wrap: word-wrap; }
     SliderBar { horizontal-stretch: 1; label: root.text; minimum: root.minimum; maximum: root.maximum; step: root.step; value <=> root.value; changed-by-person => { LichessData.changed(); } }
-    Words { width: 44px * Theme.zoom; text: round(root.value); vertical-alignment: center; horizontal-alignment: right; }
+    Words { width: (LichessData.plain ? 88px : 44px) * Theme.zoom; text: root.shown; vertical-alignment: center; horizontal-alignment: right; }
 }
 
 component Connect inherits Card {
@@ -122,7 +123,7 @@ component Player inherits Card {
         Btn { text: "Imperator"; checked: LichessData.plain; clicked => { LichessData.opponent(-1); } }
         for one[index] in LichessData.opponents: Btn { text: one.name; checked: one.on; clicked => { LichessData.opponent(index); } }
     }
-    if LichessData.plain: Slide { text: @tr("Level"); minimum: 400; maximum: 3000; step: 50; value <=> LichessData.level; }
+    if LichessData.plain: Slide { text: @tr("Level"); minimum: 400; maximum: 3000; step: 50; value <=> LichessData.level; shown: Rating.text(round(LichessData.level)); }
     Caption { text: @tr("The choice is for the next game."); }
 }
 

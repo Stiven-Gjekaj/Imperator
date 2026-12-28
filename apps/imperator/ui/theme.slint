@@ -47,3 +47,8 @@ export global Theme {
     in-out property <bool> motion: true;
     out property <duration> quick: motion ? 120ms : 0ms;
 }
+
+// A level with its rating against Stockfish in brackets.
+export global Rating {
+    pure callback text(level: int) -> string;
+}
