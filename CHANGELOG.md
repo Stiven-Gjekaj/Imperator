@@ -2,6 +2,45 @@
 
 Each section lists the changes of one release, newest first.
 
+## Not released
+
+Each Imperator is now one person, with its own way to play.
+
+### The personality
+
+- The Imperator on a computer is born one time. It gets its own habits, its own
+  openings, and its own pace, from the spread of 102 real players. It keeps
+  them in each game and at each level. The level tells how well it plays, and
+  the personality tells how.
+- It learns. Each game changes its habits a little, and it leaves an opening
+  that loses many games. It stays near the person that it was at its birth.
+- It learns from the games at the table and from the games of the screen
+  player. A game that starts in the middle teaches only the moves that the
+  program saw. If the program plays the two sides, it learns nothing.
+- It has good days and bad days. The mean stays at the level.
+- It plays with less care when its clock is short. It can take more time after
+  a loss of points.
+- The settings have a new page, "Imperator". The page shows the person, and it
+  can stop each part. "Forget its games" and "Make a new person" have an undo.
+- The personality is in the library and in each backup.
+- The eight built-in opponents keep their own fixed styles.
+- The UCI engine has the option `Personality`. A number gives a person, and 0
+  gives none. The engine does not learn.
+
+### The levels
+
+- The levels from 800 to 2400 now play only from the human model. Before,
+  Stockfish removed too many of their errors. Their moves and their errors are
+  now nearer to those of humans with the same rating.
+- **These levels are weaker against Stockfish than before.** For example, the
+  level 2000 now has 1757 on the scale of Stockfish. The level is a Lichess
+  blitz rating, and the two scales are different. The [README](README.md) has
+  the table.
+- The application shows the rating against Stockfish in brackets next to the
+  level, for example "2000 (1757)".
+- At the levels from 500 to 2600, the same seed does not give the same moves
+  as before.
+
 ## 2.2.0 - 2026-12-27
 
 The screen player can continue by itself when the board shows a different game.

@@ -44,13 +44,16 @@ account and no network after the first start.
 A usual engine at a low level plays strong moves and then makes a strange
 error. Imperator asks a different question: what does a human at this level
 play here? The [Maia-3](https://github.com/CSSLab/maia3) network learned the
-answer from human games on Lichess. At high levels, Stockfish removes the
+answer from human games on Lichess. From level 2500, Stockfish removes the
 weak moves.
 
 ## What it does
 
 - **Plays against you** in its own window. Eight opponents from 500 to 2800
   have a name and a style, and you can make your own.
+- **Is one person.** Your Imperator has its own habits, openings, and pace,
+  from the spread of real players. It keeps them at each level, and it learns
+  from its games. No other Imperator plays exactly like yours.
 - **Reviews your games.** It shows the three moments that decided a game, the
   move that players 200 Elo higher find, and an explanation in words. Your
   errors return as puzzles.
@@ -178,6 +181,7 @@ are different from the options of other engines:
 | `UCI_Elo` | 1500 | The level, from 400 to 3000. It is a Lichess blitz rating. |
 | `OpponentElo` | 0 | The rating of the other player. 0 is the same level. |
 | `Temperature` | 100 | How much the moves vary, in percent of the usual value. |
+| `Personality` | 0 | A number other than 0 gives a person with its own habits and openings. |
 | `HumanTiming` | false | Waits as long as a human before each move. |
 | `Nodes` | 50000 | The nodes of Stockfish for each move at a high level. |
 | `Seed` | 0 | A number other than 0 gives the same moves each time. |
@@ -221,9 +225,37 @@ position, the program waits and tells you.
 
 ## Measure the levels
 
-In matches against Stockfish, each level is within 75 Elo of its number.
-[PROGRESS.md](PROGRESS.md#phase-3-calibration) has the table. The scale is the
-`UCI_Elo` of Stockfish. Nobody measured the levels against humans.
+A level is a Lichess blitz rating. The levels from 800 to 2400 play from the
+human model only, so they make the errors of humans with this rating. The
+scale of Stockfish, `UCI_Elo`, is different. In matches against Stockfish, the
+levels have these numbers:
+
+| Level | `UCI_Elo` of Stockfish | Error | Games |
+|---|---|---|---|
+| 1100 | 1299 | 33 | 100 |
+| 1200 | 1254 | 34 | 100 |
+| 1300 | 1303 | 32 | 100 |
+| 1400 | 1410 | 33 | 100 |
+| 1500 | 1359 | 35 | 100 |
+| 1600 | 1420 | 37 | 100 |
+| 1700 | 1493 | 39 | 100 |
+| 1800 | 1490 | 45 | 100 |
+| 1900 | 1603 | 45 | 100 |
+| 2000 | 1757 | 42 | 100 |
+| 2100 | 1883 | 39 | 100 |
+| 2200 | 1934 | 43 | 100 |
+| 2300 | 1952 | 49 | 100 |
+| 2400 | 2052 | 48 | 100 |
+| 2500 | 2394 | 41 | 60 |
+| 2600 | 2543 | 41 | 60 |
+
+The application shows this rating in brackets, for example "2000 (1757)". Where
+a level measured less than the level below it, the application shows the mean
+of the two. Between two levels, it shows an estimate. Below 1100, Stockfish has
+no rating.
+
+From 2680, the levels did not change. They are within 75 Elo of their number
+on the scale of Stockfish. Nobody measured a level in games against humans.
 
 `crates/brain/calibration.json` has the style of each level. To measure the
 levels again, download fastchess and start the matches. This takes some hours.
@@ -233,6 +265,9 @@ python3 scripts/fetch_models.py --fastchess
 target/release/imperator-cli calibrate
 target/release/imperator-cli calibrate --verify --games 200
 ```
+
+The first of these two commands searches for the strength of Stockfish. It
+replaces the human levels, so keep a copy of the file.
 
 ## Project layout
 
