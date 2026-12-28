@@ -5,6 +5,24 @@ item. Version 2 is first. Version 1 is below it.
 The choices are in [docs/decisions.md](docs/decisions.md).
 The items of version 2 are in [docs/SPEC.md](docs/SPEC.md).
 
+## After version 2.2.0: the personality
+
+On 2026-12-28, on the same computer:
+
+- `cargo test --workspace`: 610 passed, 0 failed, 31 ignored.
+- `cargo clippy` with warnings as errors, `cargo fmt --check`, the tests of the
+  scripts, `scripts/texts.py --check`, and `scripts/licenses.py --check`: no
+  problems.
+- A script used the real application. A person is born and stays on the disk.
+  A game at the table and a game of the screen player on a board in the memory
+  each teach it one game. "Forget its games" keeps the person, and "Make a new
+  person" gives a different one.
+- [workbench/realism](workbench/realism) has the full output of the
+  measurements. [docs/decisions.md](docs/decisions.md) has the results.
+
+Not tested: a person after 50 or more real games, and the levels from 400 to
+700.
+
 ## Version 2
 
 ### Evidence
@@ -62,6 +80,18 @@ Each built-in opponent in 200 games, at most 75 moves each:
 
 Each one is within 75 Elo of its label. Stockfish has no level below 1320, so
 the two lowest characters play against a lower level of Imperator.
+
+This table is for version 2.2.0 and earlier. After it, the levels from 800 to
+2400 play only from the human model, and they are weaker against Stockfish.
+Five opponents have a new measurement, in 100 games each:
+
+| Character | Opponent | Measured | Standard error |
+|---|---|---|---|
+| bruno (1100) | Stockfish 1320 | 1254 | 33 |
+| vesna (1400) | Stockfish 1400 | 1379 | 33 |
+| marek (1700) | Stockfish 1700 | 1582 | 35 |
+| sabira (2000) | Stockfish 2000 | 1752 | 40 |
+| corvin (2400) | Stockfish 2400 | 2016 | 50 |
 
 ### The budgets
 
