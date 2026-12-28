@@ -1,0 +1,56 @@
+
+Habits of 102 humans, from half of the games
+     habit     all  spread   agree
+    attack   +0.00    0.17   +0.44
+     trade   +0.03    0.27   +0.64
+   capture   -0.11    0.16   +0.43
+     check   -0.03    0.12   +0.20
+      pawn   +0.01    0.18   +0.62
+    knight   -0.04    0.14   +0.43
+    bishop   -0.01    0.10   +0.36
+      rook   +0.01    0.13   +0.40
+     queen   -0.03    0.15   +0.47
+      king   +0.02    0.14   +0.37
+    castle   +0.04    0.23   +0.56
+   forward   +0.00    0.08   +0.35
+    center   +0.03    0.14   +0.43
+  kingside   +0.02    0.07   +0.25
+      risk   +0.07    0.12   +0.18
+      long   -0.00    0.15   +0.32
+By chance, agree is from -0.20 to +0.20.
+
+Better than the human model on games that the fit did not see
+      the same human   +7.56 +-1.36 millinats
+   a different human   -4.01 +-0.77 millinats
+          all humans   +0.86 +-0.18 millinats
+
+Pairs of habits that go together (correlation above 0.4)
+    knight and rook       -0.59
+Real habits: attack, trade, capture, check, pawn, knight, bishop, rook, queen, king, castle, forward, center, kingside, long
+
+The same opening move as in an earlier game (% of moves)
+      move   human   model       n
+    1 to 1    83.2    34.7    3235
+    2 to 3    80.8    35.4    3086
+    4 to 5    80.6    42.6     834
+    6 to 8    71.5    42.7     267
+
+Pace: agree +0.93, spread x1.26,
+all humans x0.93 of the time model
+
+Pace after a loss, against the usual pace: 101 humans,
+mean x1.21, agree +0.47
+
+Mood: a temperature above 1 is a human that is more random than the model
+                             n  temperature (90% range)  time / model
+ 1st move after a gift    1811  1.05 (1.00 to 1.10)        x0.81
+ 1st move after a loss    2331  1.05 (1.05 to 1.10)        x1.05
+ 2nd move after a loss    2033  1.10 (1.05 to 1.15)        x1.00
+ 3rd or 4th move after    3487  1.05 (1.00 to 1.05)        x0.97
+ 5th or 6th move after    2799  1.10 (1.05 to 1.15)        x0.98
+      clock 10 to 20 s    2341  1.20 (1.15 to 1.25)        x1.04
+      clock 20 to 40 s    4416  1.10 (1.10 to 1.15)        x1.09
+      clock below 10 s    1779  1.40 (1.35 to 1.50)        x1.31
+            quiet game   33408  1.05 (1.05 to 1.05)        x0.86
+
+wrote crates/brain/person.json from 102 humans

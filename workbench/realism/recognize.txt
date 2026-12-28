@@ -1,0 +1,26 @@
+
+HUMANS
+
+Recognize one of 37 players from the habits only
+the correct player of two: 76% +-4 (chance 50%)
+the correct player first: 14% (chance 3%)
+
+The same opening move as in an earlier game (% of moves)
+      move   human   model       n
+    1 to 1    85.1    36.0     727
+    2 to 3    76.5    32.6     638
+    4 to 5    77.3    40.8     132
+    6 to 8    64.5    37.1      31
+
+PERSONALITIES
+
+Recognize one of 37 players from the habits only
+the correct player of two: 74% +-4 (chance 50%)
+the correct player first: 11% (chance 3%)
+
+The same opening move as in an earlier game (% of moves)
+      move   human   model       n
+    1 to 1    83.4    40.2     727
+    2 to 3    77.9    35.5     638
+    4 to 5    81.1    38.2     132
+    6 to 8    83.9    39.9      31

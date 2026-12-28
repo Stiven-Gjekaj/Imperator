@@ -1,0 +1,35 @@
+Persons against the same level with no personality
+1500 1 Games: 30, Wins: 16, Losses: 13, Draws: 1, Points: 16.5 (55.00 %) 0
+1500 2 Games: 30, Wins: 18, Losses: 10, Draws: 2, Points: 19.0 (63.33 %) 0
+1500 3 Games: 30, Wins: 11, Losses: 19, Draws: 0, Points: 11.0 (36.67 %) 0
+1500 4 Games: 30, Wins: 12, Losses: 14, Draws: 4, Points: 14.0 (46.67 %) 0
+1500 5 Games: 30, Wins: 16, Losses: 12, Draws: 2, Points: 17.0 (56.67 %) 0
+1500 6 Games: 30, Wins: 16, Losses: 12, Draws: 2, Points: 17.0 (56.67 %) 0
+2200 1 Games: 30, Wins: 12, Losses: 14, Draws: 4, Points: 14.0 (46.67 %) 0
+2200 2 Games: 30, Wins: 16, Losses: 12, Draws: 2, Points: 17.0 (56.67 %) 0
+2200 3 Games: 30, Wins: 15, Losses: 14, Draws: 1, Points: 15.5 (51.67 %) 0
+2200 4 Games: 30, Wins: 12, Losses: 14, Draws: 4, Points: 14.0 (46.67 %) 0
+2200 5 Games: 30, Wins: 6, Losses: 22, Draws: 2, Points: 7.0 (23.33 %) 0
+2200 6 Games: 30, Wins: 18, Losses: 7, Draws: 5, Points: 20.5 (68.33 %) 0
+2200 5 Elo: 5.21 +/- 43.15, nElo: 5.85 +/- 48.15 Games: 200, Wins: 90, Losses: 87, Draws: 23, Points: 101.5 (50.75 %) 0
+2200 6 Elo: -29.60 +/- 44.18, nElo: -32.60 +/- 48.15 Games: 200, Wins: 86, Losses: 103, Draws: 11, Points: 91.5 (45.75 %) 0
+1500 3 Elo: -24.36 +/- 44.60, nElo: -26.53 +/- 48.15 Games: 200, Wins: 85, Losses: 99, Draws: 16, Points: 93.0 (46.50 %) 0
+
+| Level | Opponent | Games | Measured | Error | Standard error |
+|---|---|---|---|---|---|
+| 2300 | Stockfish 2300 | 100 | 1952 | -348 | 49 |
+| 2200 | Stockfish 2200 | 100 | 1934 | -266 | 43 |
+| 2100 | Stockfish 2100 | 100 | 1883 | -217 | 39 |
+| 1900 | Stockfish 1900 | 100 | 1603 | -297 | 45 |
+| 1800 | Stockfish 1800 | 100 | 1490 | -310 | 45 |
+| 1600 | Stockfish 1600 | 100 | 1420 | -180 | 37 |
+| 1500 | Stockfish 1500 | 100 | 1359 | -141 | 35 |
+| 1300 | Stockfish 1320 | 100 | 1303 | +3 | 32 |
+| 1200 | Stockfish 1320 | 100 | 1254 | +54 | 34 |
+| Character | Opponent | Games | Measured | Error | Standard error |
+|---|---|---|---|---|---|
+| bruno (1100) | Stockfish 1320 | 100 | 1254 | +154 | 33 |
+| vesna (1400) | Stockfish 1400 | 100 | 1379 | -21 | 33 |
+| marek (1700) | Stockfish 1700 | 100 | 1582 | -118 | 35 |
+| sabira (2000) | Stockfish 2000 | 100 | 1752 | -248 | 40 |
+| corvin (2400) | Stockfish 2400 | 100 | 2016 | -384 | 50 |
