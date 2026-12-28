@@ -3559,7 +3559,7 @@ checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 
 [[package]]
 name = "imperator"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3598,7 +3598,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-analysis"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "imperator-maia",
@@ -3612,7 +3612,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-brain"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "imperator-maia",
@@ -3628,7 +3628,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-cli"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3647,7 +3647,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-coach"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-analysis",
  "imperator-core",
@@ -3662,7 +3662,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-control"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "device_query",
  "enigo",
@@ -3676,7 +3676,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-core"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "pgn-reader",
  "shakmaty",
@@ -3687,7 +3687,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-export"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "base64 0.23.1",
  "gif",
@@ -3703,7 +3703,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-library"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "imperator-match",
@@ -3716,7 +3716,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-lichess"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "crossbeam-channel",
  "imperator-core",
@@ -3733,7 +3733,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-link"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "base64 0.23.1",
  "crossbeam-channel",
@@ -3754,7 +3754,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-maia"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "criterion",
  "imperator-core",
@@ -3770,7 +3770,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-match"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "serde",
@@ -3781,7 +3781,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-models"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "crossbeam-channel",
  "flate2",
@@ -3795,7 +3795,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-opponents"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-brain",
  "imperator-core",
@@ -3806,7 +3806,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-otb"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3826,7 +3826,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-protocol"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "shakmaty",
@@ -3835,7 +3835,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-stockfish"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "num_cpus",
@@ -3847,7 +3847,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-timing"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "imperator-core",
  "rand",
@@ -3859,7 +3859,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-uci"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "anyhow",
  "imperator-brain",
@@ -3875,7 +3875,7 @@ dependencies = [
 
 [[package]]
 name = "imperator-vision"
-version = "2.2.0"
+version = "2.3.0"
 dependencies = [
  "criterion",
  "image",
