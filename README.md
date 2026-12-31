@@ -6,6 +6,7 @@
 
 _Play somebody at your level, then learn what players at your level do wrong._
 
+[![Downloads](https://img.shields.io/github/downloads/Stiven-Gjekaj/Imperator/total?style=for-the-badge&label=downloads&labelColor=0f1115&color=f5b041&logo=github&logoColor=f5b041)](https://github.com/Stiven-Gjekaj/Imperator/releases)
 ![Rust](https://img.shields.io/badge/rust-66bb6a?style=for-the-badge&logo=rust&logoColor=0f1115)
 ![Windows](https://img.shields.io/badge/windows-81a4f0?style=for-the-badge&logo=windows&logoColor=0f1115)
 ![macOS](https://img.shields.io/badge/macos-f5b041?style=for-the-badge&logo=apple&logoColor=0f1115)
