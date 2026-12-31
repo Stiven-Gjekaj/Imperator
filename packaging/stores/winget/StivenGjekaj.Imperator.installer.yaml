@@ -10,7 +10,7 @@ UpgradeBehavior: install
 ReleaseDate: "@DATE@"
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Stiven-Gjekaj/Imperator/releases/download/v@VERSION@/Imperator-@VERSION@-windows-x86_64.exe
+    InstallerUrl: https://github.com/ZeroWarnings/Imperator/releases/download/v@VERSION@/Imperator-@VERSION@-windows-x86_64.exe
     InstallerSha256: @WINDOWS@
 ManifestType: installer
 ManifestVersion: 1.9.0

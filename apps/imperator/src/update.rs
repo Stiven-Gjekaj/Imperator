@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-const NEWEST: &str = "https://api.github.com/repos/Stiven-Gjekaj/Imperator/releases/latest";
-pub const PAGE: &str = "https://github.com/Stiven-Gjekaj/Imperator/releases/latest";
+const NEWEST: &str = "https://api.github.com/repos/ZeroWarnings/Imperator/releases/latest";
+pub const PAGE: &str = "https://github.com/ZeroWarnings/Imperator/releases/latest";
 const LIMIT: u64 = 1 << 20;
 
 #[derive(Deserialize)]

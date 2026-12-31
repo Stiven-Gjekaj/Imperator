@@ -18,7 +18,7 @@ use crate::{log, pick, system, ui, update};
 
 const THEME: pick::Kind = ("Imperator theme", &["imperator-theme", "json"]);
 const PICTURE: pick::Kind = ("Picture", &["png", "jpg", "jpeg", "svg"]);
-const ISSUES: &str = "https://github.com/Stiven-Gjekaj/Imperator/issues";
+const ISSUES: &str = "https://github.com/ZeroWarnings/Imperator/issues";
 /// A picture, a sound, or a theme that is larger is a mistake.
 const LARGEST: u64 = 1 << 26;
 

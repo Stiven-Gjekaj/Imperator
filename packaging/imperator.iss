@@ -2,7 +2,7 @@
 ; the version, the folder with the files, and the folder for the result.
 
 #define Name "Imperator"
-#define Page "https://github.com/Stiven-Gjekaj/Imperator"
+#define Page "https://github.com/ZeroWarnings/Imperator"
 
 [Setup]
 ; This number names the application for each later version. Do not change it.

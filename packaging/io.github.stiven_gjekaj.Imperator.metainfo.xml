@@ -26,9 +26,9 @@
     </p>
   </description>
   <launchable type="desktop-id">io.github.stiven_gjekaj.Imperator.desktop</launchable>
-  <url type="homepage">https://github.com/Stiven-Gjekaj/Imperator</url>
-  <url type="bugtracker">https://github.com/Stiven-Gjekaj/Imperator/issues</url>
-  <url type="vcs-browser">https://github.com/Stiven-Gjekaj/Imperator</url>
+  <url type="homepage">https://github.com/ZeroWarnings/Imperator</url>
+  <url type="bugtracker">https://github.com/ZeroWarnings/Imperator/issues</url>
+  <url type="vcs-browser">https://github.com/ZeroWarnings/Imperator</url>
   <content_rating type="oars-1.1">
     <content_attribute id="social-chat">mild</content_attribute>
   </content_rating>

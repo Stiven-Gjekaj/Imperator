@@ -7,7 +7,7 @@ version = "2.3.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["Stiven Gjekaj"]
-repository = "https://github.com/Stiven-Gjekaj/Imperator"
+repository = "https://github.com/ZeroWarnings/Imperator"
 rust-version = "1.97"
 
 [workspace.dependencies]

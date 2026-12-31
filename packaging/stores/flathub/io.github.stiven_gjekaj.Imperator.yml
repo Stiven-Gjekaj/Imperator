@@ -44,7 +44,7 @@ modules:
       - install -Dm644 LICENSE assets/LICENSES.md assets/CRATES.txt -t /app/share/licenses/${FLATPAK_ID}
     sources:
       - type: git
-        url: https://github.com/Stiven-Gjekaj/Imperator.git
+        url: https://github.com/ZeroWarnings/Imperator.git
         tag: v@VERSION@
         commit: "@COMMIT@"
       - cargo-sources.json
