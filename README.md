@@ -6,13 +6,13 @@
 
 _Play somebody at your level, then learn what players at your level do wrong._
 
-[![Downloads](https://img.shields.io/github/downloads/Stiven-Gjekaj/Imperator/total?style=for-the-badge&label=downloads&labelColor=0f1115&color=f5b041&logo=github&logoColor=f5b041)](https://github.com/Stiven-Gjekaj/Imperator/releases)
+[![Downloads](https://img.shields.io/github/downloads/ZeroWarnings/Imperator/total?style=for-the-badge&label=downloads&labelColor=0f1115&color=f5b041&logo=github&logoColor=f5b041)](https://github.com/ZeroWarnings/Imperator/releases)
 ![Rust](https://img.shields.io/badge/rust-66bb6a?style=for-the-badge&logo=rust&logoColor=0f1115)
 ![Windows](https://img.shields.io/badge/windows-81a4f0?style=for-the-badge&logo=windows&logoColor=0f1115)
 ![macOS](https://img.shields.io/badge/macos-f5b041?style=for-the-badge&logo=apple&logoColor=0f1115)
 ![Linux](https://img.shields.io/badge/linux-f28a3d?style=for-the-badge&logo=linux&logoColor=0f1115)
 [![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-ef5350?style=for-the-badge&logoColor=0f1115)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/Stiven-Gjekaj/Imperator/ci.yml?branch=main&style=for-the-badge&label=ci&labelColor=e8f5e9&color=e8f5e9)](https://github.com/Stiven-Gjekaj/Imperator/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/ZeroWarnings/Imperator/ci.yml?branch=main&style=for-the-badge&label=ci&labelColor=e8f5e9&color=e8f5e9)](https://github.com/ZeroWarnings/Imperator/actions/workflows/ci.yml)
 
 <p align="center">
   <a href="#overview"><b>Overview</b></a> |
@@ -81,7 +81,7 @@ gives no help during a game against a friend.
 ## Install
 
 Download the application for your system from the
-[latest release](https://github.com/Stiven-Gjekaj/Imperator/releases/latest):
+[latest release](https://github.com/ZeroWarnings/Imperator/releases/latest):
 
 | System | File |
 |---|---|
@@ -102,7 +102,7 @@ The archives `imperator-engine-...` have the three programs with no window,
 for a chess GUI and the terminal.
 
 1. Download the archive for your system from the
-   [latest release](https://github.com/Stiven-Gjekaj/Imperator/releases/latest),
+   [latest release](https://github.com/ZeroWarnings/Imperator/releases/latest),
    and extract it. There are archives for macOS on Apple silicon, Windows on
    x86-64, and Linux on x86-64 and arm64.
 2. Download Maia-3 and Stockfish into the same folder. This needs Python 3.11
@@ -124,7 +124,7 @@ mouse.
 You need Rust 1.97 or later and Python 3.11 or later.
 
 ```bash
-git clone https://github.com/Stiven-Gjekaj/Imperator
+git clone https://github.com/ZeroWarnings/Imperator
 cd Imperator
 python3 scripts/fetch_models.py
 cargo build --release
